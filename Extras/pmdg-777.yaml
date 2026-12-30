@@ -1,0 +1,85 @@
+# PMDG 777-200ER, 200LR, 300ER and F (see README.txt)
+name: 777
+aircraft: PMDG 777
+
+switches:
+  - name: Sync audio panels (ACP)
+    about: Off, each pilot keeps their own.
+    variables: [L:switch_536_a, L:switch_537_a, L:switch_538_a, L:switch_539_a, L:switch_540_a, L:switch_541_a,
+                L:switch_548_a, L:switch_549_a, L:switch_550_a, L:switch_551_a, L:switch_552_a, L:switch_553_a,
+                L:switch_554_a, L:switch_555_a, L:switch_556_a, L:switch_557_a, L:switch_558_a, L:switch_564_a,
+                L:switch_565_a, L:switch_566_a, L:switch_567_a, L:switch_568_a, L:switch_569_a, L:switch_571_a,
+                L:switch_572_a, L:switch_573_a, L:switch_575_a, L:switch_607_a, L:switch_608_a, L:switch_609_a,
+                L:switch_610_a, L:switch_611_a, L:switch_612_a, L:switch_619_a, L:switch_620_a, L:switch_621_a,
+                L:switch_622_a, L:switch_623_a, L:switch_624_a, L:switch_625_a, L:switch_626_a, L:switch_627_a,
+                L:switch_628_a, L:switch_629_a, L:switch_635_a, L:switch_636_a, L:switch_637_a, L:switch_638_a,
+                L:switch_639_a, L:switch_640_a, L:switch_642_a, L:switch_643_a, L:switch_644_a, L:switch_646_a,
+                L:switch_752_a, L:switch_754_a, L:switch_755_a, L:switch_756_a, L:switch_758_a, L:switch_759_a,
+                L:switch_760_a, L:switch_761_a, L:switch_762_a, L:switch_763_a, L:switch_769_a, L:switch_770_a,
+                L:switch_771_a, L:switch_772_a, L:switch_773_a, L:switch_774_a, L:switch_775_a, L:switch_776_a,
+                L:switch_777_a, L:switch_778_a, L:switch_779_a, L:switch_786_a, L:switch_787_a, L:switch_788_a,
+                L:switch_789_a, L:switch_790_a, L:switch_791_a]
+
+weights: yes
+position: yes
+
+# Only your yoke and pedals are sent, not the ailerons and elevator themselves. The AP moves those too,
+# and it kept adding up on the other PC (turned yoke, more drag and more fuel)
+controls:
+  linked: yes                   # yokes, pedals and tillers are linked
+
+# 0 = idle, below 0 = reverse. Last one to move them has them
+levers: ["A:GENERAL ENG THROTTLE LEVER POSITION:1", "A:GENERAL ENG THROTTLE LEVER POSITION:2"]
+levers_driven: L:switch_2071_a  # A/T light, so we know when the A/T moves the levers
+
+# just the 2 tablets, you can't click the other screens
+screens:
+  mouse:
+    - PMDGTablet|ca
+    - PMDGTablet|fo
+  private: [Preferences, Authenticate, efb_preferences_button, efb_authenticate_button, efb_navdata_update_button, NavDataUpdate, DebugApp]
+  # keeps the same app open if a click gets lost
+  tabs:
+    - {screen: PMDGTablet|ca, buttons: ".efb_main_menu_button:not(#efb_preferences_button):not(#efb_authenticate_button):not(#efb_navdata_update_button)", lit: active_button}
+    - {screen: PMDGTablet|fo, buttons: ".efb_main_menu_button:not(#efb_preferences_button):not(#efb_authenticate_button):not(#efb_navdata_update_button)", lit: active_button}
+
+# You both get the pilot in control's settings during the session, then yours come back
+session:
+  simbrief:
+    screens: [PMDGTablet|ca, PMDGTablet|fo]
+    field: Settings.simbrief_id
+    takes: name                 # SimBrief username, not the ID
+  # units, or your kg become lbs on the other side
+  page_values:
+    - screens: [PMDGTablet|ca, PMDGTablet|fo]
+      values: [Settings.distance_unit, Settings.altitude_unit, Settings.length_unit, Settings.speed_unit, Settings.airspeed_unit, Settings.temperature_unit, Settings.pressure_unit, Settings.weight_unit,
+               Settings.unit_set.distance, Settings.unit_set.altitude, Settings.unit_set.length, Settings.unit_set.speed, Settings.unit_set.airspeed, Settings.unit_set.temperature, Settings.unit_set.pressure, Settings.unit_set.weight]
+      event: prefs_saved        # tells the tablet that a setting changed
+  settings:
+    - L:AirframeOptions
+    - L:ShortFieldPlacard
+    - L:AutoIgnitionOption
+    - L:RMIOption
+    - L:FuelCutoffOption
+    - L:PressPanelOption
+    - L:ProbeHeatLabelOption
+    - L:NoSmokeNoElectronics
+    - L:AuxFuelPanelOption
+    - L:AuxBatteryOption
+    - L:LandingLightOptions
+    - L:AuxFuelBleedOptions
+    - L:TaxiLightsInstalled
+    - L:Antenna_WIFI_FWD
+    - L:Antenna_WIFI_AFT
+    - L:Antenna_SATCOM1_FWD
+    - L:Antenna_VHF1_FWD
+    - L:Antenna_VHF2_AFT
+    - L:7X7X_Belly_LL_Enabled
+    - L:7X7X_Belly_LL_Disabled
+    - L:7X7X_scimitars_enabled
+    - L:7X7X_winglets_enabled
+    - L:7X7X_wingtip_enabled
+    - L:7X7X_PIP_package
+    - L:7X7X_nonPIP_package
+    - L:7X7X_LED_lighting
+    - L:7X7X_nonLED_lighting

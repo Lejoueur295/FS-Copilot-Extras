@@ -1,0 +1,139 @@
+# iniBuilds A340-300 (see README.txt)
+name: A340-300
+aircraft: inibuilds-a340
+
+switches:
+  - name: Sync audio panels (ACP)
+    about: Off, each pilot keeps their own.
+    variables: [L:INI_RMP1_TRANSMIT_CHANNEL, L:INI_RMP2_TRANSMIT_CHANNEL, L:INI_RMP3_TRANSMIT_CHANNEL,
+                L:INI_RMP1_PA_CHANNEL, L:INI_RMP2_PA_CHANNEL, L:INI_RMP3_PA_CHANNEL, L:INI_CPT_INT_RAD_SWITCH,
+                L:INI_FO_INT_RAD_SWITCH, L:INI_COM3_INT_RAD_SWITCH, L:INI_RMP1_1_RECEIVE_SEL, L:INI_RMP1_1_VOLUME,
+                L:INI_RMP1_2_RECEIVE_SEL, L:INI_RMP1_2_VOLUME, L:INI_RMP1_3_RECEIVE_SEL, L:INI_RMP1_3_VOLUME,
+                L:INI_RMP1_4_RECEIVE_SEL, L:INI_RMP1_4_VOLUME, L:INI_RMP1_5_RECEIVE_SEL, L:INI_RMP1_5_VOLUME,
+                L:INI_RMP1_6_RECEIVE_SEL, L:INI_RMP1_6_VOLUME, L:INI_RMP1_7_RECEIVE_SEL, L:INI_RMP1_7_VOLUME,
+                L:INI_RMP1_8_RECEIVE_SEL, L:INI_RMP1_8_VOLUME, L:INI_RMP1_9_RECEIVE_SEL, L:INI_RMP1_9_VOLUME,
+                L:INI_RMP1_11_RECEIVE_SEL, L:INI_RMP1_11_VOLUME, L:INI_RMP2_1_RECEIVE_SEL, L:INI_RMP2_1_VOLUME,
+                L:INI_RMP2_2_RECEIVE_SEL, L:INI_RMP2_2_VOLUME, L:INI_RMP2_3_RECEIVE_SEL, L:INI_RMP2_3_VOLUME,
+                L:INI_RMP2_4_RECEIVE_SEL, L:INI_RMP2_4_VOLUME, L:INI_RMP2_5_RECEIVE_SEL, L:INI_RMP2_5_VOLUME,
+                L:INI_RMP2_6_RECEIVE_SEL, L:INI_RMP2_6_VOLUME, L:INI_RMP2_7_RECEIVE_SEL, L:INI_RMP2_7_VOLUME,
+                L:INI_RMP2_8_RECEIVE_SEL, L:INI_RMP2_8_VOLUME, L:INI_RMP2_9_RECEIVE_SEL, L:INI_RMP2_9_VOLUME,
+                L:INI_RMP2_11_RECEIVE_SEL, L:INI_RMP2_11_VOLUME, L:INI_RMP3_1_RECEIVE_SEL, L:INI_RMP3_1_VOLUME,
+                L:INI_RMP3_2_RECEIVE_SEL, L:INI_RMP3_2_VOLUME, L:INI_RMP3_3_RECEIVE_SEL, L:INI_RMP3_3_VOLUME,
+                L:INI_RMP3_4_RECEIVE_SEL, L:INI_RMP3_4_VOLUME, L:INI_RMP3_5_RECEIVE_SEL, L:INI_RMP3_5_VOLUME,
+                L:INI_RMP3_6_RECEIVE_SEL, L:INI_RMP3_6_VOLUME, L:INI_RMP3_7_RECEIVE_SEL, L:INI_RMP3_7_VOLUME,
+                L:INI_RMP3_8_RECEIVE_SEL, L:INI_RMP3_8_VOLUME, L:INI_RMP3_9_RECEIVE_SEL, L:INI_RMP3_9_VOLUME,
+                L:INI_RMP3_11_RECEIVE_SEL, L:INI_RMP3_11_VOLUME]
+
+weights: yes
+position: yes
+
+# 0 idle, 25 CLB, 45 TOGA, below 0 reverse.
+levers: ["L:INI_AUTOTHRUST_TLA:1", "L:INI_AUTOTHRUST_TLA:2", "L:INI_AUTOTHRUST_TLA:3", "L:INI_AUTOTHRUST_TLA:4"]
+lever_travel: 45
+
+# sticks add up, pedals and tillers are linked, brakes use whoever presses harder.
+# Both sides use the same 2 names for the priority lights, so you see your own light on both sides.
+# No typing: the MCDU doesn't take your keyboard, only the tablets do
+controls:
+  linked: [rudder, tiller]
+  callouts: yes
+  seat: L:INI_PREFERRED_SEAT
+  priority_button:
+    both: L:AUTOPILOT_OFF_REQ   # same signal for both red buttons, like the A380
+    signal: press
+  priority_lights:
+    captain_red: L:INI_CPT_PRIORITY_UPPER_LIGHT
+    captain_green: L:INI_CPT_PRIORITY_LOWER_LIGHT
+    first_officer_red: L:INI_CPT_PRIORITY_UPPER_LIGHT
+    first_officer_green: L:INI_CPT_PRIORITY_LOWER_LIGHT
+  drawn_sticks:
+    captain_roll: L:INI_SIDESTICK1_POSITION_X_ANIMATION
+    captain_pitch: L:INI_SIDESTICK1_POSITION_Y_ANIMATION
+    first_officer_roll: L:INI_SIDESTICK2_POSITION_X_ANIMATION
+    first_officer_pitch: L:INI_SIDESTICK2_POSITION_Y_ANIMATION
+
+# shows the other pilot's mouse, clicks are under "pointer:" in the profile
+screens:
+  mouse:
+    - iniEfbA340|cpt
+    - iniEfbA340|fo
+    - iniFAPA340
+
+# You both get the pilot in control's settings during the session, then yours come back.
+session:
+  simbrief:
+    screens: [iniEfbA340|cpt, iniEfbA340|fo]
+    field: streamermode_simbrief_input
+  settings:
+    # --- Airframe and equipment ---
+    - L:INI_OPTION_ISIS                           # ISIS
+    - L:INI_OPTION_EIS1_PVI                       # PVI
+    - L:INI_OPTION_ICE_DETECTORS                  # ICE DETECTORS
+    - L:INI_OPTION_SATCOM                         # SATCOM
+    - L:INI_OPTION_BRAKE_FANS                     # BRAKE FANS
+    - L:INI_OPTION_GEAR_WEAR                      # GEAR WEAR
+
+    # --- Systems and automation ---
+    - L:INI_IRS_ALIGNMENT_TIME                    # IRS ALIGN TIME
+    - L:INI_LINKED_INSTRUMENTS                    # LINKED INSTRUMENTS
+    - L:INI_ACCEL_HEIGHT_OPTIONS                  # ACCELERATION HEIGHT
+    - L:INI_REDUCTION_HEIGHT_OPTIONS              # THRUST REDUCTION HEIGHT
+    - L:INI_NSW_SETTING                           # RUDDER CONTROLS TILLER
+    - L:INIB_AUTO_TILLER_DISCONNECT               # AUTO TILLER
+    - L:INI_AUTO_GPU_DISCONNECT                   # AUTO GPU DISCONNECT
+    - L:INI_AUTO_INSERT_STEP_CLIMBS               # AUTO INSERT STEP CLIMBS
+    - L:INI_AUTO_STEP_CLIMB_ENABLED               # AUTO STEP CLIMB
+    - L:INI_IS_METRIC                             # KG / LB
+    - L:INI_AFK_MODE                              # AP DISCONNECT PROTECTION
+    # not SayIntentions, it needs your own key
+    - variable: L:INI_CPDLC_SOURCE                # CPDLC: 0 HOPPIE, 1 SAYINTENTIONS, 2 BEYONDATC
+      except: 1
+
+    # --- Flight management and simulation ---
+    - L:INI_EXPERIMENTAL_FDIR                     # EXPERIMENTAL FLIGHT DIRECTOR
+    - L:INI_NAVDATA_OPTION                        # NAV DATA
+    - L:INI_MCDU_OPTION                           # MCDU
+    - L:INI_PAUSE_AT_TOD_ENABLED                  # PAUSE AT T/D
+    - L:INI_PAUSE_AT_TOD_DISTANCE                 # PAUSE AT T/D DISTANCE
+    - L:INI_AUTO_TIME_COMPRESSION_ENABLED         # AUTO TIME COMPRESSION
+    - L:INI_AUTO_TIME_COMPRESSION_RATE            # AUTO TIME COMPRESSION RATE
+
+    # --- GSX ---
+    - L:INI_GSX_INTEG_ENABLED
+    - L:INI_GSX_AUTO_SELECT_HANDLER
+    - L:INI_GSX_GPU_AUTO
+    - L:INI_GSX_CHOCKS_AUTO
+    - L:INI_GSX_JETWAYS_AUTO
+    - L:INI_GSX_REFUELING_AUTO
+    - L:INI_GSX_BOARDING_REFUEL
+    - L:INI_GSX_CATERING_AUTO
+    - L:INI_GSX_WATER_AUTO
+    - L:INI_GSX_LAVATORY_AUTO
+    - L:INI_GSX_PUSHBACK_AUTO
+    - L:INI_GSX_DEBOARDING_AUTO
+    - L:INI_GSX_DEICING_AUTO
+
+    # --- RAAS and printer ---
+    - L:INI_RAAS_VISUAL_ALERTS_ENABLED
+    - L:INI_RAAS_ON_RUNWAY_ENABLED
+    - L:INI_RAAS_APPROACHING_ENABLED
+    - L:INI_RAAS_ON_TAXIWAY_ENABLED
+    - L:INI_PRINTER_AUTOPRINT_FPLAN_INIT
+    - L:INI_PRINTER_AUTOPRINT_TODATA
+    - L:INI_PRINTER_AUTOPRINT_WIND
+
+    # --- Wear and dirt (session only) ---
+    - L:INI_DIRT_LEVEL                            # DIRT
+    - L:INI_WEATHERING                            # WEATHERING
+    - L:INI_TIRE0_NG_WEAR
+    - L:INI_TIRE0_WEAR
+    - L:INI_TIRE1_NG_WEAR
+    - L:INI_TIRE1_WEAR
+    - L:INI_TIRE2_WEAR
+    - L:INI_TIRE3_WEAR
+    - L:INI_TIRE4_WEAR
+    - L:INI_TIRE5_WEAR
+    - L:INI_TIRE6_WEAR
+    - L:INI_TIRE7_WEAR
+    - L:INI_TIRE8_WEAR
+    - L:INI_TIRE9_WEAR

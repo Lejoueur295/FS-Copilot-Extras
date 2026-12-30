@@ -19,6 +19,9 @@ public sealed class SimConnectProducer : IDisposable
         });
     private readonly List<Action<SimConnect>> _configure = [];
     private readonly Lock _cfgLock = new();
+    // Values that must not wait (PostLatest): one per key, always the newest.
+    private readonly ConcurrentDictionary<string, Action<SimConnect>> _latest = new();
+    private readonly ConcurrentQueue<string> _latestKeys = new();
 
     public SimConnectProducer(string appName)
     {
@@ -42,9 +45,9 @@ public sealed class SimConnectProducer : IDisposable
     {
         while (!ct.IsCancellationRequested)
         {
-            try { await Connect(ct); }
+            try { await Connect(ct).ConfigureAwait(false); }
             catch (OperationCanceledException) { /* ignore */ }
-            catch (Exception) { await Task.Delay(_reconnectDelay, ct); }
+            catch (Exception) { await Task.Delay(_reconnectDelay, ct).ConfigureAwait(false); }
         }
     }
 
@@ -67,11 +70,17 @@ public sealed class SimConnectProducer : IDisposable
 
         while (!ct.IsCancellationRequested)
         {
-            if (!await _queue.Reader.WaitToReadAsync(ct)) return;
+            // A write from the window thread can run this loop there: without this it would stay on it, and stop
+            // whenever the window is busy (or closing).
+            if (!await _queue.Reader.WaitToReadAsync(ct).ConfigureAwait(false)) return;
 
             while (_queue.Reader.TryRead(out var job))
             {
-                try { job(sim); }
+                try
+                {
+                    RunLatest(sim);
+                    job(sim);
+                }
                 catch (System.Runtime.InteropServices.COMException) { Log.Information("[SimConnect] Producer disconnected"); return; }
                 catch (Exception e) { Log.Fatal(e, "[SimConnect] Producer execution error"); }
             }
@@ -79,6 +88,22 @@ public sealed class SimConnectProducer : IDisposable
     }
 
     public void Post(Action<SimConnect> action) => _queue.Writer.TryWrite(action);
+
+    // Runs before everything that waits. A value still waiting under the same key is replaced.
+    public void PostLatest(string key, Action<SimConnect> action)
+    {
+        var added = false;
+        _latest.AddOrUpdate(key, _ => { added = true; return action; }, (_, _) => { added = false; return action; });
+        if (!added) return;
+        _latestKeys.Enqueue(key);
+        Post(static _ => { });   // wakes the loop, which runs the waiting values first
+    }
+
+    private void RunLatest(SimConnect sim)
+    {
+        for (var n = _latestKeys.Count; n > 0 && _latestKeys.TryDequeue(out var key); n--)
+            if (_latest.TryRemove(key, out var action)) action(sim);
+    }
 
     public IDisposable Configure(Action<SimConnect> configure, Action<SimConnect> deconfigure)
     {

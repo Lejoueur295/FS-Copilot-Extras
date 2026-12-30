@@ -1,0 +1,173 @@
+# iniBuilds A350 (see README.txt)
+name: A350
+aircraft: A350
+
+switches:
+  - name: Sync audio panels (ACP)
+    about: Off, each pilot keeps their own.
+    variables: [L:INI_RMP1_TRANSMIT_CHANNEL, L:INI_RMP2_TRANSMIT_CHANNEL, L:INI_RMP3_TRANSMIT_CHANNEL,
+                L:INI_RMP1_PA_CHANNEL, L:INI_RMP2_PA_CHANNEL, L:INI_RMP3_PA_CHANNEL, L:INI_RMP_INT_RAD_1,
+                L:INI_RMP_INT_RAD_2, L:INI_RMP_INT_RAD_3, L:INI_RMP1_1_RECEIVE_SEL, L:INI_RMP1_1_VOLUME,
+                L:INI_RMP1_2_RECEIVE_SEL, L:INI_RMP1_2_VOLUME, L:INI_RMP1_3_RECEIVE_SEL, L:INI_RMP1_3_VOLUME,
+                L:INI_RMP1_4_RECEIVE_SEL, L:INI_RMP1_4_VOLUME, L:INI_RMP1_5_RECEIVE_SEL, L:INI_RMP1_5_VOLUME,
+                L:INI_RMP1_6_RECEIVE_SEL, L:INI_RMP1_6_VOLUME, L:INI_RMP1_7_RECEIVE_SEL, L:INI_RMP1_7_VOLUME,
+                L:INI_RMP1_8_RECEIVE_SEL, L:INI_RMP1_8_VOLUME, L:INI_RMP1_9_RECEIVE_SEL, L:INI_RMP1_9_VOLUME,
+                L:INI_RMP1_10_RECEIVE_SEL, L:INI_RMP1_10_VOLUME, L:INI_RMP1_11_RECEIVE_SEL, L:INI_RMP1_11_VOLUME,
+                L:INI_RMP2_1_RECEIVE_SEL, L:INI_RMP2_1_VOLUME, L:INI_RMP2_2_RECEIVE_SEL, L:INI_RMP2_2_VOLUME,
+                L:INI_RMP2_3_RECEIVE_SEL, L:INI_RMP2_3_VOLUME, L:INI_RMP2_4_RECEIVE_SEL, L:INI_RMP2_4_VOLUME,
+                L:INI_RMP2_5_RECEIVE_SEL, L:INI_RMP2_5_VOLUME, L:INI_RMP2_6_RECEIVE_SEL, L:INI_RMP2_6_VOLUME,
+                L:INI_RMP2_7_RECEIVE_SEL, L:INI_RMP2_7_VOLUME, L:INI_RMP2_8_RECEIVE_SEL, L:INI_RMP2_8_VOLUME,
+                L:INI_RMP2_9_RECEIVE_SEL, L:INI_RMP2_9_VOLUME, L:INI_RMP2_10_RECEIVE_SEL, L:INI_RMP2_10_VOLUME,
+                L:INI_RMP2_11_RECEIVE_SEL, L:INI_RMP2_11_VOLUME, L:INI_RMP3_1_RECEIVE_SEL, L:INI_RMP3_1_VOLUME,
+                L:INI_RMP3_2_RECEIVE_SEL, L:INI_RMP3_2_VOLUME, L:INI_RMP3_3_RECEIVE_SEL, L:INI_RMP3_3_VOLUME,
+                L:INI_RMP3_4_RECEIVE_SEL, L:INI_RMP3_4_VOLUME, L:INI_RMP3_5_RECEIVE_SEL, L:INI_RMP3_5_VOLUME,
+                L:INI_RMP3_6_RECEIVE_SEL, L:INI_RMP3_6_VOLUME, L:INI_RMP3_7_RECEIVE_SEL, L:INI_RMP3_7_VOLUME,
+                L:INI_RMP3_8_RECEIVE_SEL, L:INI_RMP3_8_VOLUME, L:INI_RMP3_9_RECEIVE_SEL, L:INI_RMP3_9_VOLUME,
+                L:INI_RMP3_10_RECEIVE_SEL, L:INI_RMP3_10_VOLUME, L:INI_RMP3_11_RECEIVE_SEL, L:INI_RMP3_11_VOLUME]
+
+weights: yes
+boarding: L:INI_IS_LOADING
+position: yes
+
+# 0 = idle, 25 = CLB, 45 = TOGA, below 0 = reverse
+levers: ["L:INI_AUTOTHRUST_TLA:1", "L:INI_AUTOTHRUST_TLA:2"]
+lever_travel: 45
+
+controls:
+  callouts: yes
+  seat: L:INI_PREFERRED_SEAT
+  priority_button:
+    captain: L:A35V2_PRESS_SIDE_STICK_DISCO_CPT
+    first_officer: L:A35V2_PRESS_SIDE_STICK_DISCO_FO
+    signal: change
+  priority_lights:
+    captain_red: L:INI_CPT_PRIORITY_UPPER_LIGHT
+    captain_green: L:INI_CPT_PRIORITY_LOWER_LIGHT
+    first_officer_red: L:INI_FO_PRIORITY_UPPER_LIGHT
+    first_officer_green: L:INI_FO_PRIORITY_LOWER_LIGHT
+  drawn_sticks:
+    captain_roll: L:INI_SIDESTICK1_POSITION_X_ANIMATION
+    captain_pitch: L:INI_SIDESTICK1_POSITION_Y_ANIMATION
+    first_officer_roll: L:INI_SIDESTICK2_POSITION_X_ANIMATION
+    first_officer_pitch: L:INI_SIDESTICK2_POSITION_Y_ANIMATION
+
+typing:
+  key: L:INI_MCDU{side}_{key}
+  field: L:INI_FMC{side}_KEY_INPUT
+  with_clicks: yes          # A350 only
+
+# You both get the pilot in control's settings during the session, then yours come back.
+# Volumes, seat, brightness and accounts stay your own.
+session:
+  # the box in both tablets, found by the text next to it (it has no id)
+  simbrief:
+    screens: [iniEfbA350V2_1, iniEfbA350V2_2]
+    label: SimBrief User ID
+  settings:
+    # --- Airframe and equipment ---
+    - L:INI_OPTION_WINGLET_SHORT                  # SHORT WINGLETS
+    - L:INI_OPTION_WINGLET_LONG                   # LONG WINGLETS
+    - L:INI_OPTION_FUEL_JETTISON                  # FUEL JETTISON
+    - L:INI_OPTION_ISIS                           # ISIS
+    - L:INI_OPTION_FO_ISIS                        # F/O ISIS
+    - L:INI_IS_HUD                                # HUD
+    - L:INI_OPTION_EIS1_PVI                       # PVI
+    - L:INI_OPTION_ICE_DETECTORS                  # ICE DETECTORS
+    - L:INI_OPTION_DISPLAY_OLD                    # OLD DISPLAYS
+    - L:INI_OPTION_ADF                            # ADF
+    - L:INI_OPTION_SATCOM                         # SATCOM
+    - L:INI_OPTION_TAXI_CAM                       # TAXI CAMERA
+    - L:INI_OPTION_Wing_Taxi_Cam                  # WING TAXI CAMERA
+    - L:INI_OPTION_HOOKS                          # HOOKS
+    - L:INI_OPTION_NOSE_PROBE                     # NOSE PROBE
+    - L:INI_BATTERY_OPTION                        # BATTERIES
+    - L:INI_OPTION_BATTERY_EXHAUST                # BATTERY EXHAUST
+    - L:INI_OPTION_SUPP_COOLING_INLET             # SUPP COOLING INLET
+    - L:INI_OPTION_SUPP_COOLING_3                 # SUPP COOLING 3
+    - L:INI_OPTION_SUPP_COOLING_4                 # SUPP COOLING 4
+    - L:INI_OPTION_LAV_VENT                       # LAV VENT
+    - L:INI_OPTION_LIGHT_LED_HID                  # LED/HID LIGHTS
+    - L:INI_OPTION_WHICKS_DYNAMIC                 # DYNAMIC WICKS
+    - L:INI_OPTION_WHICKS_STATIC                  # STATIC WICKS
+    - L:INI_OPTION_BRAKE_FANS                     # BRAKE FANS
+    - L:INI_OPTION_MAINTENANCE                    # MAINTENANCE
+    - L:INI_MAINT_SETTING                         # MAINTENANCE SETTING
+
+    # --- Systems and automation ---
+    - L:INI_IRS_ALIGNMENT_TIME                    # IRS ALIGN TIME
+    - L:INI_LINKED_INSTRUMENTS                    # LINKED INSTRUMENTS
+    - L:INI_ACCEL_HEIGHT_OPTIONS                  # THR RED / ACC ALT
+    - L:INI_NSW_SETTING                           # RUDDER CONTROLS TILLER
+    - L:INIB_AUTO_TILLER_DISCONNECT               # AUTO TILLER
+    - L:INI_AUTO_DEROTATE                         # AUTO DEROTATE
+    - L:INI_AUTO_GPU_DISCONNECT                   # AUTO GPU DISCONNECT
+    - L:INI_CHOCKS_ENABLED                        # CHOCKS
+    - L:INI_AUTO_INSERT_STEP_CLIMBS               # AUTO INSERT STEP CLIMBS
+    - L:INI_AUTO_STEP_CLIMB_ENABLED               # AUTO STEP CLIMB
+    - L:INI_AUTO_IMPORT_WINDS                     # AUTO IMPORT WINDS
+    - L:INI_OPTION_COMPANY_FPLN_DELAY_INSTANT     # COMPANY F-PLN INSTANT
+    - L:INI_GPS_JAMMING                           # REAL-WORLD GPS JAMMING
+    - L:INI_IS_METRIC                             # KG / LB
+    # not SayIntentions, it needs your own key
+    - variable: L:INI_CPDLC_SOURCE                # CPDLC: 0 = Hoppie, 1 = SayIntentions, 2 = BeyondATC
+      except: 1
+
+    # --- Flight management and simulation ---
+    # needed so both FMSs calculate the same thing.
+    # The 2 experimental ones (LNAV, VNAV climb) can't be written, they're only
+    # logged in the profile
+    - L:INI_NAVDATA_OPTION                        # NAV DATA
+    - L:INI_MCDU_OPTION                           # MCDU
+    - L:INI_REALISTIC_ND_DRAWING                  # REALISTIC ND DRAWING
+    - L:INI_PAUSE_AT_TOD_ENABLED                  # PAUSE AT T/D
+    - L:INI_PAUSE_AT_TOD_DISTANCE                 # PAUSE AT T/D DISTANCE
+    - L:INI_GSX_INTEG_ENABLED                     # GSX INTEGRATION
+    - L:INI_OPTION_MAINTENANCE_PERSISTENCE        # MAINTENANCE PERSISTENCE
+    - L:INI_OPTION_SIM_RATE_POPUP                 # SIM RATE POPUP
+
+    # --- Options that change what the other PC does with the same input ---
+    - L:INI_OPTION_KBD_ENTRY_FOLLOW_CURSOR        # FMS KEYBOARD FOLLOWS CURSOR (changes where your typing goes)
+    - L:INI_AUTO_TIME_COMPRESSION_ENABLED         # TIME COMPRESSION (or one sim goes faster)
+    - L:INI_AUTO_TIME_COMPRESSION_RATE            # TIME COMPRESSION RATE
+    - L:INI_AFK_MODE                              # AP DISCONNECT PROTECTION
+    - L:INI_FBW_ROLL_RESPONSE                     # CONTROL RESPONSE
+    - L:INI_NOSMOKING_SIGN_MODE                   # NO SMOKING SIGNS
+    - L:INI_ANF_AUTO_ZOOM                         # OANS AUTO ZOOM (or clicks land on a different map)
+    - L:INI_VSD_PLAN_MODE                         # VSD IN PLAN MODE
+
+    # --- RAAS and printer ---
+    - L:INI_RAAS_VISUAL_ALERTS_ENABLED            # RAAS VISUAL ALERTS
+    - L:INI_RAAS_ON_RUNWAY_ENABLED                # RAAS ON RUNWAY
+    - L:INI_RAAS_APPROACHING_ENABLED              # RAAS APPROACHING
+    - L:INI_RAAS_ON_TAXIWAY_ENABLED               # RAAS ON TAXIWAY
+    - L:INI_PRINTER_AUTOPRINT_FPLAN_INIT          # AUTO PRINT F-PLN
+    - L:INI_PRINTER_AUTOPRINT_TODATA              # AUTO PRINT T.O. DATA
+
+    # --- Wear (session only) ---
+    # tyre and brake wear and dirt from the pilot in control. Hydraulics, water,
+    # batteries and APU oil can't be copied
+    - L:INI_DIRT_LEVEL                            # DIRT
+    - L:INI_TIRE0_NG_WEAR                         # NOSE TYRE 1
+    - L:INI_TIRE1_NG_WEAR                         # NOSE TYRE 2
+    - L:INI_TIRE0_WEAR                            # MAIN TYRE 1
+    - L:INI_TIRE1_WEAR                            # MAIN TYRE 2
+    - L:INI_TIRE2_WEAR                            # MAIN TYRE 3
+    - L:INI_TIRE3_WEAR                            # MAIN TYRE 4
+    - L:INI_TIRE4_WEAR                            # MAIN TYRE 5
+    - L:INI_TIRE5_WEAR                            # MAIN TYRE 6
+    - L:INI_TIRE6_WEAR                            # MAIN TYRE 7
+    - L:INI_TIRE7_WEAR                            # MAIN TYRE 8
+    - L:INI_TIRE8_WEAR                            # MAIN TYRE 9
+    - L:INI_TIRE9_WEAR                            # MAIN TYRE 10
+    - L:INI_TIRE10_WEAR                           # MAIN TYRE 11
+    - L:INI_TIRE11_WEAR                           # MAIN TYRE 12
+    - L:INI_BRAKE_WEAR_INDICATOR_LFI              # BRAKE LFI
+    - L:INI_BRAKE_WEAR_INDICATOR_LFO              # BRAKE LFO
+    - L:INI_BRAKE_WEAR_INDICATOR_LRI              # BRAKE LRI
+    - L:INI_BRAKE_WEAR_INDICATOR_LRO              # BRAKE LRO
+    - L:INI_BRAKE_WEAR_INDICATOR_RFI              # BRAKE RFI
+    - L:INI_BRAKE_WEAR_INDICATOR_RFO              # BRAKE RFO
+    - L:INI_BRAKE_WEAR_INDICATOR_RMI              # BRAKE RMI
+    - L:INI_BRAKE_WEAR_INDICATOR_RMO              # BRAKE RMO
+    - L:INI_BRAKE_WEAR_INDICATOR_RRI              # BRAKE RRI
+    - L:INI_BRAKE_WEAR_INDICATOR_RRO              # BRAKE RRO

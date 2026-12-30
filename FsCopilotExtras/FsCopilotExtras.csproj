@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType><TargetFramework>net8.0-windows</TargetFramework><RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <StartupObject>FsCopilotExtras.Launcher</StartupObject>
+    <Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PublishSingleFile>true</PublishSingleFile><SelfContained>true</SelfContained><EnableCompressionInSingleFile>true</EnableCompressionInSingleFile><DebugType>none</DebugType>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <DefineConstants Condition="'$(Public)' == 'true'">$(DefineConstants);PUBLIC</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\A350Keys\*.cs" LinkBase="A350Keys" />
+    <Compile Include="..\FenixSync\*.cs" LinkBase="FenixSync" />
+    <EmbeddedResource Include="..\FenixSync\efb.js" LogicalName="efb.js" />
+    <Compile Include="..\FsCopilot\Simulation\ExtraAircraft.cs" LinkBase="Extras" />
+    <Compile Include="..\FsCopilot\Simulation\ExtraWasm.cs" LinkBase="Extras" />
+    <Compile Include="..\FsCopilot\Simulation\ExtraProgram.cs" LinkBase="Extras" />
+    <PackageReference Include="YamlDotNet" Version="16.3.0" />
+  </ItemGroup>
+</Project>

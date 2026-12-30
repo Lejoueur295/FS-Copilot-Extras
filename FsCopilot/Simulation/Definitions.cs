@@ -84,10 +84,10 @@ public class Definitions : IReadOnlyCollection<Definition>
 
         var master = (cfg.Master ?? [])
             .Where(m => !string.IsNullOrWhiteSpace(m.Get))
-            .Select(m => new Definition(false, m.Get, m.Set, m.Skp)).ToArray();
+            .Select(m => new Definition(false, m.Get, m.Set, m.Skp, m.Repair) { Session = m.Session, Fix = Inputs(m.Fix), Pic = m.Pic, Watch = m.Watch }).ToArray();
         var shared = (cfg.Shared ?? [])
             .Where(m => !string.IsNullOrWhiteSpace(m.Get))
-            .Select(m => new Definition(true, m.Get, m.Set, m.Skp)).ToArray();
+            .Select(m => new Definition(true, m.Get, m.Set, m.Skp, m.Repair) { Follow = m.Follow, Keys = m.Follow && !string.IsNullOrWhiteSpace(m.Keys) ? m.Keys.Trim() : null, Steps = m.Steps, Wait = m.Wait, Then = m.Then, Guard = m.Guard, When = m.When, Session = m.Session, Fix = Inputs(m.Fix), Pic = m.Pic, FlyingPic = m.Flying?.Trim().Equals("pic", StringComparison.OrdinalIgnoreCase) == true, Watch = m.Watch || m.Entry, Entry = m.Entry, Exact = m.Exact, Retype = m.Retype }).ToArray();
         var ignore = (cfg.Ignore ?? []).Where(i => !string.IsNullOrWhiteSpace(i)).Select(i => i.Trim()).ToArray();
         var pointer = (cfg.Pointer ?? []).Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p.Trim()).ToArray();
         var notes = (cfg.Notes ?? []).Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n.Trim()).ToArray();
@@ -99,7 +99,10 @@ public class Definitions : IReadOnlyCollection<Definition>
             })
             .Where(def => def.loaded)
             .Select(def => def.child)
-            .ToArray(), master, shared, ignore, pointer, notes);
+            .ToArray(), master, shared, ignore, pointer, notes)
+        {
+            Match = (cfg.Match ?? []).Where(m => !string.IsNullOrWhiteSpace(m)).Select(m => m.Trim()).ToArray()
+        };
         return true;
     }
 
@@ -114,8 +117,18 @@ public class Definitions : IReadOnlyCollection<Definition>
         var notes = new List<string>();
         Collect(node, master, shared, ignore, pointer, notes);
         var simVars = master.Concat(shared).ToArray();
+        if (node.Match.Length > 0)
+            foreach (var def in simVars) def.LiveOnly = !Listed(node.Match, def.Get);
         return new(name, TryReadUpdatedUtc(cfgFile) ?? DateTime.MinValue, simVars, ignore.ToArray(), pointer.ToArray(), notes.ToArray());
     }
+
+    // In a match: list, by name or by a start ending in *.
+    internal static bool Listed(IEnumerable<string> list, string name) => list.Any(m =>
+        m.EndsWith('*') ? name.StartsWith(m[..^1], StringComparison.OrdinalIgnoreCase) : name.Equals(m, StringComparison.OrdinalIgnoreCase));
+
+    // The same profile without some entries.
+    public Definitions Without(Func<Definition, bool> dropped) =>
+        new(Name, UpdatedAt, _links.Where(l => !dropped(l)).ToArray(), Ignore, Pointer, Notes);
 
     private static string? LoadModule(string path)
     {
@@ -196,6 +209,10 @@ public class Definitions : IReadOnlyCollection<Definition>
         // (e.g. 'DisplayUnits|config=Default') to name one panel of several.
         [YamlMember(Alias = "pointer")]
         public string[]? Pointer { get; set; } = [];
+        // When given: only these are matched as a pilot joins and by the 30-second check, everything else is only
+        // sent when it changes (Fenix buttons count their clicks: writing the count presses them).
+        [YamlMember(Alias = "match")]
+        public string[]? Match { get; set; } = [];
         [YamlMember(Alias = "notes")]
         public string[]? Notes { get; set; } = [];
 
@@ -208,8 +225,80 @@ public class Definitions : IReadOnlyCollection<Definition>
             public string? Set { get; set; }
             [YamlMember(Alias = "skp")]
             public string? Skp { get; set; }
+            // Not synced live: only compared when a pilot joins and at the 30-second check, where a difference
+            // runs set: once (an engaged autopilot, read from its light, pressed on the other PC).
+            [YamlMember(Alias = "repair")]
+            public bool Repair { get; set; }
+            // Synced, but the other pilot's value is applied only once clicks have settled and this pilot hasn't
+            // just changed it (a screen page: a click still on its way must not land on a page it wasn't meant
+            // for).
+            [YamlMember(Alias = "follow")]
+            public bool Follow { get; set; }
+            // With follow: the cockpit keys that lead to this value, by how their names start (L:INI_MCDU1_). A
+            // value that changes after the other pilot's key is theirs, and is only compared once the keys are
+            // quiet.
+            [YamlMember(Alias = "keys")]
+            public string? Keys { get; set; }
+            // Repair of a knob moved by presses: how much one press moves it. The repair presses (one a second)
+            // until the value matches, instead of once.
+            [YamlMember(Alias = "steps")]
+            public double Steps { get; set; }
+            // Repair only while the pilot in control has this other value, as "NAME = VALUE" (a page picked by
+            // hand: its light is on).
+            [YamlMember(Alias = "when")]
+            public string? When { get; set; }
+            // With steps: on a shared line: seconds to let this aircraft get there by itself before the first
+            // click (an autopilot mode it changes on its own a moment later than the other one). Without it: 0.15.
+            [YamlMember(Alias = "wait")]
+            public double Wait { get; set; }
+            // With repair and steps: a knob that only prepares a value, and a push that makes it the real one (an
+            // altimeter with a preselected pressure). A difference is turned in one go, then this is run.
+            [YamlMember(Alias = "then")]
+            public string? Then { get; set; }
+            // The guard over this button (1 open, 0 closed), in an aircraft that takes nothing from a button under
+            // a closed guard. When the other pilot's value finds it closed here, it's opened for a moment.
+            [YamlMember(Alias = "guard")]
+            public string? Guard { get; set; }
+            // Synced for the session only: this PC's value is kept before the other pilot's is applied and put
+            // back when the session ends (an aircraft option from the host's EFB).
+            [YamlMember(Alias = "session")]
+            public bool Session { get; set; }
+            // With repair: a result the aircraft computes (an engine running, the APU, a pack). It's never
+            // written: when it stays different from the pilot in control's, these inputs are applied again with
+            // the pilot in control's values.
+            [YamlMember(Alias = "fix")]
+            public string[]? Fix { get; set; }
+            // At the 30-second check the pilot in control's value wins, not whoever changed it last: the aircraft
+            // changes it by itself too (an autopilot that disconnects).
+            [YamlMember(Alias = "pic")]
+            public bool Pic { get; set; }
+            // For a shared: line. "pic": both pilots change it on the ground, in the air only the pilot in
+            // control's counts (a trim the aircraft also moves by itself in flight).
+            [YamlMember(Alias = "flying")]
+            public string? Flying { get; set; }
+            // Only compared, never written: a value the aircraft works out from what was typed (an FMS entry).
+            // Both logs say when it differs between the two PCs.
+            [YamlMember(Alias = "watch")]
+            public bool Watch { get; set; }
+            // Like watch, and when it still differs the entry a pilot typed last is written on the other PC (a
+            // value typed into the FMS that the aircraft accepts when written).
+            [YamlMember(Alias = "entry")]
+            public bool Entry { get; set; }
+            // With watch: any difference counts. For letters kept as numbers (7670 = LF), where the usual small
+            // margin would hide another airport.
+            [YamlMember(Alias = "exact")]
+            public bool Exact { get; set; }
+            // With watch, a typed FMS field the aircraft doesn't let others write: when it still differs, the
+            // entry a pilot typed last is typed again on the other PC. The name is the field's, values with the
+            // same name are one field (the two halves of an airport code).
+            [YamlMember(Alias = "retype")]
+            public string? Retype { get; set; }
         }
     }
+
+    // "L:NAME, Units" -> "L:NAME", the key the links are kept under.
+    private static string[] Inputs(string[]? fix) =>
+        fix?.Select(f => f.Split(',')[0].Trim()).Where(f => f.Length > 0).ToArray() ?? [];
 
     public IEnumerator<Definition> GetEnumerator() => _links.AsReadOnly().GetEnumerator();
 
@@ -227,6 +316,7 @@ public record DefinitionNode(
     string[] Pointer,
     string[] Notes)
 {
+    public string[] Match { get; init; } = [];
     public static readonly DefinitionNode Empty = new(string.Empty, [], [], [], [], [], []);
 }
 
@@ -236,14 +326,45 @@ public partial class Definition
     private static partial Regex SetRegex();
     
     private readonly string? _set;
+    // The set: text as written in the profile.
+    public string? SetText => _set;
     public bool Shared { get; init; }
     public string Get { get; init; }
     public string Units { get; init; }
     public string? Skip { get; init; }
+    // The guard that has to be open before this button takes a value.
+    public string? Guard { get; init; }
+    // What makes a prepared value the real one: run after the clicks of a correction.
+    public string? Then { get; init; }
+    public bool Repair { get; init; }
+    public bool Follow { get; init; }
+    // The cockpit keys that lead to this followed value, by how their names start.
+    public string? Keys { get; init; }
+    public double Steps { get; init; }
+    public double Wait { get; init; }
+    public string? When { get; init; }
+    public bool Session { get; init; }
+    // At the check the pilot in control's value wins (the aircraft changes it by itself too).
+    public bool Pic { get; init; }
+    // Shared by both on the ground, the pilot in control's alone in the air.
+    public bool FlyingPic { get; init; }
+    // Only compared between the PCs and logged, never sent as a change or written.
+    public bool Watch { get; init; }
+    // With Watch: a lasting difference is fixed, the entry typed last wins.
+    public bool Entry { get; init; }
+    // With Watch: compared without the margin for worked-out values.
+    public bool Exact { get; init; }
+    // With Watch: the typed field this belongs to, a lasting difference is typed again.
+    public string? Retype { get; init; }
+    // Only sent when it changes: never matched at load-in, checked or sent again.
+    public bool LiveOnly { get; internal set; }
+    // A result's inputs, applied again from the pilot in control when the result differs.
+    public string[] Fix { get; init; } = [];
 
-    public Definition(bool shared, string get, string? set, string? skp)
+    public Definition(bool shared, string get, string? set, string? skp, bool repair = false)
     {
         Shared = shared;
+        Repair = repair;
         var parts = get.Split(',');
         Get = parts[0].Trim();
         Units = parts.Length > 1 
@@ -255,7 +376,10 @@ public partial class Definition
         Skip = skp?.Trim();
     }
 
-    public string Set(object value, object current)
+    public string Set(object value, object current) => Evaluate(value, current) ?? string.Empty;
+
+    /// <returns>Empty: the rule says to do nothing with this value. Null: the rule can't be read.</returns>
+    private string? Evaluate(object value, object current)
     {
         var valueStr = Convert.ToString(value, CultureInfo.InvariantCulture);
         // current = Math.Round(Convert.ToDouble(current), 15);
@@ -274,7 +398,7 @@ public partial class Definition
             catch (Exception e)
             {
                 Log.Error(e, "[Definitions] Unable to parse event expression {Name}", _set);
-                return string.Empty;
+                return null;
             }
         }
         
@@ -285,7 +409,14 @@ public partial class Definition
 
     public string ParseSet(object value, object current, out string sUnits, out object[] values)
     {
-        var exp = Set(value, current);
+        var read = Evaluate(value, current);
+        if (_set != null && read != null && string.IsNullOrWhiteSpace(read))
+        {
+            sUnits = Units;
+            values = [];          // not this value: nothing is written
+            return Get;
+        }
+        var exp = read ?? string.Empty;
 
         var m = SetRegex().Match(exp);
         if (!m.Success)
@@ -321,6 +452,42 @@ public partial class Definition
 
     /// Applies an incoming value to the sim. Used for updates received from a peer and for local playback.
     /// Updates from a peer are registered with Skip so the change they cause is not sent straight back out.
+    private static bool Same(object value, object? current) => current != null && Simulation.Skip.Same(value, current);
+
+    // Something that happens, not something that is: nothing to compare, and nothing to bring to a pilot who joins
+    // later.
+    public bool IsEvent => Get.Length > 2 && Get[1] == ':' && Get[0] is 'H' or 'K';
+
+    // Other events a set: runs: they come back from the simulator like a pilot's own.
+    [GeneratedRegex(@"\(>\s*([HK]:[^,)\s]+)")]
+    private static partial Regex EventRegex();
+    public IEnumerable<string> Events(string? set) => EventRegex().Matches(set ?? "").Select(m => m.Groups[1].Value);
+
+    // The variables a correction with Then moves: its clicks aren't this pilot's.
+    [GeneratedRegex(@"\(>\s*(L:[^,)]+)")]
+    private static partial Regex WrittenRegex();
+    public IEnumerable<string> Moves => Then == null ? [] : WrittenRegex().Matches(SetText + " " + Then).Select(m => m.Groups[1].Value.Trim()).Distinct();
+
+    // True for a press-style entry (its set writes only when the value is 1, or similar): such values are never
+    // resent or repaired, or a press would be repeated.
+    public bool Conditional => _set != null && _set.Contains('?');
+
+    // A knob that only takes clicks: shared by value and clicked on the other PC until it matches.
+    public bool Chased => Shared && !Repair && !Watch && !Follow && Steps > 0;
+
+    // The set: doesn't look at the value and runs an event: every run changes the control over.
+    internal bool AlwaysThePress => !IsEvent && SetText is { } set && !set.Contains("value") && !Conditional
+        && AnyPress().IsMatch(set);
+    [GeneratedRegex(@"^\s*\d+\s*\(>\s*[KB]:")]
+    private static partial Regex AnyPress();
+
+    // A spring-loaded button: 1 presses it, 0 does nothing.
+    private bool IsPress(object value)
+    {
+        try { return value is not string && Convert.ToDouble(value) == 1 && string.IsNullOrWhiteSpace(Set(0.0, value)); }
+        catch (Exception) { return false; }
+    }
+
     public void ApplyTo(SimClient sim, object value, object? current, bool fromPeer)
     {
         if (!Shared)
@@ -332,11 +499,12 @@ public partial class Definition
         else
         {
             var expression = Set(value, current ?? value);
+            if (string.IsNullOrWhiteSpace(expression)) return;
             if (expression.Contains(">K:#"))
             {
                 var set = ParseSet(value, current ?? value, out var units, out var values);
                 if (values.Length == 0) return;
-                if (fromPeer) Simulation.Skip.Next(Get);
+                if (fromPeer && !Same(value, current)) Simulation.Skip.Next(Get, value);
                 sim.Set(set, units, values);
             }
             else
@@ -344,7 +512,14 @@ public partial class Definition
                 if ((expression.Contains(">K:") || expression.Contains(">B:"))
                     && expression.Contains("TOGGLE", StringComparison.OrdinalIgnoreCase)
                     && value.Equals(current)) return;
-                if (fromPeer) Simulation.Skip.Next(Get);
+                // A set: that is the same press whatever the value (a switch that changes over): there already,
+                // nothing to press.
+                if (fromPeer && AlwaysThePress && Same(value, current)) return;
+                // An event comes back every time it's run, the same value twice too: each one is counted. Without
+                // that the second press of the same key went back and forth between the two PCs.
+                if (fromPeer && IsEvent) Simulation.Skip.Next(Get);
+                // Only a change is echoed: the same value again (a resend, the 30-second check) isn't.
+                else if (fromPeer && !Same(value, current)) Simulation.Skip.Next(Get, value, press: IsPress(value));
                 sim.Execute(expression);
             }
         }

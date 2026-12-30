@@ -1,0 +1,121 @@
+# Synaptic A220 (see README.txt)
+name: A220
+aircraft: synaptic_a220
+
+switches:
+  - name: Sync audio panels (ACP)
+    about: Off, each pilot keeps their own.
+    variables: [L:A22X Tx Channel, L:A22X ACP VHF1 Volume, L:A22X ACP VHF2 Volume, L:A22X ACP VHF3 Volume,
+                L:A22X ACP VHF1 Rx, L:A22X ACP VHF2 Rx, L:A22X ACP VHF3 Rx]
+
+weights: yes
+position: yes
+
+controls:
+  linked: [rudder, tiller]      # pedals and tillers are linked, sticks add up
+  callouts:                     # the aircraft only sees one stick, so we tell it when to say "dual input"
+    dual_input: L:A22X Aural Dual Input
+    priority_left: L:A22X Aural Priority Left
+    priority_right: L:A22X Aural Priority Right
+  priority_button:              # guarded buttons on the glareshield
+    captain: L:A22X L Sidestick Priority
+    first_officer: L:A22X R Sidestick Priority
+    signal: press
+    press_once: yes             # like the real one, you keep priority until it's pressed again or the other pilot presses theirs
+  drawn_sticks:                 # the left one already works
+    first_officer_roll: L:A22X R Sidestick X
+    first_officer_pitch: L:A22X R Sidestick Y
+
+# real lever angle, reverse too. Last one to move them has them
+levers: [L:A22X Throttle 1 TLA, L:A22X Throttle 2 TLA]
+
+# Screens: the other pilot's mouse and the same page on both PCs.
+# 2 and 3 are the inner ones, 5 is the lower one. Each has a left (1) and right (2) half
+screens:
+  mouse: [DisplayUnits, efbA220_1, efbA220_2]
+  private: [settings]             # tablet settings, a click there would change the other pilot's settings
+  keyboard:                       # each pilot types on their own line, sent when you click a field or press ENTER
+    text: A220.Scratchpad
+    enter: [H:A220_KBD_ENTER_1, H:A220_KBD_ENTER_2, A220.Scratchpad Enter]   # last one is for a real keyboard
+    fields: [DisplayUnits]
+  pages:
+    - screen: DisplayUnits        # map, FMS, CNS, checklist, synoptic, data
+      each: {display: [2, 3, 5], half: [1, 2]}
+      value: dus.{display}.{half}.mfw
+      set: duState/setMfwFormat
+      with: "{index: {display}, partition: {half}, format: value}"
+    - screen: DisplayUnits
+      each: {display: [2, 3, 5], half: [1, 2]}
+      value: dus.{display}.{half}.fms
+      set: duState/setFmsPage
+      with: "{index: {display}, partition: {half}, page: value}"
+    - screen: DisplayUnits
+      each: {display: [2, 3, 5], half: [1, 2]}
+      value: dus.{display}.{half}.cns
+      set: duState/setCnsPage
+      with: "{index: {display}, partition: {half}, page: value}"
+    - screen: DisplayUnits
+      each: {display: [2, 3, 5], half: [1, 2]}
+      value: dus.{display}.{half}.checklist
+      set: duState/setChecklistPage
+      with: "{index: {display}, partition: {half}, page: value}"
+    - screen: DisplayUnits
+      each: {display: [2, 3, 5], half: [1, 2]}
+      value: dus.{display}.{half}.synoptic
+      set: duState/setSynopticPage
+      with: "{index: {display}, partition: {half}, synoptic: value}"
+    - screen: DisplayUnits        # half selected for the page keys
+      value: dus.leftPartition
+      set: duState/setPartition
+      with: "{index: 2, partition: value}"
+    - screen: DisplayUnits
+      value: dus.rightPartition
+      set: duState/setPartition
+      with: "{index: 3, partition: value}"
+    - screen: DisplayUnits        # the maps
+      each: {display: [2, 3, 5]}
+      value: map.{display}.range
+      up: mapState/increaseRange
+      down: mapState/decreaseRange
+      with: "{display}"
+    - screen: DisplayUnits
+      each: {display: [2, 3, 5]}
+      value: map.{display}.plan
+      set: mapState/setPlanMode
+      with: "{display: {display}, enabled: value}"
+    - screen: DisplayUnits
+      each: {display: [2, 3, 5]}
+      value: map.{display}.pan
+      set: mapState/setPanMode
+      with: "{display: {display}, enabled: value}"
+    - screen: DisplayUnits        # weather, terrain, traffic
+      each: {display: [2, 3, 5], overlay: [0, 1, 2]}
+      value: map.{display}.overlays.{overlay}
+      toggle: mapState/toggleOverlay
+      with: "{display: {display}, overlay: {overlay}}"
+    - screen: DisplayUnits
+      each: {display: [2, 3, 5], symbol: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]}
+      value: map.{display}.symbols.{symbol}
+      toggle: mapState/toggleSymbol
+      with: "{display: {display}, symbol: {symbol}}"
+
+# You both get the pilot in control's settings during the session, then yours come back.
+# Volumes, seat, brightness and accounts stay your own.
+session:
+  simbrief:
+    screens: [efbA220_1, efbA220_2]
+    field: streamermode_simbrief_input
+  settings:
+    - L:INI_IS_METRIC                             # KG / LB
+    - L:INI_IRS_ALIGNMENT_TIME                    # IRS ALIGN TIME
+    - L:INI_BARO_SYNC_OPTION                      # BARO SYNC
+    - L:INI_LINKED_INSTRUMENTS                    # LINKED INSTRUMENTS
+    - L:INI_AUTO_GPU_DISCONNECT                   # AUTO GPU DISCONNECT
+    - L:INI_PAUSE_AT_TOD_ENABLED                  # PAUSE AT T/D
+    - L:INI_PAUSE_AT_TOD_DISTANCE                 # PAUSE AT T/D DISTANCE
+    - L:A220_SATCOM_SHOWHIDE                      # SATCOM
+    - L:INI_CABIN_LIGHTING_OPTION                 # CABIN LIGHTING
+    - L:INI_AP_AT_DISCONNECT_PROTECTION           # AP/AT DISCONNECT PROTECTION
+    - L:INI_LIGHT_PANEL_OPTION                    # OVERHEAD LIGHT SWITCHES
+    - L:INI_SHOW_THROTTLE_POS_ON_EICAS            # THROTTLE POSITION ON EICAS
+    - L:INI_DIRT_LEVEL                            # WEATHERING

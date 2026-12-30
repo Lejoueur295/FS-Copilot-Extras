@@ -51,6 +51,23 @@ var jsLoaded = false;
     };
 })();
 
+// Displays tell each other things over this listener, but a page never hears what it sent itself. FsCopilot/avionics.js
+// lives in the page of a display: it needs what that display says, and has to reach it.
+(function() {
+    if (typeof GenericDataListener === 'undefined') return;
+    const on = GenericDataListener.prototype.onDataReceived, send = GenericDataListener.prototype.send;
+    window.fscGeneric = {heard: {}, said: null};
+    GenericDataListener.prototype.onDataReceived = function(key, callback) {
+        (window.fscGeneric.heard[key] || (window.fscGeneric.heard[key] = [])).push(callback);
+        return on.call(this, key, callback);
+    };
+    GenericDataListener.prototype.send = function(key, data) {
+        const result = send.call(this, key, data);
+        try { if (window.fscGeneric.said) window.fscGeneric.said(key, data); } catch (e) { console.warn(e); }
+        return result;
+    };
+})();
+
 Include.addImports(['/JS/Services/CommBus.js'], () =>
 Include.addImports(['/FsCopilot/common.js'], () =>
 Include.addImports(['/FsCopilot/channel.js'], () =>
@@ -58,6 +75,7 @@ Include.addImports(['/FsCopilot/overlay.js'], () =>
 Include.addImports(['/FsCopilot/pointer.js'], () =>
 Include.addImports(['/FsCopilot/bus.js'], () =>
 Include.addImports(['/FsCopilot/events.js'], () =>
+Include.addImports(['/FsCopilot/avionics.js'], () =>
 Include.addImports(['/FsCopilot/hook.js'], () => {
     console.log('[Hook] References loaded; ' + templatesToLoad.length + ' instrument(s) waited.');
     jsLoaded = true;
@@ -70,7 +88,14 @@ Include.addImports(['/FsCopilot/hook.js'], () => {
         try { if (typeof FscWeather !== 'undefined') window.fscWeather = new FscWeather(new Bus()); }
         catch (e) { console.error('[FsCopilot] [Weather] init failed', e); }
     });
-}))))))));
+    // Fenix tablet through FenixSync; does nothing on any other screen.
+    Include.addImports(['/FsCopilot/fenixefb.js'], () => { });
+    // iniBuilds jetways, loaded separately for the same reason.
+    Include.addImports(['/FsCopilot/jetways.js'], () => {
+        try { if (typeof FscJetways !== 'undefined') window.fscJetways = new FscJetways(new Bus()); }
+        catch (e) { console.error('[FsCopilot] [Jetways] init failed', e); }
+    });
+})))))))));
 /* End of FS Copilot Integration */
 
 class VCockpitPanel extends HTMLElement {

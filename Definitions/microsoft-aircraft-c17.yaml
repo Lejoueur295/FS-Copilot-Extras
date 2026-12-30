@@ -1,0 +1,1650 @@
+# Microsoft / Miltech C-17 Globemaster III.
+# Updated: 2026-12-29
+# How it works:
+#   - switches, knobs and autopilot modes use their real position, so you can't end up opposite
+#   - heading, altitude, V/S, baro, minimums and radios are shared by value
+#   - all display and FMC keys are shared (you can't click the screens)
+#   - stick, pedals, tiller, brakes and weights are in Extras/microsoft-aircraft-c17.yaml
+# Not shared: typing in the FMC with your keyboard, seats, tablet pages, chocks and pins
+# Needs our FS Copilot, and the same file on both PCs.
+
+include:
+  - modules/payload.yaml
+
+master:
+
+  # --- THRUST LEVERS AND FUEL ---
+  # 0 = idle, below 0 = reverse
+  - get: A:GENERAL ENG THROTTLE LEVER POSITION:1, Percent
+  - get: A:GENERAL ENG THROTTLE LEVER POSITION:2, Percent
+  - get: A:GENERAL ENG THROTTLE LEVER POSITION:3, Percent
+  - get: A:GENERAL ENG THROTTLE LEVER POSITION:4, Percent
+  - get: A:FUELSYSTEM TANK LEVEL:1, Percent
+  - get: A:FUELSYSTEM TANK LEVEL:2, Percent
+  - get: A:FUELSYSTEM TANK LEVEL:3, Percent
+  - get: A:FUELSYSTEM TANK LEVEL:4, Percent
+  - get: A:FUELSYSTEM TANK LEVEL:5, Percent
+
+shared:
+
+  # --- GEAR, FLAPS, SPOILERS, TRIMS, PARKING BRAKE ---
+  - get: A:GEAR HANDLE POSITION, Bool
+    set: (>K:GEAR_SET)
+  - get: A:FLAPS HANDLE INDEX, Number
+    set: "`${Math.round(value * 4096)} (>K:FLAPS_SET)`"
+  - get: A:SPOILERS HANDLE POSITION, Percent
+  - get: A:SPOILERS ARMED, Bool
+    set: (>K:SPOILERS_ARM_SET)
+  - get: A:BRAKE PARKING POSITION, Bool
+    set: (>K:PARKING_BRAKE_SET)
+  # The AP moves the elevator trim in the air, so only the pilot in control's counts there.
+  # Rudder and aileron trim work from both sides.
+  - get: A:ELEVATOR TRIM POSITION, Degrees
+    flying: pic
+  - get: A:RUDDER TRIM PCT, Percent
+  - get: A:AILERON TRIM PCT, Percent
+
+  # --- AUTOPILOT PANEL ---
+  # uses the mode itself, the button is only pressed if it's different on the other PC
+  - get: A:AUTOPILOT MASTER, Bool
+    set: "value ? '(>K:AUTOPILOT_ON)' : '(>K:AUTOPILOT_OFF)'"
+    pic: true
+  - get: A:AUTOPILOT THROTTLE ARM, Bool
+    set: "`(A:AUTOPILOT THROTTLE ARM, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_MCP_ATS_Set) }`"
+    pic: true
+  - get: L:MCP_HDG_HOLD, Bool
+    set: "`(L:MCP_HDG_HOLD, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_MCP_HDG_HOLD_Set) }`"
+    pic: true
+  - get: L:MCP_LNAV, Bool
+    set: "`(L:MCP_LNAV, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_MCP_LNAV_Set) }`"
+    pic: true
+  - get: L:MCP_VNAV, Bool
+    set: "`(L:MCP_VNAV, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_MCP_VNAV_Set) }`"
+    pic: true
+  - get: L:MCP_ALT_HOLD, Bool
+    set: "`(L:MCP_ALT_HOLD, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_MCP_ALT_HOLD_Set) }`"
+    pic: true
+  - get: L:MCP_SPEED_HOLD, Bool
+    set: "`(L:MCP_SPEED_HOLD, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_MCP_SPEED_HOLD_Set) }`"
+    pic: true
+  - get: L:MCP_TURB, Bool
+    set: "`(L:MCP_TURB, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_MCP_TURB_Set) }`"
+    pic: true
+  - get: H:VS_MODE
+  - get: L:C17_SPD_ON_PITCH, Bool
+    set: "`(L:C17_SPD_ON_PITCH, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_MCP_THR_PITCH_Set) }`"
+    pic: true
+  - get: L:LEFT_APPROACH, Bool
+    set: "`(L:LEFT_APPROACH, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_MCP_LEFT_APPR_Set) }`"
+    pic: true
+  # by value and not clicks
+  - get: L:c17_mcp_hdg_value, Number
+  - get: A:AUTOPILOT HEADING LOCK DIR:1, Degrees
+    set: (>K:HEADING_BUG_SET)
+  - get: L:c17_mcp_alt_value, Feet
+  - get: H:ALT_VERIFY
+  - get: A:AUTOPILOT ALTITUDE LOCK VAR, Feet
+    set: (>K:AP_ALT_VAR_SET_ENGLISH)
+    pic: true
+  - get: A:AUTOPILOT VERTICAL HOLD VAR:1, Feet per minute
+    set: (>K:AP_VS_VAR_SET_ENGLISH)
+    pic: true
+  - get: L:MCP_IAS_MACH, Bool
+  - get: L:AP_MAX_BANK_SET, Number
+    set: "`${Math.max(0, value - 1)} (>B:INSTRUMENT_MCP_HEADING_SELECTOR_Set)`"
+  - get: L:ENG_SEL, Number
+    set: "`${Math.max(0, 2 - value)} (>B:INSTRUMENT_FRNT_SEL_KNOB_Set)`"
+  # speed only counts once you push the knob and we can't read it before, so this one uses clicks
+  - get: H:SPD_MODE_UP
+  - get: H:SPD_MODE_DOWN
+  - get: H:SPD_VERIFY
+  - get: L:c17_mcp_spd_value, Knots
+    set: "`${value} (>L:c17_mcp_spd_value, Knots) (L:MCP_IAS_MACH) ! if{ ${Math.round(value)} (>K:AP_SPD_VAR_SET) }`"
+  - get: L:c17_mcp_spd_mach_value, Mach
+
+  # --- AUTOPILOT PANEL, OTHER SWITCHES ---
+  - get: B:INSTRUMENT_CNT_TRIM_SEL_SWITCH
+    set: (>B:INSTRUMENT_CNT_TRIM_SEL_SWITCH_Set)
+  - get: B:INSTRUMENT_CNT_TRIM_SEL_SWITCH_COVER
+    set: (>B:INSTRUMENT_CNT_TRIM_SEL_SWITCH_COVER_Set)
+  - get: B:INSTRUMENT_MCP_ALERT_RESET
+    set: (>B:INSTRUMENT_MCP_ALERT_RESET_Set)
+  - get: B:INSTRUMENT_MCP_ARM_SWITCH
+    set: (>B:INSTRUMENT_MCP_ARM_SWITCH_Set)
+  - get: B:INSTRUMENT_MCP_CAT_SWITCH
+    set: (>B:INSTRUMENT_MCP_CAT_SWITCH_Set)
+  - get: B:INSTRUMENT_MCP_EPR
+    set: (>B:INSTRUMENT_MCP_EPR_Set)
+  - get: B:INSTRUMENT_MCP_LEFT_AD
+    set: (>B:INSTRUMENT_MCP_LEFT_AD_Set)
+  - get: B:INSTRUMENT_MCP_LEFT_CAGE
+    set: (>B:INSTRUMENT_MCP_LEFT_CAGE_Set)
+  - get: B:INSTRUMENT_MCP_LEFT_DCLT
+    set: (>B:INSTRUMENT_MCP_LEFT_DCLT_Set)
+  - get: B:INSTRUMENT_MCP_LEFT_DISPLAY_SELECTOR
+    set: (>B:INSTRUMENT_MCP_LEFT_DISPLAY_SELECTOR_Set)
+  - get: B:INSTRUMENT_MCP_LEFT_FLIGHT_DIRECTOR
+    set: (>B:INSTRUMENT_MCP_LEFT_FLIGHT_DIRECTOR_Set)
+  - get: B:INSTRUMENT_MCP_LEFT_RABA
+    set: (>B:INSTRUMENT_MCP_LEFT_RABA_Set)
+  - get: B:INSTRUMENT_MCP_PILOT_ID
+    set: (>B:INSTRUMENT_MCP_PILOT_ID_Set)
+  - get: B:INSTRUMENT_MCP_RIGHT_CAGE
+    set: (>B:INSTRUMENT_MCP_RIGHT_CAGE_Set)
+  - get: B:INSTRUMENT_MCP_RIGHT_DCLT
+    set: (>B:INSTRUMENT_MCP_RIGHT_DCLT_Set)
+  - get: B:INSTRUMENT_MCP_RIGHT_DISPLAY_SELECTOR
+    set: (>B:INSTRUMENT_MCP_RIGHT_DISPLAY_SELECTOR_Set)
+  - get: B:INSTRUMENT_MCP_RIGHT_FD
+    set: (>B:INSTRUMENT_MCP_RIGHT_FD_Set)
+  - get: B:INSTRUMENT_MCP_RIGHT_RABA
+    set: (>B:INSTRUMENT_MCP_RIGHT_RABA_Set)
+  - get: B:INSTRUMENT_MCP_ROLL_RATE
+    set: (>B:INSTRUMENT_MCP_ROLL_RATE_Set)
+  - get: B:INSTRUMENT_MCP_SPEED_NAV
+    set: (>B:INSTRUMENT_MCP_SPEED_NAV_Set)
+  - get: L:RTG_KNOB, Number
+  - get: L:STBY_ENGINE_MODE, Number
+
+  # --- ALTIMETERS AND MINIMUMS ---
+  - get: A:KOHLSMAN SETTING MB:1, Millibars
+    set: "`1 ${Math.round(value * 16)} (>K:2:KOHLSMAN_SET)`"
+  - get: A:KOHLSMAN SETTING MB:2, Millibars
+    set: "`2 ${Math.round(value * 16)} (>K:2:KOHLSMAN_SET)`"
+  - get: B:INSTRUMENT_CPT_MCP_MIN_SET_A_KNOB
+    set: (>B:INSTRUMENT_CPT_MCP_MIN_SET_A_KNOB_Set)
+  - get: B:INSTRUMENT_CPT_MCP_ALT_REF_KNOB
+    set: (>B:INSTRUMENT_CPT_MCP_ALT_REF_KNOB_Set)
+  - get: L:LEFT_MINIMUMS, Number      # 10 ft a click
+    steps: 10
+    set: |
+      (() => { const n = Math.round((value - current) / 10); return `(>H:SET_LEFT_MINIMUMS_${n > 0 ? "UP" : "DOWN"}) `.repeat(Math.min(5, Math.abs(n))); })()
+  - get: B:INSTRUMENT_FO_MCP_MIN_SET_A_KNOB
+    set: (>B:INSTRUMENT_FO_MCP_MIN_SET_A_KNOB_Set)
+  - get: B:INSTRUMENT_FO_MCP_ALT_REF_KNOB
+    set: (>B:INSTRUMENT_FO_MCP_ALT_REF_KNOB_Set)
+  - get: L:RIGHT_MINIMUMS, Number      # 10 ft a click
+    steps: 10
+    set: |
+      (() => { const n = Math.round((value - current) / 10); return `(>H:SET_RIGHT_MINIMUMS_${n > 0 ? "UP" : "DOWN"}) `.repeat(Math.min(5, Math.abs(n))); })()
+
+  # --- DISPLAYS ---
+  # these send events to the screens, no way to read which page is open
+  - get: H:MFD_1_SELECT_PAGE_PFD
+  - get: H:MFD_1_SELECT_PAGE_ND
+  - get: H:MFD_1_SELECT_PAGE_PPI
+  - get: H:MFD_1_SELECT_PAGE_ENG
+  - get: H:MFD_1_SELECT_PAGE_CFG
+  - get: H:MFD_2_SELECT_PAGE_PFD
+  - get: H:MFD_2_SELECT_PAGE_ND
+  - get: H:MFD_2_SELECT_PAGE_PPI
+  - get: H:MFD_2_SELECT_PAGE_ENG
+  - get: H:MFD_2_SELECT_PAGE_CFG
+  - get: H:MFD_3_SELECT_PAGE_PFD
+  - get: H:MFD_3_SELECT_PAGE_ND
+  - get: H:MFD_3_SELECT_PAGE_PPI
+  - get: H:MFD_3_SELECT_PAGE_ENG
+  - get: H:MFD_3_SELECT_PAGE_CFG
+  - get: H:MFD_4_SELECT_PAGE_PFD
+  - get: H:MFD_4_SELECT_PAGE_ND
+  - get: H:MFD_4_SELECT_PAGE_PPI
+  - get: H:MFD_4_SELECT_PAGE_ENG
+  - get: H:MFD_4_SELECT_PAGE_CFG
+  - get: H:MFD_1_POS_PLUS
+  - get: H:MFD_1_POS_MINUS
+  - get: H:MFD_2_POS_PLUS
+  - get: H:MFD_2_POS_MINUS
+  - get: H:MFD_3_POS_PLUS
+  - get: H:MFD_3_POS_MINUS
+  - get: H:MFD_4_POS_PLUS
+  - get: H:MFD_4_POS_MINUS
+  - get: H:MFD_2_SWITCH_WEATHER
+  - get: H:MFD_3_SWITCH_WEATHER
+  - get: H:LEFT_CLOCK_CTRL
+  - get: H:RIGHT_CLOCK_CTRL
+  - get: L:DCLT_LEFT_HUD_STATE, Number
+  - get: L:DCLT_RIGHT_HUD_STATE, Number
+  - get: L:CPT_MCP_1CRS, Bool
+    set: "`(L:CPT_MCP_1CRS, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_CPT_MCP_1CRS_Set) }`"
+  - get: L:CPT_MCP_2CRS, Bool
+    set: "`(L:CPT_MCP_2CRS, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_CPT_MCP_2CRS_Set) }`"
+  - get: L:CPT_MCP_BCN, Bool
+    set: "`(L:CPT_MCP_BCN, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_CPT_MCP_BCN_Set) }`"
+  - get: L:CPT_MCP_CDI, Bool
+    set: "`(L:CPT_MCP_CDI, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_CPT_MCP_CDI_Set) }`"
+  - get: L:CPT_MCP_DATA, Bool
+    set: "`(L:CPT_MCP_DATA, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_CPT_MCP_DATA_Set) }`"
+  - get: L:CPT_MCP_GRP, Bool
+    set: "`(L:CPT_MCP_GRP, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_CPT_MCP_GRP_Set) }`"
+  - get: L:CPT_MCP_OCLT, Bool
+    set: "`(L:CPT_MCP_OCLT, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_CPT_MCP_OCLT_Set) }`"
+  - get: L:CPT_MCP_PFP, Bool
+    set: "`(L:CPT_MCP_PFP, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_CPT_MCP_PFP_Set) }`"
+  - get: L:CPT_MCP_PPIPLN, Bool
+    set: "`(L:CPT_MCP_PPIPLN, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_CPT_MCP_PPIPLN_Set) }`"
+  - get: L:CPT_MCP_RZTAC, Bool
+    set: "`(L:CPT_MCP_RZTAC, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_CPT_MCP_RZTAC_Set) }`"
+  - get: L:CPT_MCP_SECPLN, Bool
+    set: "`(L:CPT_MCP_SECPLN, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_CPT_MCP_SECPLN_Set) }`"
+  - get: L:CPT_MCP_TACCRS, Bool
+    set: "`(L:CPT_MCP_TACCRS, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_CPT_MCP_TACCRS_Set) }`"
+  - get: L:CPT_MCP_TACT, Bool
+    set: "`(L:CPT_MCP_TACT, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_CPT_MCP_TACT_Set) }`"
+  - get: L:FO_MCP_1CRS, Bool
+    set: "`(L:FO_MCP_1CRS, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_FO_MCP_1CRS_Set) }`"
+  - get: L:FO_MCP_2CRS, Bool
+    set: "`(L:FO_MCP_2CRS, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_FO_MCP_2CRS_Set) }`"
+  - get: L:FO_MCP_BCN, Bool
+    set: "`(L:FO_MCP_BCN, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_FO_MCP_BCN_Set) }`"
+  - get: L:FO_MCP_CDI, Bool
+    set: "`(L:FO_MCP_CDI, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_FO_MCP_CDI_Set) }`"
+  - get: L:FO_MCP_DATA, Bool
+    set: "`(L:FO_MCP_DATA, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_FO_MCP_DATA_Set) }`"
+  - get: L:FO_MCP_GRP, Bool
+    set: "`(L:FO_MCP_GRP, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_FO_MCP_GRP_Set) }`"
+  - get: L:FO_MCP_OCLT, Bool
+    set: "`(L:FO_MCP_OCLT, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_FO_MCP_OCLT_Set) }`"
+  - get: L:FO_MCP_PFP, Bool
+    set: "`(L:FO_MCP_PFP, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_FO_MCP_PFP_Set) }`"
+  - get: L:FO_MCP_PPIPLN, Bool
+    set: "`(L:FO_MCP_PPIPLN, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_FO_MCP_PPIPLN_Set) }`"
+  - get: L:FO_MCP_RZTAC, Bool
+    set: "`(L:FO_MCP_RZTAC, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_FO_MCP_RZTAC_Set) }`"
+  - get: L:FO_MCP_SECPLN, Bool
+    set: "`(L:FO_MCP_SECPLN, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_FO_MCP_SECPLN_Set) }`"
+  - get: L:FO_MCP_TACCRS, Bool
+    set: "`(L:FO_MCP_TACCRS, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_FO_MCP_TACCRS_Set) }`"
+  - get: L:FO_MCP_TACT, Bool
+    set: "`(L:FO_MCP_TACT, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_FO_MCP_TACT_Set) }`"
+  - get: L:LEFT_MFD_EMPTY, Bool
+    set: "`(L:LEFT_MFD_EMPTY, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_LEFT_MFD_EMPTY_Set) }`"
+  - get: L:MFD_CENTER1_EMPTY, Bool
+    set: "`(L:MFD_CENTER1_EMPTY, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_MFD_CENTER1_EMPTY_Set) }`"
+  - get: L:MFD_CENTER2_EMPTY, Bool
+    set: "`(L:MFD_CENTER2_EMPTY, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_MFD_CENTER2_EMPTY_Set) }`"
+  - get: L:MFD_RIGHT_EMPTY, Bool
+    set: "`(L:MFD_RIGHT_EMPTY, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_MFD_RIGHT_EMPTY_Set) }`"
+  - get: L:MFD_RIGHT_DAY_NIGHT_OFF, Number
+    set: "`${Math.max(0, value - 1)} (>B:INSTRUMENT_MFD_RIGHT_DAY_NIGHT_OFF_Set)`"
+  - get: L:KFT_LEFT, Number
+    set: "`${Math.max(0, value - 1)} (>B:INSTRUMENT_KFT_LEFT_Set)`"
+  - get: L:KFT_RIGHT, Number
+    set: "`${Math.max(0, value - 1)} (>B:INSTRUMENT_KFT_RIGHT_Set)`"
+  - get: L:LEFT_ADC_SWITCH, Number
+    set: "`${Math.max(0, value - 1)} (>B:INSTRUMENT_LEFT_ADC_SWITCH_Set)`"
+  - get: L:RIGHT_MC_SWITCH, Number
+    set: "`${Math.max(0, value - 1)} (>B:INSTRUMENT_RIGHT_MC_SWITCH_Set)`"
+  - get: L:LEFT_MC, Number
+    set: "`${Math.max(0, value - 1)} (>B:INSTRUMENT_LEFT_MC_SWITCH_Set)`"
+  - get: B:INSTRUMENT_CPT_MCP_ARPT
+    set: (>B:INSTRUMENT_CPT_MCP_ARPT_Set)
+  - get: B:INSTRUMENT_CPT_MCP_FKTPLN
+    set: (>B:INSTRUMENT_CPT_MCP_FKTPLN_Set)
+  - get: B:INSTRUMENT_CPT_MCP_NVAD
+    set: (>B:INSTRUMENT_CPT_MCP_NVAD_Set)
+  - get: B:INSTRUMENT_CPT_MCP_TEST
+    set: (>B:INSTRUMENT_CPT_MCP_TEST_Set)
+  - get: B:INSTRUMENT_FO_MCP_ARPT
+    set: (>B:INSTRUMENT_FO_MCP_ARPT_Set)
+  - get: B:INSTRUMENT_FO_MCP_FLTPLN
+    set: (>B:INSTRUMENT_FO_MCP_FLTPLN_Set)
+  - get: B:INSTRUMENT_FO_MCP_NVAD
+    set: (>B:INSTRUMENT_FO_MCP_NVAD_Set)
+  - get: B:INSTRUMENT_FO_MCP_TEST
+    set: (>B:INSTRUMENT_FO_MCP_TEST_Set)
+  - get: B:INSTRUMENT_FRONT_LEFT_ETC_SEL_KNOB
+    set: (>B:INSTRUMENT_FRONT_LEFT_ETC_SEL_KNOB_Set)
+  - get: B:INSTRUMENT_FRONT_RIGHT_ETC_SEL_KNOB
+    set: (>B:INSTRUMENT_FRONT_RIGHT_ETC_SEL_KNOB_Set)
+  - get: B:INSTRUMENT_HDG_REF_SEL_LEFT
+    set: (>B:INSTRUMENT_HDG_REF_SEL_LEFT_Set)
+  - get: B:INSTRUMENT_HDG_REF_SEL_RIGHT
+    set: (>B:INSTRUMENT_HDG_REF_SEL_RIGHT_Set)
+  - get: B:INSTRUMENT_LEFT_BDHI_LEFT
+    set: (>B:INSTRUMENT_LEFT_BDHI_LEFT_Set)
+  - get: B:INSTRUMENT_LEFT_BDHI_RIGHT
+    set: (>B:INSTRUMENT_LEFT_BDHI_RIGHT_Set)
+  - get: B:INSTRUMENT_LEFT_MFD_BRIGHTNESS_MINUS
+    set: (>B:INSTRUMENT_LEFT_MFD_BRIGHTNESS_MINUS_Set)
+  - get: B:INSTRUMENT_LEFT_MFD_BRIGHTNESS_PLUS
+    set: (>B:INSTRUMENT_LEFT_MFD_BRIGHTNESS_PLUS_Set)
+  - get: B:INSTRUMENT_LEFT_MFD_DAY_NIGHT_OFF
+    set: (>B:INSTRUMENT_LEFT_MFD_DAY_NIGHT_OFF_Set)
+  - get: B:INSTRUMENT_MAP_RDR_RING_LEFT
+    set: (>B:INSTRUMENT_MAP_RDR_RING_LEFT_Set)
+  - get: B:INSTRUMENT_MAP_RDR_RING_RIGHT
+    set: (>B:INSTRUMENT_MAP_RDR_RING_RIGHT_Set)
+  - get: B:INSTRUMENT_MFD_CENTER1_DAY_NIGHT_OFF
+    set: (>B:INSTRUMENT_MFD_CENTER1_DAY_NIGHT_OFF_Set)
+  - get: B:INSTRUMENT_MFD_CENTER2_DAY_NIGHT_OFF
+    set: (>B:INSTRUMENT_MFD_CENTER2_DAY_NIGHT_OFF_Set)
+  - get: B:INSTRUMENT_PULL_TO_CAGE_LEFT
+    set: (>B:INSTRUMENT_PULL_TO_CAGE_LEFT_Set)
+  - get: B:INSTRUMENT_PULL_TO_CAGE_RIGHT
+    set: (>B:INSTRUMENT_PULL_TO_CAGE_RIGHT_Set)
+  - get: B:INSTRUMENT_RIGHT_BDHI_LEFT
+    set: (>B:INSTRUMENT_RIGHT_BDHI_LEFT_Set)
+  - get: B:INSTRUMENT_RIGHT_BDHI_RIGHT
+    set: (>B:INSTRUMENT_RIGHT_BDHI_RIGHT_Set)
+
+  # --- RADIO PANELS ---
+  # Page and frequencies by value. The tuning knobs aren't here or they would
+  # count twice
+  - get: L:ACTIVE_COMNAV_PAGE_ID, Number
+    steps: 1
+    set: |
+      (() => { const p = {1:"COM",2:"COM",3:"NAV",4:"NAV",5:"TACAN",6:"TACAN",7:"ADF",8:"ADF",101:"XPDR",102:"UHF",103:"VHF",104:"HF"}[value]; return p ? `(>H:COMNAV_SELECT_PAGE_${p})` : ""; })()
+  - get: L:ACTIVE_COMNAV2_PAGE_ID, Number
+    steps: 1
+    set: |
+      (() => { const p = {1:"COM",2:"COM",3:"NAV",4:"NAV",5:"TACAN",6:"TACAN",7:"ADF",8:"ADF",101:"XPDR",102:"UHF",103:"VHF",104:"HF"}[value]; return p ? `(>H:COMNAV_SELECT_PAGE_RIGHT_${p})` : ""; })()
+  - get: L:COMMS_833_ENABLED, Bool
+  - get: A:COM ACTIVE FREQUENCY:1, Hz
+    set: (>K:COM_RADIO_SET_HZ)
+  - get: A:COM STANDBY FREQUENCY:1, Hz
+    set: (>K:COM_STBY_RADIO_SET_HZ)
+  - get: A:COM ACTIVE FREQUENCY:2, Hz
+    set: (>K:COM2_RADIO_SET_HZ)
+  - get: A:COM STANDBY FREQUENCY:2, Hz
+    set: (>K:COM2_STBY_RADIO_SET_HZ)
+  - get: A:NAV ACTIVE FREQUENCY:1, Hz
+    set: (>K:NAV1_RADIO_SET_HZ)
+  - get: A:NAV STANDBY FREQUENCY:1, Hz
+    set: (>K:NAV1_STBY_SET_HZ)
+  - get: A:NAV OBS:1, Degrees
+    set: (>K:VOR1_SET)
+  - get: A:NAV ACTIVE FREQUENCY:2, Hz
+    set: (>K:NAV2_RADIO_SET_HZ)
+  - get: A:NAV STANDBY FREQUENCY:2, Hz
+    set: (>K:NAV2_STBY_SET_HZ)
+  - get: A:NAV OBS:2, Degrees
+    set: (>K:VOR2_SET)
+  - get: A:ADF ACTIVE FREQUENCY:1, Frequency ADF BCD32
+    set: (>K:ADF_ACTIVE_SET)
+  - get: A:ADF STANDBY FREQUENCY:1, Frequency ADF BCD32
+    set: (>K:ADF_STBY_SET)
+  - get: A:ADF ACTIVE FREQUENCY:2, Frequency ADF BCD32
+    set: (>K:ADF2_ACTIVE_SET)
+  - get: A:ADF STANDBY FREQUENCY:2, Frequency ADF BCD32
+    set: (>K:ADF2_STBY_SET)
+  - get: A:TACAN ACTIVE CHANNEL:1, Number
+    set: (>K:TACAN1_ACTIVE_CHANNEL_SET)
+  - get: A:TACAN ACTIVE MODE:1, Number
+    set: (>K:TACAN1_ACTIVE_MODE_SET)
+  - get: L:TACAN1_STANDBY_CHANNEL_SET, Number
+  - get: L:TACAN1_STANDBY_MODE_SET, Number
+  - get: A:TACAN ACTIVE CHANNEL:2, Number
+    set: (>K:TACAN2_ACTIVE_CHANNEL_SET)
+  - get: A:TACAN ACTIVE MODE:2, Number
+    set: (>K:TACAN2_ACTIVE_MODE_SET)
+  - get: L:TACAN2_STANDBY_CHANNEL_SET, Number
+  - get: L:TACAN2_STANDBY_MODE_SET, Number
+  - get: A:TRANSPONDER CODE:1, Bco16
+    set: (>K:XPNDR_SET)
+  - get: L:TRANSPONDER STANDBY CODE, Bco16
+  - get: A:TRANSPONDER STATE:1, Enum
+  - get: H:COMNAV_1_BRT_INC
+  - get: H:COMNAV_1_BRT_DEC
+  - get: H:COMNAV_2_BRT_INC
+  - get: H:COMNAV_2_BRT_DEC
+
+  # --- FLIGHT COMPUTERS ---
+  # 4 FMCs, CPT_FMC and CPT_FMC02 (the one behind), same for the FO. The keyboards (SHARED)
+  # type in the one selected with FWD/AFT
+  - get: L:CPT_FMC_FWDAFT, Bool
+    set: "`(L:CPT_FMC_FWDAFT, Bool) ${value ? 1 : 0} != if{ 1 (>B:FMC_B747_5_CPT_FMC_FWDAFT_Set) }`"
+  - get: L:FO_FMC_FWDAFT, Bool
+    set: "`(L:FO_FMC_FWDAFT, Bool) ${value ? 1 : 0} != if{ 1 (>B:FMC_B747_6_FO_FMC_FWDAFT_Set) }`"
+  - get: L:CPT_FMC_BRT_KNOB, Number
+    set: "`${Math.max(0, 3 - value)} (>B:INSTRUMENT_CPT_FMC_BRT_KNOB_Set)`"
+  - get: L:CPT_FMC02_BRT_KNOB, Number
+    set: "`${Math.max(0, 3 - value)} (>B:INSTRUMENT_CPT_FMC02_BRT_KNOB_Set)`"
+  - get: L:FO_FMC_BRT_KNOB, Number
+    set: "`${Math.max(0, 3 - value)} (>B:INSTRUMENT_FO_FMC_BRT_KNOB_Set)`"
+  - get: L:FO_FMC02_BRT_KNOB, Number
+    set: "`${Math.max(0, 3 - value)} (>B:INSTRUMENT_FO_FMC02_BRT_KNOB_Set)`"
+  - get: H:CPT_FMC_BTN_L1
+  - get: H:CPT_FMC_BTN_L2
+  - get: H:CPT_FMC_BTN_L3
+  - get: H:CPT_FMC_BTN_L4
+  - get: H:CPT_FMC_BTN_L5
+  - get: H:CPT_FMC_BTN_L6
+  - get: H:CPT_FMC_BTN_R1
+  - get: H:CPT_FMC_BTN_R2
+  - get: H:CPT_FMC_BTN_R3
+  - get: H:CPT_FMC_BTN_R4
+  - get: H:CPT_FMC_BTN_R5
+  - get: H:CPT_FMC_BTN_R6
+  - get: H:CPT_FMC_BTN_IDX
+  - get: H:CPT_FMC_BTN_LEGS
+  - get: H:CPT_FMC_BTN_MSG
+  - get: H:CPT_FMC_BTN_PREVPAGE
+  - get: H:CPT_FMC_BTN_NEXTPAGE
+  - get: H:CPT_FMC_BTN_SP
+  - get: H:CPT_FMC_BTN_A
+  - get: H:CPT_FMC_BTN_B
+  - get: H:CPT_FMC_BTN_C
+  - get: H:CPT_FMC_BTN_D
+  - get: H:CPT_FMC_BTN_E
+  - get: H:CPT_FMC_BTN_F
+  - get: H:CPT_FMC_BTN_G
+  - get: H:CPT_FMC_BTN_H
+  - get: H:CPT_FMC_BTN_I
+  - get: H:CPT_FMC_BTN_J
+  - get: H:CPT_FMC_BTN_K
+  - get: H:CPT_FMC_BTN_L
+  - get: H:CPT_FMC_BTN_M
+  - get: H:CPT_FMC_BTN_N
+  - get: H:CPT_FMC_BTN_O
+  - get: H:CPT_FMC_BTN_P
+  - get: H:CPT_FMC_BTN_Q
+  - get: H:CPT_FMC_BTN_R
+  - get: H:CPT_FMC_BTN_S
+  - get: H:CPT_FMC_BTN_T
+  - get: H:CPT_FMC_BTN_U
+  - get: H:CPT_FMC_BTN_V
+  - get: H:CPT_FMC_BTN_W
+  - get: H:CPT_FMC_BTN_X
+  - get: H:CPT_FMC_BTN_Y
+  - get: H:CPT_FMC_BTN_Z
+  - get: H:CPT_FMC_BTN_0
+  - get: H:CPT_FMC_BTN_1
+  - get: H:CPT_FMC_BTN_2
+  - get: H:CPT_FMC_BTN_3
+  - get: H:CPT_FMC_BTN_4
+  - get: H:CPT_FMC_BTN_5
+  - get: H:CPT_FMC_BTN_6
+  - get: H:CPT_FMC_BTN_7
+  - get: H:CPT_FMC_BTN_8
+  - get: H:CPT_FMC_BTN_9
+  - get: H:CPT_FMC_BTN_DIR
+  - get: H:CPT_FMC_BTN_FPLN
+  - get: H:CPT_FMC_BTN_DEPARR
+  - get: H:CPT_FMC_BTN_PERF
+  - get: H:CPT_FMC_BTN_EXEC
+  - get: H:CPT_FMC_BTN_CLR
+  - get: H:CPT_FMC_BTN_CLR_LONG
+  - get: H:CPT_FMC_BTN_DIV
+  - get: H:CPT_FMC_BTN_DOT
+  - get: H:CPT_FMC_BTN_PLUSMINUS
+  - get: H:CPT_FMC_BTN_MFD_ADV
+  - get: H:CPT_FMC_BTN_MFD_DATA
+  - get: H:CPT_FMC_BTN_TUN
+  - get: H:CPT_FMC_BTN_DSPL_MENU
+  - get: H:CPT_FMC_BTN_FIX
+  - get: H:CPT_FMC_BTN_PROG
+  - get: H:CPT_FMC02_BTN_L1
+  - get: H:CPT_FMC02_BTN_L2
+  - get: H:CPT_FMC02_BTN_L3
+  - get: H:CPT_FMC02_BTN_L4
+  - get: H:CPT_FMC02_BTN_L5
+  - get: H:CPT_FMC02_BTN_L6
+  - get: H:CPT_FMC02_BTN_R1
+  - get: H:CPT_FMC02_BTN_R2
+  - get: H:CPT_FMC02_BTN_R3
+  - get: H:CPT_FMC02_BTN_R4
+  - get: H:CPT_FMC02_BTN_R5
+  - get: H:CPT_FMC02_BTN_R6
+  - get: H:CPT_FMC02_BTN_IDX
+  - get: H:CPT_FMC02_BTN_LEGS
+  - get: H:CPT_FMC02_BTN_MSG
+  - get: H:CPT_FMC02_BTN_PREVPAGE
+  - get: H:CPT_FMC02_BTN_NEXTPAGE
+  - get: H:CPT_FMC02_BTN_SP
+  - get: H:CPT_SHARED_BTN_L1
+  - get: H:CPT_SHARED_BTN_L2
+  - get: H:CPT_SHARED_BTN_L3
+  - get: H:CPT_SHARED_BTN_L4
+  - get: H:CPT_SHARED_BTN_L5
+  - get: H:CPT_SHARED_BTN_L6
+  - get: H:CPT_SHARED_BTN_R1
+  - get: H:CPT_SHARED_BTN_R2
+  - get: H:CPT_SHARED_BTN_R3
+  - get: H:CPT_SHARED_BTN_R4
+  - get: H:CPT_SHARED_BTN_R5
+  - get: H:CPT_SHARED_BTN_R6
+  - get: H:CPT_SHARED_BTN_IDX
+  - get: H:CPT_SHARED_BTN_FPLN
+  - get: H:CPT_SHARED_BTN_DEPARR
+  - get: H:CPT_SHARED_BTN_LEGS
+  - get: H:CPT_SHARED_BTN_DIR
+  - get: H:CPT_SHARED_BTN_PERF
+  - get: H:CPT_SHARED_BTN_MSG
+  - get: H:CPT_SHARED_BTN_TUN
+  - get: H:CPT_SHARED_BTN_DSPL_MENU
+  - get: H:CPT_SHARED_BTN_MFD_ADV
+  - get: H:CPT_SHARED_BTN_MFD_DATA
+  - get: H:CPT_SHARED_BTN_FIX
+  - get: H:CPT_SHARED_BTN_PROG
+  - get: H:CPT_SHARED_BTN_PREVPAGE
+  - get: H:CPT_SHARED_BTN_NEXTPAGE
+  - get: H:CPT_SHARED_BTN_EXEC
+  - get: H:CPT_SHARED_BTN_CLR
+  - get: H:CPT_SHARED_BTN_CLR_LONG
+  - get: H:CPT_SHARED_BTN_A
+  - get: H:CPT_SHARED_BTN_B
+  - get: H:CPT_SHARED_BTN_C
+  - get: H:CPT_SHARED_BTN_D
+  - get: H:CPT_SHARED_BTN_E
+  - get: H:CPT_SHARED_BTN_F
+  - get: H:CPT_SHARED_BTN_G
+  - get: H:CPT_SHARED_BTN_H
+  - get: H:CPT_SHARED_BTN_I
+  - get: H:CPT_SHARED_BTN_J
+  - get: H:CPT_SHARED_BTN_K
+  - get: H:CPT_SHARED_BTN_L
+  - get: H:CPT_SHARED_BTN_M
+  - get: H:CPT_SHARED_BTN_N
+  - get: H:CPT_SHARED_BTN_O
+  - get: H:CPT_SHARED_BTN_P
+  - get: H:CPT_SHARED_BTN_Q
+  - get: H:CPT_SHARED_BTN_R
+  - get: H:CPT_SHARED_BTN_S
+  - get: H:CPT_SHARED_BTN_T
+  - get: H:CPT_SHARED_BTN_U
+  - get: H:CPT_SHARED_BTN_V
+  - get: H:CPT_SHARED_BTN_W
+  - get: H:CPT_SHARED_BTN_X
+  - get: H:CPT_SHARED_BTN_Y
+  - get: H:CPT_SHARED_BTN_Z
+  - get: H:CPT_SHARED_BTN_1
+  - get: H:CPT_SHARED_BTN_2
+  - get: H:CPT_SHARED_BTN_3
+  - get: H:CPT_SHARED_BTN_4
+  - get: H:CPT_SHARED_BTN_5
+  - get: H:CPT_SHARED_BTN_6
+  - get: H:CPT_SHARED_BTN_7
+  - get: H:CPT_SHARED_BTN_8
+  - get: H:CPT_SHARED_BTN_9
+  - get: H:CPT_SHARED_BTN_0
+  - get: H:CPT_SHARED_BTN_PLUSMINUS
+  - get: H:CPT_SHARED_BTN_PLUS
+  - get: H:CPT_SHARED_BTN_MINUS
+  - get: H:CPT_SHARED_BTN_SP
+  - get: H:CPT_SHARED_BTN_DIV
+  - get: H:CPT_SHARED_BTN_DOT
+  - get: H:FO_FMC_BTN_L1
+  - get: H:FO_FMC_BTN_L2
+  - get: H:FO_FMC_BTN_L3
+  - get: H:FO_FMC_BTN_L4
+  - get: H:FO_FMC_BTN_L5
+  - get: H:FO_FMC_BTN_L6
+  - get: H:FO_FMC_BTN_R1
+  - get: H:FO_FMC_BTN_R2
+  - get: H:FO_FMC_BTN_R3
+  - get: H:FO_FMC_BTN_R4
+  - get: H:FO_FMC_BTN_R5
+  - get: H:FO_FMC_BTN_R6
+  - get: H:FO_FMC_BTN_IDX
+  - get: H:FO_FMC_BTN_LEGS
+  - get: H:FO_FMC_BTN_MSG
+  - get: H:FO_FMC_BTN_PREVPAGE
+  - get: H:FO_FMC_BTN_NEXTPAGE
+  - get: H:FO_FMC_BTN_SP
+  - get: H:FO_FMC02_BTN_L1
+  - get: H:FO_FMC02_BTN_L2
+  - get: H:FO_FMC02_BTN_L3
+  - get: H:FO_FMC02_BTN_L4
+  - get: H:FO_FMC02_BTN_L5
+  - get: H:FO_FMC02_BTN_L6
+  - get: H:FO_FMC02_BTN_R1
+  - get: H:FO_FMC02_BTN_R2
+  - get: H:FO_FMC02_BTN_R3
+  - get: H:FO_FMC02_BTN_R4
+  - get: H:FO_FMC02_BTN_R5
+  - get: H:FO_FMC02_BTN_R6
+  - get: H:FO_FMC02_BTN_IDX
+  - get: H:FO_FMC02_BTN_LEGS
+  - get: H:FO_FMC02_BTN_MSG
+  - get: H:FO_FMC02_BTN_PREVPAGE
+  - get: H:FO_FMC02_BTN_NEXTPAGE
+  - get: H:FO_FMC02_BTN_SP
+  - get: H:FO_SHARED_BTN_L1
+  - get: H:FO_SHARED_BTN_L2
+  - get: H:FO_SHARED_BTN_L3
+  - get: H:FO_SHARED_BTN_L4
+  - get: H:FO_SHARED_BTN_L5
+  - get: H:FO_SHARED_BTN_L6
+  - get: H:FO_SHARED_BTN_R1
+  - get: H:FO_SHARED_BTN_R2
+  - get: H:FO_SHARED_BTN_R3
+  - get: H:FO_SHARED_BTN_R4
+  - get: H:FO_SHARED_BTN_R5
+  - get: H:FO_SHARED_BTN_R6
+  - get: H:FO_SHARED_BTN_IDX
+  - get: H:FO_SHARED_BTN_FPLN
+  - get: H:FO_SHARED_BTN_DEPARR
+  - get: H:FO_SHARED_BTN_LEGS
+  - get: H:FO_SHARED_BTN_DIR
+  - get: H:FO_SHARED_BTN_PERF
+  - get: H:FO_SHARED_BTN_MSG
+  - get: H:FO_SHARED_BTN_TUN
+  - get: H:FO_SHARED_BTN_DSPL_MENU
+  - get: H:FO_SHARED_BTN_MFD_ADV
+  - get: H:FO_SHARED_BTN_MFD_DATA
+  - get: H:FO_SHARED_BTN_FIX
+  - get: H:FO_SHARED_BTN_PROG
+  - get: H:FO_SHARED_BTN_PREVPAGE
+  - get: H:FO_SHARED_BTN_NEXTPAGE
+  - get: H:FO_SHARED_BTN_EXEC
+  - get: H:FO_SHARED_BTN_CLR
+  - get: H:FO_SHARED_BTN_CLR_LONG
+  - get: H:FO_SHARED_BTN_A
+  - get: H:FO_SHARED_BTN_B
+  - get: H:FO_SHARED_BTN_C
+  - get: H:FO_SHARED_BTN_D
+  - get: H:FO_SHARED_BTN_E
+  - get: H:FO_SHARED_BTN_F
+  - get: H:FO_SHARED_BTN_G
+  - get: H:FO_SHARED_BTN_H
+  - get: H:FO_SHARED_BTN_I
+  - get: H:FO_SHARED_BTN_J
+  - get: H:FO_SHARED_BTN_K
+  - get: H:FO_SHARED_BTN_L
+  - get: H:FO_SHARED_BTN_M
+  - get: H:FO_SHARED_BTN_N
+  - get: H:FO_SHARED_BTN_O
+  - get: H:FO_SHARED_BTN_P
+  - get: H:FO_SHARED_BTN_Q
+  - get: H:FO_SHARED_BTN_R
+  - get: H:FO_SHARED_BTN_S
+  - get: H:FO_SHARED_BTN_T
+  - get: H:FO_SHARED_BTN_U
+  - get: H:FO_SHARED_BTN_V
+  - get: H:FO_SHARED_BTN_W
+  - get: H:FO_SHARED_BTN_X
+  - get: H:FO_SHARED_BTN_Y
+  - get: H:FO_SHARED_BTN_Z
+  - get: H:FO_SHARED_BTN_1
+  - get: H:FO_SHARED_BTN_2
+  - get: H:FO_SHARED_BTN_3
+  - get: H:FO_SHARED_BTN_4
+  - get: H:FO_SHARED_BTN_5
+  - get: H:FO_SHARED_BTN_6
+  - get: H:FO_SHARED_BTN_7
+  - get: H:FO_SHARED_BTN_8
+  - get: H:FO_SHARED_BTN_9
+  - get: H:FO_SHARED_BTN_0
+  - get: H:FO_SHARED_BTN_PLUSMINUS
+  - get: H:FO_SHARED_BTN_PLUS
+  - get: H:FO_SHARED_BTN_MINUS
+  - get: H:FO_SHARED_BTN_SP
+  - get: H:FO_SHARED_BTN_DIV
+  - get: H:FO_SHARED_BTN_DOT
+
+  # --- WARNINGS ---
+  - get: H:WARNING_MASTER_CAUTION
+  - get: H:WARNING_MASTER_WARNING
+  - get: H:WAP_BRT_DEC
+
+  # --- BUTTONS AND KNOBS BY THEIR REAL STATE ---
+  - get: L:OH_collision_knob, Number
+    set: "`${Math.max(0, value)} (>B:AIRLINER_KNOB_COLLISION_Set)`"
+  - get: L:OVHD_NVG_SWITCH, Number
+    set: "`${Math.max(0, value - 1)} (>B:INSTRUMENT_OVHD_NVG_SWITCH_Set)`"
+  - get: A:STRUCTURAL DEICE SWITCH, Bool
+    set: "`(A:STRUCTURAL DEICE SWITCH, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_OVHD_RIGHT_ANTI_ICE_WING_BTN_Set) }`"
+  - get: L:BTN_THROTTLES_TOGA, Bool
+    set: "`(L:BTN_THROTTLES_TOGA, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_BTN_THROTTLES_TOGA_Set) }`"
+  - get: L:GEAR_LOCK_RELEASE, Bool
+    set: "`(L:GEAR_LOCK_RELEASE, Bool) ${value ? 1 : 0} != if{ 1 (>B:INSTRUMENT_GEAR_LOCK_RELEASE_Set) }`"
+
+  # --- LIGHTS, OUTSIDE ---
+  - get: B:AIRLINER_OVHD_LEFT_TAXI_LIGHT
+    set: (>B:AIRLINER_OVHD_LEFT_TAXI_LIGHT_Set)
+  - get: B:AIRLINER_OVHD_RIGHT_TAXI_LIGHT
+    set: (>B:AIRLINER_OVHD_RIGHT_TAXI_LIGHT_Set)
+  - get: B:INSTRUMENT_OVHD_LEFT_POSITION_LIGHT
+    set: (>B:INSTRUMENT_OVHD_LEFT_POSITION_LIGHT_Set)
+  - get: B:INSTRUMENT_OVHD_LEFT_WING_LIGHT
+    set: (>B:INSTRUMENT_OVHD_LEFT_WING_LIGHT_Set)
+  - get: B:INSTRUMENT_OVHD_MIDDLE_POSITION_LIGHT
+    set: (>B:INSTRUMENT_OVHD_MIDDLE_POSITION_LIGHT_Set)
+  - get: B:INSTRUMENT_OVHD_NAV_KNOB
+    set: (>B:INSTRUMENT_OVHD_NAV_KNOB_Set)
+  - get: B:INSTRUMENT_OVHD_RIGHT_POSITION_LIGHT
+    set: (>B:INSTRUMENT_OVHD_RIGHT_POSITION_LIGHT_Set)
+  - get: B:INSTRUMENT_OVHD_RIGHT_WING_LIGHT
+    set: (>B:INSTRUMENT_OVHD_RIGHT_WING_LIGHT_Set)
+
+  # --- LIGHTS, COCKPIT ---
+  - get: B:LIGHTING_POTENTIOMETER_10
+    set: (>B:LIGHTING_POTENTIOMETER_10_Set)
+  - get: B:LIGHTING_POTENTIOMETER_11
+    set: (>B:LIGHTING_POTENTIOMETER_11_Set)
+  - get: B:LIGHTING_POTENTIOMETER_13
+    set: (>B:LIGHTING_POTENTIOMETER_13_Set)
+  - get: B:LIGHTING_POTENTIOMETER_2
+    set: (>B:LIGHTING_POTENTIOMETER_2_Set)
+  - get: B:LIGHTING_POTENTIOMETER_3
+    set: (>B:LIGHTING_POTENTIOMETER_3_Set)
+  - get: B:LIGHTING_POTENTIOMETER_4
+    set: (>B:LIGHTING_POTENTIOMETER_4_Set)
+  - get: B:LIGHTING_POTENTIOMETER_5
+    set: (>B:LIGHTING_POTENTIOMETER_5_Set)
+  - get: B:LIGHTING_POTENTIOMETER_6
+    set: (>B:LIGHTING_POTENTIOMETER_6_Set)
+  - get: B:LIGHTING_POTENTIOMETER_7
+    set: (>B:LIGHTING_POTENTIOMETER_7_Set)
+  - get: B:LIGHTING_POTENTIOMETER_8
+    set: (>B:LIGHTING_POTENTIOMETER_8_Set)
+  - get: B:LIGHTING_POTENTIOMETER_83
+    set: (>B:LIGHTING_POTENTIOMETER_83_Set)
+  - get: B:LIGHTING_POTENTIOMETER_84
+    set: (>B:LIGHTING_POTENTIOMETER_84_Set)
+  - get: B:LIGHTING_POTENTIOMETER_85
+    set: (>B:LIGHTING_POTENTIOMETER_85_Set)
+  - get: B:LIGHTING_POTENTIOMETER_86
+    set: (>B:LIGHTING_POTENTIOMETER_86_Set)
+  - get: B:LIGHTING_POTENTIOMETER_87
+    set: (>B:LIGHTING_POTENTIOMETER_87_Set)
+  - get: B:LIGHTING_POTENTIOMETER_88
+    set: (>B:LIGHTING_POTENTIOMETER_88_Set)
+  - get: B:LIGHTING_POTENTIOMETER_89
+    set: (>B:LIGHTING_POTENTIOMETER_89_Set)
+  - get: B:LIGHTING_POTENTIOMETER_9
+    set: (>B:LIGHTING_POTENTIOMETER_9_Set)
+  - get: B:LIGHTING_POTENTIOMETER_90
+    set: (>B:LIGHTING_POTENTIOMETER_90_Set)
+  - get: B:LIGHTING_POTENTIOMETER_91
+    set: (>B:LIGHTING_POTENTIOMETER_91_Set)
+  - get: B:LIGHTING_POTENTIOMETER_92
+    set: (>B:LIGHTING_POTENTIOMETER_92_Set)
+  - get: B:LIGHTING_POTENTIOMETER_93
+    set: (>B:LIGHTING_POTENTIOMETER_93_Set)
+  - get: B:LIGHTING_POTENTIOMETER_94
+    set: (>B:LIGHTING_POTENTIOMETER_94_Set)
+  - get: B:LIGHTING_POTENTIOMETER_95
+    set: (>B:LIGHTING_POTENTIOMETER_95_Set)
+  - get: B:LIGHTING_POTENTIOMETER_96
+    set: (>B:LIGHTING_POTENTIOMETER_96_Set)
+  - get: B:LIGHTING_POTENTIOMETER_97
+    set: (>B:LIGHTING_POTENTIOMETER_97_Set)
+
+  # --- OVERHEAD: ELECTRICITY ---
+  - get: B:INSTRUMENT_OVHD_AC_TIE_SWITCH
+    set: (>B:INSTRUMENT_OVHD_AC_TIE_SWITCH_Set)
+  - get: B:INSTRUMENT_OVHD_BATT_SWITCH
+    set: (>B:INSTRUMENT_OVHD_BATT_SWITCH_Set)
+  - get: B:INSTRUMENT_OVHD_BUS_1
+    set: (>B:INSTRUMENT_OVHD_BUS_1_Set)
+  - get: B:INSTRUMENT_OVHD_BUS_2
+    set: (>B:INSTRUMENT_OVHD_BUS_2_Set)
+  - get: B:INSTRUMENT_OVHD_BUS_3
+    set: (>B:INSTRUMENT_OVHD_BUS_3_Set)
+  - get: B:INSTRUMENT_OVHD_BUS_4
+    set: (>B:INSTRUMENT_OVHD_BUS_4_Set)
+  - get: B:INSTRUMENT_OVHD_DC_LEFT
+    set: (>B:INSTRUMENT_OVHD_DC_LEFT_Set)
+  - get: B:INSTRUMENT_OVHD_DC_RIGHT
+    set: (>B:INSTRUMENT_OVHD_DC_RIGHT_Set)
+  - get: B:INSTRUMENT_OVHD_DC_TIE_SWITCH
+    set: (>B:INSTRUMENT_OVHD_DC_TIE_SWITCH_Set)
+  - get: B:INSTRUMENT_OVHD_EMERG_PWR_SWITCH
+    set: (>B:INSTRUMENT_OVHD_EMERG_PWR_SWITCH_Set)
+  - get: B:INSTRUMENT_OVHD_EXT_POWER_SWITCH
+    set: (>B:INSTRUMENT_OVHD_EXT_POWER_SWITCH_Set)
+  - get: B:INSTRUMENT_OVHD_FLOW_LINE_POWER_SWITCH
+    set: (>B:INSTRUMENT_OVHD_FLOW_LINE_POWER_SWITCH_Set)
+  - get: B:INSTRUMENT_OVHD_GEN_1
+    set: (>B:INSTRUMENT_OVHD_GEN_1_Set)
+  - get: B:INSTRUMENT_OVHD_GEN_2
+    set: (>B:INSTRUMENT_OVHD_GEN_2_Set)
+  - get: B:INSTRUMENT_OVHD_GEN_3
+    set: (>B:INSTRUMENT_OVHD_GEN_3_Set)
+  - get: B:INSTRUMENT_OVHD_GEN_4
+    set: (>B:INSTRUMENT_OVHD_GEN_4_Set)
+  - get: B:INSTRUMENT_OVHD_GEN_SWITCH
+    set: (>B:INSTRUMENT_OVHD_GEN_SWITCH_Set)
+  - get: B:INSTRUMENT_OVHD_GND_DPS_POWER_SWITCH
+    set: (>B:INSTRUMENT_OVHD_GND_DPS_POWER_SWITCH_Set)
+  - get: B:INSTRUMENT_OVHD_IRU_LEFT_KNOB
+    set: (>B:INSTRUMENT_OVHD_IRU_LEFT_KNOB_Set)
+  - get: B:INSTRUMENT_OVHD_IRU_RIGHT_KNOB
+    set: (>B:INSTRUMENT_OVHD_IRU_RIGHT_KNOB_Set)
+  - get: B:INSTRUMENT_OVHD_LEFT_AV_BUS_SWITCH
+    set: (>B:INSTRUMENT_OVHD_LEFT_AV_BUS_SWITCH_Set)
+  - get: B:INSTRUMENT_OVHD_RIGHT_AV_BUS_SWITCH
+    set: (>B:INSTRUMENT_OVHD_RIGHT_AV_BUS_SWITCH_Set)
+  - get: B:INSTRUMENT_OVHD_RIGHT_IRU_KNOB03
+    set: (>B:INSTRUMENT_OVHD_RIGHT_IRU_KNOB03_Set)
+  - get: B:INSTRUMENT_OVHD_RIGHT_IRU_KNOB04
+    set: (>B:INSTRUMENT_OVHD_RIGHT_IRU_KNOB04_Set)
+  - get: B:INSTRUMENT_OVHD_STBY_SWITCH
+    set: (>B:INSTRUMENT_OVHD_STBY_SWITCH_Set)
+  - get: B:INSTRUMENT_OVHD_XFER_BUSES
+    set: (>B:INSTRUMENT_OVHD_XFER_BUSES_Set)
+
+  # --- OVERHEAD: ENGINES AND APU ---
+  - get: B:INSTRUMENT_BTN_LM_MM_APU
+    set: (>B:INSTRUMENT_BTN_LM_MM_APU_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_ENG_IGN_KNOB
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_ENG_IGN_KNOB_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_ENG_IGN_SWITCH
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_ENG_IGN_SWITCH_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_ENG_KNOB01
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_ENG_KNOB01_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_ENG_KNOB02
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_ENG_KNOB02_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_ENG_KNOB03
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_ENG_KNOB03_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_ENG_KNOB04
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_ENG_KNOB04_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_ENG_START_SWITCH01
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_ENG_START_SWITCH01_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_ENG_START_SWITCH02
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_ENG_START_SWITCH02_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_ENG_START_SWITCH03
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_ENG_START_SWITCH03_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_ENG_START_SWITCH04
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_ENG_START_SWITCH04_Set)
+  - get: B:INSTRUMENT_OVHD_FIRE_DET_APU_BOTTOM
+    set: (>B:INSTRUMENT_OVHD_FIRE_DET_APU_BOTTOM_Set)
+  - get: B:INSTRUMENT_OVHD_FIRE_DET_APU_TOP
+    set: (>B:INSTRUMENT_OVHD_FIRE_DET_APU_TOP_Set)
+  - get: B:INSTRUMENT_OVHD_LEFT_APU_MODE_SWTCH
+    set: (>B:INSTRUMENT_OVHD_LEFT_APU_MODE_SWTCH_Set)
+  - get: B:INSTRUMENT_OVHD_LEFT_APU_START_CONTR_SWTCH
+    set: (>B:INSTRUMENT_OVHD_LEFT_APU_START_CONTR_SWTCH_Set)
+
+  # --- OVERHEAD: FUEL ---
+  - get: B:INSTRUMENT_OVHD_AIR_REFUEL_RIGHT_SMALL_KNOB
+    set: (>B:INSTRUMENT_OVHD_AIR_REFUEL_RIGHT_SMALL_KNOB_Set)
+  - get: B:INSTRUMENT_OVHD_AR_RECP_SWITCH
+    set: (>B:INSTRUMENT_OVHD_AR_RECP_SWITCH_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_AFT_BTN01
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_AFT_BTN01_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_AFT_BTN02
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_AFT_BTN02_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_AFT_BTN03
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_AFT_BTN03_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_AFT_BTN04
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_AFT_BTN04_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_DUMP_AR_AMP_BTN
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_DUMP_AR_AMP_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_DUMP_AR_AMP_BTN_COVER
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_DUMP_AR_AMP_BTN_COVER_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_DUMP_A_R_AMP_BTN
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_DUMP_A_R_AMP_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_DUMP_LR_BTN
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_DUMP_LR_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_DUMP_LR_BTN_COVER
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_DUMP_LR_BTN_COVER_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_DUMP_L_GND_REFUEL_BTN
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_DUMP_L_GND_REFUEL_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_DUMP_L_MASTER_BTN
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_DUMP_L_MASTER_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_DUMP_L_R_BTN_COVER
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_DUMP_L_R_BTN_COVER_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_DUMP_READY_BTN
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_DUMP_READY_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_DUMP_R_GND_REFUEL_BTN
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_DUMP_R_GND_REFUEL_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_DUMP_R_MASTER_BTN
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_DUMP_R_MASTER_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_DUMP_SCAV_BTN
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_DUMP_SCAV_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_ER_PUMPS_2AFT_BTN
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_ER_PUMPS_2AFT_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_ER_PUMPS_2FWD_BTN
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_ER_PUMPS_2FWD_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_ER_PUMPS_3AFT_BTN
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_ER_PUMPS_3AFT_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_ER_PUMPS_3FWD_BTN
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_ER_PUMPS_3FWD_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_FILL_BTN01
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_FILL_BTN01_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_FILL_BTN02
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_FILL_BTN02_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_FILL_BTN03
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_FILL_BTN03_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_FILL_BTN04
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_FILL_BTN04_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_FWD_BTN01
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_FWD_BTN01_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_FWD_BTN02
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_FWD_BTN02_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_FWD_BTN03
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_FWD_BTN03_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_FWD_BTN04
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_FWD_BTN04_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_MANF_DRAIN_BTN
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_MANF_DRAIN_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_MANF_DRAIN_BTN_COVER
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_MANF_DRAIN_BTN_COVER_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_ON_DISAG_BTN
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_ON_DISAG_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_XFER_BTN01
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_XFER_BTN01_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_XFER_BTN02
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_XFER_BTN02_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_XFER_BTN03
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_XFER_BTN03_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_XFER_BTN04
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_XFER_BTN04_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_X_FEED_BTN01
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_X_FEED_BTN01_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_X_FEED_BTN02
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_X_FEED_BTN02_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_X_FEED_BTN03
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_X_FEED_BTN03_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_FUEL_X_FEED_BTN04
+    set: (>B:INSTRUMENT_OVHD_CNTR_FUEL_X_FEED_BTN04_Set)
+
+  # --- OVERHEAD: HYDRAULICS ---
+  - get: B:INSTRUMENT_OVHD_CNTR_SYS_AUX_BTN01
+    set: (>B:INSTRUMENT_OVHD_CNTR_SYS_AUX_BTN01_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_SYS_AUX_BTN02
+    set: (>B:INSTRUMENT_OVHD_CNTR_SYS_AUX_BTN02_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_SYS_AUX_BTN03
+    set: (>B:INSTRUMENT_OVHD_CNTR_SYS_AUX_BTN03_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_SYS_AUX_BTN04
+    set: (>B:INSTRUMENT_OVHD_CNTR_SYS_AUX_BTN04_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_SYS_PREFLT_BTN
+    set: (>B:INSTRUMENT_OVHD_CNTR_SYS_PREFLT_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_SYS_PRI_BTN01
+    set: (>B:INSTRUMENT_OVHD_CNTR_SYS_PRI_BTN01_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_SYS_PRI_BTN02
+    set: (>B:INSTRUMENT_OVHD_CNTR_SYS_PRI_BTN02_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_SYS_PRI_BTN03
+    set: (>B:INSTRUMENT_OVHD_CNTR_SYS_PRI_BTN03_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_SYS_PRI_BTN04
+    set: (>B:INSTRUMENT_OVHD_CNTR_SYS_PRI_BTN04_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_SYS_RAT_BTN
+    set: (>B:INSTRUMENT_OVHD_CNTR_SYS_RAT_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_SYS_RAT_COVER
+    set: (>B:INSTRUMENT_OVHD_CNTR_SYS_RAT_COVER_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_SYS_SEC_BTN01
+    set: (>B:INSTRUMENT_OVHD_CNTR_SYS_SEC_BTN01_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_SYS_SEC_BTN02
+    set: (>B:INSTRUMENT_OVHD_CNTR_SYS_SEC_BTN02_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_SYS_SEC_BTN03
+    set: (>B:INSTRUMENT_OVHD_CNTR_SYS_SEC_BTN03_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_SYS_SEC_BTN04
+    set: (>B:INSTRUMENT_OVHD_CNTR_SYS_SEC_BTN04_Set)
+  - get: B:INSTRUMENT_OVHD_CNTR_SYS_XFER_PUMP_BTN
+    set: (>B:INSTRUMENT_OVHD_CNTR_SYS_XFER_PUMP_BTN_Set)
+
+  # --- OVERHEAD: FIRE ---
+  - get: B:INSTRUMENT_OVHD_AGENT_DISCH_BTN
+    set: (>B:INSTRUMENT_OVHD_AGENT_DISCH_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_AGENT_GUARD
+    set: (>B:INSTRUMENT_OVHD_AGENT_GUARD_Set)
+  - get: B:INSTRUMENT_OVHD_FIRE_ARM
+    set: (>B:INSTRUMENT_OVHD_FIRE_ARM_Set)
+  - get: B:INSTRUMENT_OVHD_FIRE_DET_1_BOTTOM
+    set: (>B:INSTRUMENT_OVHD_FIRE_DET_1_BOTTOM_Set)
+  - get: B:INSTRUMENT_OVHD_FIRE_DET_1_TOP
+    set: (>B:INSTRUMENT_OVHD_FIRE_DET_1_TOP_Set)
+  - get: B:INSTRUMENT_OVHD_FIRE_DET_2_BOTTOM
+    set: (>B:INSTRUMENT_OVHD_FIRE_DET_2_BOTTOM_Set)
+  - get: B:INSTRUMENT_OVHD_FIRE_DET_2_TOP
+    set: (>B:INSTRUMENT_OVHD_FIRE_DET_2_TOP_Set)
+  - get: B:INSTRUMENT_OVHD_FIRE_DET_3_BOTTOM
+    set: (>B:INSTRUMENT_OVHD_FIRE_DET_3_BOTTOM_Set)
+  - get: B:INSTRUMENT_OVHD_FIRE_DET_3_TOP
+    set: (>B:INSTRUMENT_OVHD_FIRE_DET_3_TOP_Set)
+  - get: B:INSTRUMENT_OVHD_FIRE_DET_4_BOTTOM
+    set: (>B:INSTRUMENT_OVHD_FIRE_DET_4_BOTTOM_Set)
+  - get: B:INSTRUMENT_OVHD_FIRE_DET_4_TOP
+    set: (>B:INSTRUMENT_OVHD_FIRE_DET_4_TOP_Set)
+  - get: B:INSTRUMENT_OVHD_FIRE_DET_SMOKE_DET_SWITCH
+    set: (>B:INSTRUMENT_OVHD_FIRE_DET_SMOKE_DET_SWITCH_Set)
+  - get: B:INSTRUMENT_OVHD_LOOPS_A_TEST_BTN
+    set: (>B:INSTRUMENT_OVHD_LOOPS_A_TEST_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_LOOPS_B_TEST_BTN
+    set: (>B:INSTRUMENT_OVHD_LOOPS_B_TEST_BTN_Set)
+
+  # --- OVERHEAD: AIR AND PRESSURE ---
+  - get: B:INSTRUMENT_CBN_PRESS_DEPRESS_SWITCH
+    set: (>B:INSTRUMENT_CBN_PRESS_DEPRESS_SWITCH_Set)
+  - get: B:INSTRUMENT_CBN_PRESS_DEPRESS_SWITCH_COVER
+    set: (>B:INSTRUMENT_CBN_PRESS_DEPRESS_SWITCH_COVER_Set)
+  - get: B:INSTRUMENT_CBN_PRESS_INC_DECR_SWITCH
+    set: (>B:INSTRUMENT_CBN_PRESS_INC_DECR_SWITCH_Set)
+  - get: B:INSTRUMENT_CBN_PRESS_MODE_KNOB
+    set: (>B:INSTRUMENT_CBN_PRESS_MODE_KNOB_Set)
+  - get: B:INSTRUMENT_CBN_PRESS_OPEN_CLOSE_SWITCH
+    set: (>B:INSTRUMENT_CBN_PRESS_OPEN_CLOSE_SWITCH_Set)
+  - get: B:INSTRUMENT_OVHD_AIRFLOW_1
+    set: (>B:INSTRUMENT_OVHD_AIRFLOW_1_Set)
+  - get: B:INSTRUMENT_OVHD_AIRFLOW_14
+    set: (>B:INSTRUMENT_OVHD_AIRFLOW_14_Set)
+  - get: B:INSTRUMENT_OVHD_AIRFLOW_15
+    set: (>B:INSTRUMENT_OVHD_AIRFLOW_15_Set)
+  - get: B:INSTRUMENT_OVHD_AIRFLOW_18
+    set: (>B:INSTRUMENT_OVHD_AIRFLOW_18_Set)
+  - get: B:INSTRUMENT_OVHD_AIRFLOW_3
+    set: (>B:INSTRUMENT_OVHD_AIRFLOW_3_Set)
+  - get: B:INSTRUMENT_OVHD_AIRFLOW_4
+    set: (>B:INSTRUMENT_OVHD_AIRFLOW_4_Set)
+  - get: B:INSTRUMENT_OVHD_AIRFLOW_5
+    set: (>B:INSTRUMENT_OVHD_AIRFLOW_5_Set)
+  - get: B:INSTRUMENT_OVHD_AIRFLOW_6
+    set: (>B:INSTRUMENT_OVHD_AIRFLOW_6_Set)
+  - get: B:INSTRUMENT_OVHD_AIRFLOW_8
+    set: (>B:INSTRUMENT_OVHD_AIRFLOW_8_Set)
+  - get: B:INSTRUMENT_OVHD_AIRFLOW_CARGOCOMPT
+    set: (>B:INSTRUMENT_OVHD_AIRFLOW_CARGOCOMPT_Set)
+  - get: B:INSTRUMENT_OVHD_AIRFLOW_COMPT_BTN
+    set: (>B:INSTRUMENT_OVHD_AIRFLOW_COMPT_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_AIRFLOW_COMPT_BTN_COVER
+    set: (>B:INSTRUMENT_OVHD_AIRFLOW_COMPT_BTN_COVER_Set)
+  - get: B:INSTRUMENT_OVHD_AIRFLOW_CREWREST
+    set: (>B:INSTRUMENT_OVHD_AIRFLOW_CREWREST_Set)
+  - get: B:INSTRUMENT_OVHD_AIRFLOW_FLTCOMPT
+    set: (>B:INSTRUMENT_OVHD_AIRFLOW_FLTCOMPT_Set)
+  - get: B:INSTRUMENT_OVHD_AIRFLOW_HI_FLOW_BTN
+    set: (>B:INSTRUMENT_OVHD_AIRFLOW_HI_FLOW_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_AIRFLOW_L_PACK_BTN
+    set: (>B:INSTRUMENT_OVHD_AIRFLOW_L_PACK_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_AIRFLOW_RAM_AIR
+    set: (>B:INSTRUMENT_OVHD_AIRFLOW_RAM_AIR_Set)
+  - get: B:INSTRUMENT_OVHD_AIRFLOW_R_PACK_BTN
+    set: (>B:INSTRUMENT_OVHD_AIRFLOW_R_PACK_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_OBIGGS_LEFT_BTN
+    set: (>B:INSTRUMENT_OVHD_OBIGGS_LEFT_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_OBIGGS_RIGHT_BTN
+    set: (>B:INSTRUMENT_OVHD_OBIGGS_RIGHT_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_RIGHT_OXY_MASK_BTN
+    set: (>B:INSTRUMENT_OVHD_RIGHT_OXY_MASK_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_WING_VENTS_BTN
+    set: (>B:INSTRUMENT_OVHD_WING_VENTS_BTN_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_OXY_FEED
+    set: (>B:INSTRUMENT_SWITCH_LM_OXY_FEED_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_OXY_MODE
+    set: (>B:INSTRUMENT_SWITCH_LM_OXY_MODE_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_OXY_PWR
+    set: (>B:INSTRUMENT_SWITCH_LM_OXY_PWR_Set)
+  - get: B:INSTRUMENT_SWITCH_OXY_L_GREEN_1
+    set: (>B:INSTRUMENT_SWITCH_OXY_L_GREEN_1_Set)
+  - get: B:INSTRUMENT_SWITCH_OXY_L_GREEN_2
+    set: (>B:INSTRUMENT_SWITCH_OXY_L_GREEN_2_Set)
+  - get: B:INSTRUMENT_SWITCH_OXY_L_RED_1
+    set: (>B:INSTRUMENT_SWITCH_OXY_L_RED_1_Set)
+  - get: B:INSTRUMENT_SWITCH_OXY_L_RED_2
+    set: (>B:INSTRUMENT_SWITCH_OXY_L_RED_2_Set)
+  - get: B:INSTRUMENT_SWITCH_OXY_L_WHITE_1
+    set: (>B:INSTRUMENT_SWITCH_OXY_L_WHITE_1_Set)
+  - get: B:INSTRUMENT_SWITCH_OXY_L_WHITE_2
+    set: (>B:INSTRUMENT_SWITCH_OXY_L_WHITE_2_Set)
+  - get: B:INSTRUMENT_SWITCH_OXY_R_GREEN_1
+    set: (>B:INSTRUMENT_SWITCH_OXY_R_GREEN_1_Set)
+  - get: B:INSTRUMENT_SWITCH_OXY_R_GREEN_2
+    set: (>B:INSTRUMENT_SWITCH_OXY_R_GREEN_2_Set)
+  - get: B:INSTRUMENT_SWITCH_OXY_R_RED_1
+    set: (>B:INSTRUMENT_SWITCH_OXY_R_RED_1_Set)
+  - get: B:INSTRUMENT_SWITCH_OXY_R_RED_2
+    set: (>B:INSTRUMENT_SWITCH_OXY_R_RED_2_Set)
+  - get: B:INSTRUMENT_SWITCH_OXY_R_WHITE_1
+    set: (>B:INSTRUMENT_SWITCH_OXY_R_WHITE_1_Set)
+  - get: B:INSTRUMENT_SWITCH_OXY_R_WHITE_2
+    set: (>B:INSTRUMENT_SWITCH_OXY_R_WHITE_2_Set)
+
+  # --- OVERHEAD: ICE PROTECTION ---
+  - get: B:INSTRUMENT_OVHD_RIGHT_ANTI_ICE_ENG_BTN01
+    set: (>B:INSTRUMENT_OVHD_RIGHT_ANTI_ICE_ENG_BTN01_Set)
+  - get: B:INSTRUMENT_OVHD_RIGHT_ANTI_ICE_ENG_BTN02
+    set: (>B:INSTRUMENT_OVHD_RIGHT_ANTI_ICE_ENG_BTN02_Set)
+  - get: B:INSTRUMENT_OVHD_RIGHT_ANTI_ICE_ENG_BTN03
+    set: (>B:INSTRUMENT_OVHD_RIGHT_ANTI_ICE_ENG_BTN03_Set)
+  - get: B:INSTRUMENT_OVHD_RIGHT_ANTI_ICE_ENG_BTN04
+    set: (>B:INSTRUMENT_OVHD_RIGHT_ANTI_ICE_ENG_BTN04_Set)
+  - get: B:INSTRUMENT_OVHD_RIGHT_ANTI_ICE_LWS_KNOB
+    set: (>B:INSTRUMENT_OVHD_RIGHT_ANTI_ICE_LWS_KNOB_Set)
+  - get: B:INSTRUMENT_OVHD_RIGHT_ANTI_ICE_PROBE_CP_BTN
+    set: (>B:INSTRUMENT_OVHD_RIGHT_ANTI_ICE_PROBE_CP_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_RIGHT_ANTI_ICE_PROBE_P_BTN
+    set: (>B:INSTRUMENT_OVHD_RIGHT_ANTI_ICE_PROBE_P_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_RIGHT_ANTI_ICE_RWS_KNOB
+    set: (>B:INSTRUMENT_OVHD_RIGHT_ANTI_ICE_RWS_KNOB_Set)
+  - get: B:INSTRUMENT_OVHD_RIGHT_ANTI_ICE_WS_BTN
+    set: (>B:INSTRUMENT_OVHD_RIGHT_ANTI_ICE_WS_BTN_Set)
+
+  # --- OVERHEAD: FLIGHT CONTROLS ---
+  - get: B:INSTRUMENT_OVHD_BOTTOM_SCROLL01_BTN
+    set: (>B:INSTRUMENT_OVHD_BOTTOM_SCROLL01_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_BOTTOM_SCROLL02_BTN
+    set: (>B:INSTRUMENT_OVHD_BOTTOM_SCROLL02_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_BOTTOM_SCROLL03_BTN
+    set: (>B:INSTRUMENT_OVHD_BOTTOM_SCROLL03_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_BOTTOM_SCROLL04_BTN
+    set: (>B:INSTRUMENT_OVHD_BOTTOM_SCROLL04_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_EFCS_RESET
+    set: (>B:INSTRUMENT_OVHD_EFCS_RESET_Set)
+  - get: B:INSTRUMENT_OVHD_FLAPS_KNOB
+    set: (>B:INSTRUMENT_OVHD_FLAPS_KNOB_Set)
+  - get: B:INSTRUMENT_OVHD_LEFT_FCC_BTN
+    set: (>B:INSTRUMENT_OVHD_LEFT_FCC_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_PITCH_EFCS_KNOB
+    set: (>B:INSTRUMENT_OVHD_PITCH_EFCS_KNOB_Set)
+  - get: B:INSTRUMENT_OVHD_PITCH_TRIM_KNOB
+    set: (>B:INSTRUMENT_OVHD_PITCH_TRIM_KNOB_Set)
+  - get: B:INSTRUMENT_OVHD_RIGHT_STALL_TEST_KNOB
+    set: (>B:INSTRUMENT_OVHD_RIGHT_STALL_TEST_KNOB_Set)
+  - get: B:INSTRUMENT_OVHD_ROLL_EFCS_KNOB
+    set: (>B:INSTRUMENT_OVHD_ROLL_EFCS_KNOB_Set)
+  - get: B:INSTRUMENT_OVHD_YAW_KNOB
+    set: (>B:INSTRUMENT_OVHD_YAW_KNOB_Set)
+
+  # --- OVERHEAD: OTHER ---
+  - get: B:INSTRUMENT_OVHD_AUTO_SHT_BTN
+    set: (>B:INSTRUMENT_OVHD_AUTO_SHT_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_AUTO_SHT_GUARD
+    set: (>B:INSTRUMENT_OVHD_AUTO_SHT_GUARD_Set)
+  - get: B:INSTRUMENT_OVHD_BACKUP_AUDIO_SWITCH
+    set: (>B:INSTRUMENT_OVHD_BACKUP_AUDIO_SWITCH_Set)
+  - get: B:INSTRUMENT_OVHD_BOTTOM_ANN_DIGT_TEST_BTN
+    set: (>B:INSTRUMENT_OVHD_BOTTOM_ANN_DIGT_TEST_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_ELT_ARM_SWITCH
+    set: (>B:INSTRUMENT_OVHD_ELT_ARM_SWITCH_Set)
+  - get: B:INSTRUMENT_OVHD_ELT_GUARD
+    set: (>B:INSTRUMENT_OVHD_ELT_GUARD_Set)
+  - get: B:INSTRUMENT_OVHD_ELT_SWITCH
+    set: (>B:INSTRUMENT_OVHD_ELT_SWITCH_Set)
+  - get: B:INSTRUMENT_OVHD_LEFT_SCEFC_BTN
+    set: (>B:INSTRUMENT_OVHD_LEFT_SCEFC_BTN_Set)
+  - get: B:INSTRUMENT_OVHD_MAINT_INTPH_SWITCH
+    set: (>B:INSTRUMENT_OVHD_MAINT_INTPH_SWITCH_Set)
+  - get: B:INSTRUMENT_OVHD_NACELE_KNOB
+    set: (>B:INSTRUMENT_OVHD_NACELE_KNOB_Set)
+  - get: B:INSTRUMENT_OVHD_RIGHT_BAILDUT_ALARM_SWTCH
+    set: (>B:INSTRUMENT_OVHD_RIGHT_BAILDUT_ALARM_SWTCH_Set)
+  - get: B:INSTRUMENT_OVHD_RIGHT_BAILDUT_ALARM_SWTCH_COVER
+    set: (>B:INSTRUMENT_OVHD_RIGHT_BAILDUT_ALARM_SWTCH_COVER_Set)
+  - get: B:INSTRUMENT_OVHD_RIGHT_EMER_LT_SWTCH
+    set: (>B:INSTRUMENT_OVHD_RIGHT_EMER_LT_SWTCH_Set)
+  - get: B:INSTRUMENT_OVHD_RIGHT_PWS_NO_SMOKING_SWITCH
+    set: (>B:INSTRUMENT_OVHD_RIGHT_PWS_NO_SMOKING_SWITCH_Set)
+  - get: B:INSTRUMENT_OVHD_RIGHT_PWS_SEAT_BELTS_SWITCH
+    set: (>B:INSTRUMENT_OVHD_RIGHT_PWS_SEAT_BELTS_SWITCH_Set)
+
+  # --- RADAR AND DEFENCE ---
+  - get: B:INSTRUMENT_CNT_ADS_JUMPREL_LAMP
+    set: (>B:INSTRUMENT_CNT_ADS_JUMPREL_LAMP_Set)
+  - get: B:INSTRUMENT_CNT_ADS_JUMPREL_LAMP_COVER
+    set: (>B:INSTRUMENT_CNT_ADS_JUMPREL_LAMP_COVER_Set)
+  - get: B:INSTRUMENT_CNT_ADS_MODE_SWITCH
+    set: (>B:INSTRUMENT_CNT_ADS_MODE_SWITCH_Set)
+  - get: B:INSTRUMENT_CNT_ADS_OPEN_CLOSE_SWITCH
+    set: (>B:INSTRUMENT_CNT_ADS_OPEN_CLOSE_SWITCH_Set)
+  - get: B:INSTRUMENT_CNT_ADS_PWR_AVAIL_LAMP
+    set: (>B:INSTRUMENT_CNT_ADS_PWR_AVAIL_LAMP_Set)
+  - get: B:INSTRUMENT_CNT_ADS_PWR_AVAIL_LAMP_COVER
+    set: (>B:INSTRUMENT_CNT_ADS_PWR_AVAIL_LAMP_COVER_Set)
+  - get: B:INSTRUMENT_CNT_ADS_READYDRG_LAMP
+    set: (>B:INSTRUMENT_CNT_ADS_READYDRG_LAMP_Set)
+  - get: B:INSTRUMENT_CNT_ADS_READYDRG_LAMP_COVER
+    set: (>B:INSTRUMENT_CNT_ADS_READYDRG_LAMP_COVER_Set)
+  - get: B:INSTRUMENT_CNT_ADS_SYS_ARMED_LAMP
+    set: (>B:INSTRUMENT_CNT_ADS_SYS_ARMED_LAMP_Set)
+  - get: B:INSTRUMENT_CNT_ADS_SYS_ARMED_LAMP_COVER
+    set: (>B:INSTRUMENT_CNT_ADS_SYS_ARMED_LAMP_COVER_Set)
+  - get: B:INSTRUMENT_CNT_DISP_SYS_ARMED_LAMP
+    set: (>B:INSTRUMENT_CNT_DISP_SYS_ARMED_LAMP_Set)
+  - get: B:INSTRUMENT_CNT_DISP_SYS_ARMED_LAMP_COVER
+    set: (>B:INSTRUMENT_CNT_DISP_SYS_ARMED_LAMP_COVER_Set)
+  - get: B:INSTRUMENT_CNT_IFF_EMERG_LAMP
+    set: (>B:INSTRUMENT_CNT_IFF_EMERG_LAMP_Set)
+  - get: B:INSTRUMENT_CNT_IFF_EMERG_LAMP_COVER
+    set: (>B:INSTRUMENT_CNT_IFF_EMERG_LAMP_COVER_Set)
+  - get: B:INSTRUMENT_CNT_IFF_HOLD_LAMP
+    set: (>B:INSTRUMENT_CNT_IFF_HOLD_LAMP_Set)
+  - get: B:INSTRUMENT_CNT_IFF_HOLD_LAMP_COVER
+    set: (>B:INSTRUMENT_CNT_IFF_HOLD_LAMP_COVER_Set)
+  - get: B:INSTRUMENT_CPT_I_O_TEST_KNOB
+    set: (>B:INSTRUMENT_CPT_I_O_TEST_KNOB_Set)
+  - get: B:INSTRUMENT_CPT_RADAR_ANT_TILT_KNOB
+    set: (>B:INSTRUMENT_CPT_RADAR_ANT_TILT_KNOB_Set)
+  - get: B:INSTRUMENT_CPT_RADAR_BEAM_PEN_SWITCH
+    set: (>B:INSTRUMENT_CPT_RADAR_BEAM_PEN_SWITCH_Set)
+  - get: B:INSTRUMENT_CPT_RADAR_MODE_KNOB
+    set: (>B:INSTRUMENT_CPT_RADAR_MODE_KNOB_Set)
+  - get: B:INSTRUMENT_CPT_RADAR_STC_GAIN_KNOB
+    set: (>B:INSTRUMENT_CPT_RADAR_STC_GAIN_KNOB_Set)
+  - get: B:INSTRUMENT_CPT_RADAR_WX_SWITCH
+    set: (>B:INSTRUMENT_CPT_RADAR_WX_SWITCH_Set)
+  - get: B:INSTRUMENT_FO_CMDS_01_SWITCH
+    set: (>B:INSTRUMENT_FO_CMDS_01_SWITCH_Set)
+  - get: B:INSTRUMENT_FO_CMDS_02_SWITCH
+    set: (>B:INSTRUMENT_FO_CMDS_02_SWITCH_Set)
+  - get: B:INSTRUMENT_FO_CMDS_CH_SWITCH
+    set: (>B:INSTRUMENT_FO_CMDS_CH_SWITCH_Set)
+  - get: B:INSTRUMENT_FO_CMDS_FL_SWITCH
+    set: (>B:INSTRUMENT_FO_CMDS_FL_SWITCH_Set)
+  - get: B:INSTRUMENT_FO_CMDS_JETT_SWITCH
+    set: (>B:INSTRUMENT_FO_CMDS_JETT_SWITCH_Set)
+  - get: B:INSTRUMENT_FO_CMDS_JMR_SWITCH
+    set: (>B:INSTRUMENT_FO_CMDS_JMR_SWITCH_Set)
+  - get: B:INSTRUMENT_FO_CMDS_MODE_KNOB
+    set: (>B:INSTRUMENT_FO_CMDS_MODE_KNOB_Set)
+  - get: B:INSTRUMENT_FO_CMDS_NWS_SWITCH
+    set: (>B:INSTRUMENT_FO_CMDS_NWS_SWITCH_Set)
+  - get: B:INSTRUMENT_FO_CMDS_PRGM_KNOB
+    set: (>B:INSTRUMENT_FO_CMDS_PRGM_KNOB_Set)
+  - get: B:INSTRUMENT_FO_CMDS_RWR_SWITCH
+    set: (>B:INSTRUMENT_FO_CMDS_RWR_SWITCH_Set)
+
+  # --- AUDIO PANELS ---
+  - get: B:INSTRUMENT_ICS_ALTN_NORM_SWITCH
+    set: (>B:INSTRUMENT_ICS_ALTN_NORM_SWITCH_Set)
+  - get: B:INSTRUMENT_ICS_CALL_XMIT_SWITCH
+    set: (>B:INSTRUMENT_ICS_CALL_XMIT_SWITCH_Set)
+  - get: B:INSTRUMENT_ICS_HDST_KNOB
+    set: (>B:INSTRUMENT_ICS_HDST_KNOB_Set)
+  - get: B:INSTRUMENT_ICS_HOTMIC_PA_SWITCH
+    set: (>B:INSTRUMENT_ICS_HOTMIC_PA_SWITCH_Set)
+  - get: B:INSTRUMENT_ICS_NAV_KNOB
+    set: (>B:INSTRUMENT_ICS_NAV_KNOB_Set)
+  - get: B:INSTRUMENT_ICS_NAV_MODE_KNOB
+    set: (>B:INSTRUMENT_ICS_NAV_MODE_KNOB_Set)
+  - get: B:INSTRUMENT_ICS_PA_KNOB
+    set: (>B:INSTRUMENT_ICS_PA_KNOB_Set)
+  - get: B:INSTRUMENT_ICS_SPKR_KNOB
+    set: (>B:INSTRUMENT_ICS_SPKR_KNOB_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_L_ADF_1
+    set: (>B:INSTRUMENT_KNOB_ICS_L_ADF_1_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_L_ADF_2
+    set: (>B:INSTRUMENT_KNOB_ICS_L_ADF_2_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_L_C1_1
+    set: (>B:INSTRUMENT_KNOB_ICS_L_C1_1_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_L_C1_2
+    set: (>B:INSTRUMENT_KNOB_ICS_L_C1_2_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_L_C2_1
+    set: (>B:INSTRUMENT_KNOB_ICS_L_C2_1_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_L_C2_2
+    set: (>B:INSTRUMENT_KNOB_ICS_L_C2_2_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_L_H1_1
+    set: (>B:INSTRUMENT_KNOB_ICS_L_H1_1_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_L_H2_1
+    set: (>B:INSTRUMENT_KNOB_ICS_L_H2_1_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_L_H2_2
+    set: (>B:INSTRUMENT_KNOB_ICS_L_H2_2_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_L_HDST_1
+    set: (>B:INSTRUMENT_KNOB_ICS_L_HDST_1_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_L_HDST_2
+    set: (>B:INSTRUMENT_KNOB_ICS_L_HDST_2_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_L_HI_2
+    set: (>B:INSTRUMENT_KNOB_ICS_L_HI_2_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_L_ICS_1
+    set: (>B:INSTRUMENT_KNOB_ICS_L_ICS_1_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_L_ICS_2
+    set: (>B:INSTRUMENT_KNOB_ICS_L_ICS_2_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_L_MKR_1
+    set: (>B:INSTRUMENT_KNOB_ICS_L_MKR_1_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_L_MKR_2
+    set: (>B:INSTRUMENT_KNOB_ICS_L_MKR_2_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_L_NAV_1
+    set: (>B:INSTRUMENT_KNOB_ICS_L_NAV_1_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_L_NAV_2
+    set: (>B:INSTRUMENT_KNOB_ICS_L_NAV_2_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_L_PA_1
+    set: (>B:INSTRUMENT_KNOB_ICS_L_PA_1_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_L_PA_2
+    set: (>B:INSTRUMENT_KNOB_ICS_L_PA_2_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_L_SPKR_1
+    set: (>B:INSTRUMENT_KNOB_ICS_L_SPKR_1_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_L_SPKR_2
+    set: (>B:INSTRUMENT_KNOB_ICS_L_SPKR_2_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_L_U_1
+    set: (>B:INSTRUMENT_KNOB_ICS_L_U_1_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_L_U_2
+    set: (>B:INSTRUMENT_KNOB_ICS_L_U_2_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_L_V_1
+    set: (>B:INSTRUMENT_KNOB_ICS_L_V_1_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_L_V_2
+    set: (>B:INSTRUMENT_KNOB_ICS_L_V_2_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_R_ADF_1
+    set: (>B:INSTRUMENT_KNOB_ICS_R_ADF_1_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_R_C1_1
+    set: (>B:INSTRUMENT_KNOB_ICS_R_C1_1_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_R_C2_1
+    set: (>B:INSTRUMENT_KNOB_ICS_R_C2_1_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_R_H1_1
+    set: (>B:INSTRUMENT_KNOB_ICS_R_H1_1_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_R_H2_1
+    set: (>B:INSTRUMENT_KNOB_ICS_R_H2_1_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_R_HDST_1
+    set: (>B:INSTRUMENT_KNOB_ICS_R_HDST_1_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_R_ICS_1
+    set: (>B:INSTRUMENT_KNOB_ICS_R_ICS_1_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_R_MKR_1
+    set: (>B:INSTRUMENT_KNOB_ICS_R_MKR_1_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_R_NAV_1
+    set: (>B:INSTRUMENT_KNOB_ICS_R_NAV_1_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_R_PA_1
+    set: (>B:INSTRUMENT_KNOB_ICS_R_PA_1_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_R_SPKR_1
+    set: (>B:INSTRUMENT_KNOB_ICS_R_SPKR_1_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_R_U_1
+    set: (>B:INSTRUMENT_KNOB_ICS_R_U_1_Set)
+  - get: B:INSTRUMENT_KNOB_ICS_R_V_1
+    set: (>B:INSTRUMENT_KNOB_ICS_R_V_1_Set)
+  - get: B:INSTRUMENT_KNOB_LM_ICS_C1
+    set: (>B:INSTRUMENT_KNOB_LM_ICS_C1_Set)
+  - get: B:INSTRUMENT_KNOB_LM_ICS_C2
+    set: (>B:INSTRUMENT_KNOB_LM_ICS_C2_Set)
+  - get: B:INSTRUMENT_KNOB_LM_ICS_H2
+    set: (>B:INSTRUMENT_KNOB_LM_ICS_H2_Set)
+  - get: B:INSTRUMENT_KNOB_LM_ICS_HDST
+    set: (>B:INSTRUMENT_KNOB_LM_ICS_HDST_Set)
+  - get: B:INSTRUMENT_KNOB_LM_ICS_HI
+    set: (>B:INSTRUMENT_KNOB_LM_ICS_HI_Set)
+  - get: B:INSTRUMENT_KNOB_LM_ICS_ICS
+    set: (>B:INSTRUMENT_KNOB_LM_ICS_ICS_Set)
+  - get: B:INSTRUMENT_KNOB_LM_ICS_MKR
+    set: (>B:INSTRUMENT_KNOB_LM_ICS_MKR_Set)
+  - get: B:INSTRUMENT_KNOB_LM_ICS_NAV
+    set: (>B:INSTRUMENT_KNOB_LM_ICS_NAV_Set)
+  - get: B:INSTRUMENT_KNOB_LM_ICS_NAV_2
+    set: (>B:INSTRUMENT_KNOB_LM_ICS_NAV_2_Set)
+  - get: B:INSTRUMENT_KNOB_LM_ICS_PA
+    set: (>B:INSTRUMENT_KNOB_LM_ICS_PA_Set)
+  - get: B:INSTRUMENT_KNOB_LM_ICS_SPKR
+    set: (>B:INSTRUMENT_KNOB_LM_ICS_SPKR_Set)
+  - get: B:INSTRUMENT_KNOB_LM_ICS_U
+    set: (>B:INSTRUMENT_KNOB_LM_ICS_U_Set)
+  - get: B:INSTRUMENT_KNOB_LM_ICS_V
+    set: (>B:INSTRUMENT_KNOB_LM_ICS_V_Set)
+  - get: B:INSTRUMENT_MIC_SEL_1CS_KNOB
+    set: (>B:INSTRUMENT_MIC_SEL_1CS_KNOB_Set)
+  - get: B:INSTRUMENT_MIC_SEL_C1_KNOB
+    set: (>B:INSTRUMENT_MIC_SEL_C1_KNOB_Set)
+  - get: B:INSTRUMENT_MIC_SEL_C2_KNOB
+    set: (>B:INSTRUMENT_MIC_SEL_C2_KNOB_Set)
+  - get: B:INSTRUMENT_MIC_SEL_H1_KNOB
+    set: (>B:INSTRUMENT_MIC_SEL_H1_KNOB_Set)
+  - get: B:INSTRUMENT_MIC_SEL_H2_KNOB
+    set: (>B:INSTRUMENT_MIC_SEL_H2_KNOB_Set)
+  - get: B:INSTRUMENT_MIC_SEL_U_KNOB
+    set: (>B:INSTRUMENT_MIC_SEL_U_KNOB_Set)
+  - get: B:INSTRUMENT_MIC_SEL_V_KNOB
+    set: (>B:INSTRUMENT_MIC_SEL_V_KNOB_Set)
+  - get: B:INSTRUMENT_MKR_SKE_KNOB
+    set: (>B:INSTRUMENT_MKR_SKE_KNOB_Set)
+  - get: B:INSTRUMENT_SWITCH_ICS_L_ALTN_1
+    set: (>B:INSTRUMENT_SWITCH_ICS_L_ALTN_1_Set)
+  - get: B:INSTRUMENT_SWITCH_ICS_L_ALTN_2
+    set: (>B:INSTRUMENT_SWITCH_ICS_L_ALTN_2_Set)
+  - get: B:INSTRUMENT_SWITCH_ICS_L_CALL_1
+    set: (>B:INSTRUMENT_SWITCH_ICS_L_CALL_1_Set)
+  - get: B:INSTRUMENT_SWITCH_ICS_L_CALL_2
+    set: (>B:INSTRUMENT_SWITCH_ICS_L_CALL_2_Set)
+  - get: B:INSTRUMENT_SWITCH_ICS_L_HOT_MIC_1
+    set: (>B:INSTRUMENT_SWITCH_ICS_L_HOT_MIC_1_Set)
+  - get: B:INSTRUMENT_SWITCH_ICS_L_HOT_MIC_2
+    set: (>B:INSTRUMENT_SWITCH_ICS_L_HOT_MIC_2_Set)
+  - get: B:INSTRUMENT_SWITCH_ICS_R_ALTN_1
+    set: (>B:INSTRUMENT_SWITCH_ICS_R_ALTN_1_Set)
+  - get: B:INSTRUMENT_SWITCH_ICS_R_ALTN_2
+    set: (>B:INSTRUMENT_SWITCH_ICS_R_ALTN_2_Set)
+  - get: B:INSTRUMENT_SWITCH_ICS_R_CALL_1
+    set: (>B:INSTRUMENT_SWITCH_ICS_R_CALL_1_Set)
+  - get: B:INSTRUMENT_SWITCH_ICS_R_CALL_2
+    set: (>B:INSTRUMENT_SWITCH_ICS_R_CALL_2_Set)
+  - get: B:INSTRUMENT_SWITCH_ICS_R_HOT_MIC_1
+    set: (>B:INSTRUMENT_SWITCH_ICS_R_HOT_MIC_1_Set)
+  - get: B:INSTRUMENT_SWITCH_ICS_R_HOT_MIC_2
+    set: (>B:INSTRUMENT_SWITCH_ICS_R_HOT_MIC_2_Set)
+  - get: B:INSTRUMENT_SWITCH_KNOB_R_ADF_2
+    set: (>B:INSTRUMENT_SWITCH_KNOB_R_ADF_2_Set)
+  - get: B:INSTRUMENT_SWITCH_KNOB_R_C1_2
+    set: (>B:INSTRUMENT_SWITCH_KNOB_R_C1_2_Set)
+  - get: B:INSTRUMENT_SWITCH_KNOB_R_C2_2
+    set: (>B:INSTRUMENT_SWITCH_KNOB_R_C2_2_Set)
+  - get: B:INSTRUMENT_SWITCH_KNOB_R_H1_2
+    set: (>B:INSTRUMENT_SWITCH_KNOB_R_H1_2_Set)
+  - get: B:INSTRUMENT_SWITCH_KNOB_R_H2_2
+    set: (>B:INSTRUMENT_SWITCH_KNOB_R_H2_2_Set)
+  - get: B:INSTRUMENT_SWITCH_KNOB_R_HDST_2
+    set: (>B:INSTRUMENT_SWITCH_KNOB_R_HDST_2_Set)
+  - get: B:INSTRUMENT_SWITCH_KNOB_R_ICS_2
+    set: (>B:INSTRUMENT_SWITCH_KNOB_R_ICS_2_Set)
+  - get: B:INSTRUMENT_SWITCH_KNOB_R_MKR_2
+    set: (>B:INSTRUMENT_SWITCH_KNOB_R_MKR_2_Set)
+  - get: B:INSTRUMENT_SWITCH_KNOB_R_NAV_2
+    set: (>B:INSTRUMENT_SWITCH_KNOB_R_NAV_2_Set)
+  - get: B:INSTRUMENT_SWITCH_KNOB_R_PA_2
+    set: (>B:INSTRUMENT_SWITCH_KNOB_R_PA_2_Set)
+  - get: B:INSTRUMENT_SWITCH_KNOB_R_SPKR_2
+    set: (>B:INSTRUMENT_SWITCH_KNOB_R_SPKR_2_Set)
+  - get: B:INSTRUMENT_SWITCH_KNOB_R_U_2
+    set: (>B:INSTRUMENT_SWITCH_KNOB_R_U_2_Set)
+  - get: B:INSTRUMENT_SWITCH_KNOB_R_V_2
+    set: (>B:INSTRUMENT_SWITCH_KNOB_R_V_2_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_ICS_ALTN
+    set: (>B:INSTRUMENT_SWITCH_LM_ICS_ALTN_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_ICS_CALL
+    set: (>B:INSTRUMENT_SWITCH_LM_ICS_CALL_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_ICS_MIC
+    set: (>B:INSTRUMENT_SWITCH_LM_ICS_MIC_Set)
+
+  # --- LOADMASTER'S STATION ---
+  - get: B:INSTRUMENT_BTN_LM_ADS_CHUTE_L
+    set: (>B:INSTRUMENT_BTN_LM_ADS_CHUTE_L_Set)
+  - get: B:INSTRUMENT_BTN_LM_ADS_CHUTE_R
+    set: (>B:INSTRUMENT_BTN_LM_ADS_CHUTE_R_Set)
+  - get: B:INSTRUMENT_BTN_LM_ADS_LOCKS_L_LOCK
+    set: (>B:INSTRUMENT_BTN_LM_ADS_LOCKS_L_LOCK_Set)
+  - get: B:INSTRUMENT_BTN_LM_ADS_LOCKS_L_REL
+    set: (>B:INSTRUMENT_BTN_LM_ADS_LOCKS_L_REL_Set)
+  - get: B:INSTRUMENT_BTN_LM_ADS_LOCKS_R_LOCK
+    set: (>B:INSTRUMENT_BTN_LM_ADS_LOCKS_R_LOCK_Set)
+  - get: B:INSTRUMENT_BTN_LM_ADS_LOCKS_R_REL
+    set: (>B:INSTRUMENT_BTN_LM_ADS_LOCKS_R_REL_Set)
+  - get: B:INSTRUMENT_BTN_LM_ADS_SIDEWALL
+    set: (>B:INSTRUMENT_BTN_LM_ADS_SIDEWALL_Set)
+  - get: B:INSTRUMENT_BTN_LM_ADS_TOW
+    set: (>B:INSTRUMENT_BTN_LM_ADS_TOW_Set)
+  - get: B:INSTRUMENT_BTN_LM_AMS_LAV
+    set: (>B:INSTRUMENT_BTN_LM_AMS_LAV_Set)
+  - get: B:INSTRUMENT_BTN_LM_AMS_PATIENT
+    set: (>B:INSTRUMENT_BTN_LM_AMS_PATIENT_Set)
+  - get: B:INSTRUMENT_BTN_LM_AMS_RESET
+    set: (>B:INSTRUMENT_BTN_LM_AMS_RESET_Set)
+  - get: B:INSTRUMENT_BTN_LM_CDS_ARM
+    set: (>B:INSTRUMENT_BTN_LM_CDS_ARM_Set)
+  - get: B:INSTRUMENT_BTN_LM_ICMS_ISOL
+    set: (>B:INSTRUMENT_BTN_LM_ICMS_ISOL_Set)
+  - get: B:INSTRUMENT_BTN_LM_LLGR_LOCKS_L_FLOOR_LOCK
+    set: (>B:INSTRUMENT_BTN_LM_LLGR_LOCKS_L_FLOOR_LOCK_Set)
+  - get: B:INSTRUMENT_BTN_LM_LLGR_LOCKS_L_FLOOR_REL
+    set: (>B:INSTRUMENT_BTN_LM_LLGR_LOCKS_L_FLOOR_REL_Set)
+  - get: B:INSTRUMENT_BTN_LM_LLGR_LOCKS_L_RAMP_LOCK
+    set: (>B:INSTRUMENT_BTN_LM_LLGR_LOCKS_L_RAMP_LOCK_Set)
+  - get: B:INSTRUMENT_BTN_LM_LLGR_LOCKS_L_RAMP_REL
+    set: (>B:INSTRUMENT_BTN_LM_LLGR_LOCKS_L_RAMP_REL_Set)
+  - get: B:INSTRUMENT_BTN_LM_LLGR_LOCKS_R_FLOOR_LOCK
+    set: (>B:INSTRUMENT_BTN_LM_LLGR_LOCKS_R_FLOOR_LOCK_Set)
+  - get: B:INSTRUMENT_BTN_LM_LLGR_LOCKS_R_FLOOR_REL
+    set: (>B:INSTRUMENT_BTN_LM_LLGR_LOCKS_R_FLOOR_REL_Set)
+  - get: B:INSTRUMENT_BTN_LM_LLGR_LOCKS_R_RAMP_LOCK
+    set: (>B:INSTRUMENT_BTN_LM_LLGR_LOCKS_R_RAMP_LOCK_Set)
+  - get: B:INSTRUMENT_BTN_LM_LLGR_LOCKS_R_RAMP_REL
+    set: (>B:INSTRUMENT_BTN_LM_LLGR_LOCKS_R_RAMP_REL_Set)
+  - get: B:INSTRUMENT_BTN_LM_LMFC_CLOSE
+    set: (>B:INSTRUMENT_BTN_LM_LMFC_CLOSE_Set)
+  - get: B:INSTRUMENT_BTN_LM_LMFC_DOOR_CLOSE
+    set: (>B:INSTRUMENT_BTN_LM_LMFC_DOOR_CLOSE_Set)
+  - get: B:INSTRUMENT_BTN_LM_LMFC_DOOR_OPEN
+    set: (>B:INSTRUMENT_BTN_LM_LMFC_DOOR_OPEN_Set)
+  - get: B:INSTRUMENT_BTN_LM_LMFC_OPEN
+    set: (>B:INSTRUMENT_BTN_LM_LMFC_OPEN_Set)
+  - get: B:INSTRUMENT_BTN_LM_LMFC_RAMP_CLOSE
+    set: (>B:INSTRUMENT_BTN_LM_LMFC_RAMP_CLOSE_Set)
+  - get: B:INSTRUMENT_BTN_LM_LMFC_RAMP_OPEN
+    set: (>B:INSTRUMENT_BTN_LM_LMFC_RAMP_OPEN_Set)
+  - get: B:INSTRUMENT_BTN_LM_MM_BACK
+    set: (>B:INSTRUMENT_BTN_LM_MM_BACK_Set)
+  - get: B:INSTRUMENT_BTN_LM_MM_FANS
+    set: (>B:INSTRUMENT_BTN_LM_MM_FANS_Set)
+  - get: B:INSTRUMENT_BTN_LM_MM_FWD
+    set: (>B:INSTRUMENT_BTN_LM_MM_FWD_Set)
+  - get: B:INSTRUMENT_BTN_LM_MM_GROUND
+    set: (>B:INSTRUMENT_BTN_LM_MM_GROUND_Set)
+  - get: B:INSTRUMENT_BTN_LM_MM_POWER
+    set: (>B:INSTRUMENT_BTN_LM_MM_POWER_Set)
+  - get: B:INSTRUMENT_BTN_LM_MM_SUPPLY
+    set: (>B:INSTRUMENT_BTN_LM_MM_SUPPLY_Set)
+  - get: B:INSTRUMENT_BTN_LM_MM_VRFY
+    set: (>B:INSTRUMENT_BTN_LM_MM_VRFY_Set)
+  - get: B:INSTRUMENT_BTN_LM_PA_AFT
+    set: (>B:INSTRUMENT_BTN_LM_PA_AFT_Set)
+  - get: B:INSTRUMENT_BTN_LM_PA_FWD
+    set: (>B:INSTRUMENT_BTN_LM_PA_FWD_Set)
+  - get: B:INSTRUMENT_BTN_LM_PA_LVL
+    set: (>B:INSTRUMENT_BTN_LM_PA_LVL_Set)
+  - get: B:INSTRUMENT_BTN_LM_PA_RAMP
+    set: (>B:INSTRUMENT_BTN_LM_PA_RAMP_Set)
+  - get: B:INSTRUMENT_GUARD_LM_ADSBK_CDS
+    set: (>B:INSTRUMENT_GUARD_LM_ADSBK_CDS_Set)
+  - get: B:INSTRUMENT_GUARD_LM_ADSBK_DROGUE_L
+    set: (>B:INSTRUMENT_GUARD_LM_ADSBK_DROGUE_L_Set)
+  - get: B:INSTRUMENT_GUARD_LM_ADSBK_DROGUE_R
+    set: (>B:INSTRUMENT_GUARD_LM_ADSBK_DROGUE_R_Set)
+  - get: B:INSTRUMENT_GUARD_LM_ADSBK_EMERG
+    set: (>B:INSTRUMENT_GUARD_LM_ADSBK_EMERG_Set)
+  - get: B:INSTRUMENT_GUARD_LM_ADSBK_JETT
+    set: (>B:INSTRUMENT_GUARD_LM_ADSBK_JETT_Set)
+  - get: B:INSTRUMENT_GUARD_LM_ADSBK_TOW
+    set: (>B:INSTRUMENT_GUARD_LM_ADSBK_TOW_Set)
+  - get: B:INSTRUMENT_GUARD_LM_CCL_EMERG
+    set: (>B:INSTRUMENT_GUARD_LM_CCL_EMERG_Set)
+  - get: B:INSTRUMENT_GUARD_LM_FED
+    set: (>B:INSTRUMENT_GUARD_LM_FED_Set)
+  - get: B:INSTRUMENT_GUARD_LM_GLB_ADS_LOCK
+    set: (>B:INSTRUMENT_GUARD_LM_GLB_ADS_LOCK_Set)
+  - get: B:INSTRUMENT_GUARD_LM_GLB_ADS_REL
+    set: (>B:INSTRUMENT_GUARD_LM_GLB_ADS_REL_Set)
+  - get: B:INSTRUMENT_GUARD_LM_RAILS_L_LOCK
+    set: (>B:INSTRUMENT_GUARD_LM_RAILS_L_LOCK_Set)
+  - get: B:INSTRUMENT_GUARD_LM_RAILS_L_REL
+    set: (>B:INSTRUMENT_GUARD_LM_RAILS_L_REL_Set)
+  - get: B:INSTRUMENT_GUARD_LM_RAILS_R_LOCK
+    set: (>B:INSTRUMENT_GUARD_LM_RAILS_R_LOCK_Set)
+  - get: B:INSTRUMENT_GUARD_LM_RAILS_R_REL
+    set: (>B:INSTRUMENT_GUARD_LM_RAILS_R_REL_Set)
+  - get: B:INSTRUMENT_GUARD_LM_RB_ARM
+    set: (>B:INSTRUMENT_GUARD_LM_RB_ARM_Set)
+  - get: B:INSTRUMENT_GUARD_LM_RB_RAMP
+    set: (>B:INSTRUMENT_GUARD_LM_RB_RAMP_Set)
+  - get: B:INSTRUMENT_KNOB_LM_ADS_GATE
+    set: (>B:INSTRUMENT_KNOB_LM_ADS_GATE_Set)
+  - get: B:INSTRUMENT_KNOB_LM_ADS_LOCK_L
+    set: (>B:INSTRUMENT_KNOB_LM_ADS_LOCK_L_Set)
+  - get: B:INSTRUMENT_KNOB_LM_ADS_LOCK_R
+    set: (>B:INSTRUMENT_KNOB_LM_ADS_LOCK_R_Set)
+  - get: B:INSTRUMENT_KNOB_LM_ADS_SEL
+    set: (>B:INSTRUMENT_KNOB_LM_ADS_SEL_Set)
+  - get: B:INSTRUMENT_KNOB_LM_CCL_DIGIT
+    set: (>B:INSTRUMENT_KNOB_LM_CCL_DIGIT_Set)
+  - get: B:INSTRUMENT_KNOB_LM_CCL_INCANDESCENT
+    set: (>B:INSTRUMENT_KNOB_LM_CCL_INCANDESCENT_Set)
+  - get: B:INSTRUMENT_KNOB_LM_CCL_LCD
+    set: (>B:INSTRUMENT_KNOB_LM_CCL_LCD_Set)
+  - get: B:INSTRUMENT_KNOB_LM_ENV_TEMP
+    set: (>B:INSTRUMENT_KNOB_LM_ENV_TEMP_Set)
+  - get: B:INSTRUMENT_KNOB_LM_WINCH_SPEED
+    set: (>B:INSTRUMENT_KNOB_LM_WINCH_SPEED_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_ADSBK_CDS
+    set: (>B:INSTRUMENT_SWITCH_LM_ADSBK_CDS_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_ADSBK_DROGUE_L_DEPLOY
+    set: (>B:INSTRUMENT_SWITCH_LM_ADSBK_DROGUE_L_DEPLOY_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_ADSBK_DROGUE_R_DEPLOY
+    set: (>B:INSTRUMENT_SWITCH_LM_ADSBK_DROGUE_R_DEPLOY_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_ADSBK_EMERG
+    set: (>B:INSTRUMENT_SWITCH_LM_ADSBK_EMERG_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_ADSBK_JETT
+    set: (>B:INSTRUMENT_SWITCH_LM_ADSBK_JETT_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_ADSBK_TOW
+    set: (>B:INSTRUMENT_SWITCH_LM_ADSBK_TOW_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_AMS_POWER
+    set: (>B:INSTRUMENT_SWITCH_LM_AMS_POWER_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_AWH
+    set: (>B:INSTRUMENT_SWITCH_LM_AWH_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_CCL_CURB_L
+    set: (>B:INSTRUMENT_SWITCH_LM_CCL_CURB_L_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_CCL_CURB_R
+    set: (>B:INSTRUMENT_SWITCH_LM_CCL_CURB_R_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_CCL_EMERG
+    set: (>B:INSTRUMENT_SWITCH_LM_CCL_EMERG_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_CCL_JUMP
+    set: (>B:INSTRUMENT_SWITCH_LM_CCL_JUMP_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_CSDS_TEST
+    set: (>B:INSTRUMENT_SWITCH_LM_CSDS_TEST_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_DROGUE_BRT
+    set: (>B:INSTRUMENT_SWITCH_LM_DROGUE_BRT_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_DROGUE_CTRS
+    set: (>B:INSTRUMENT_SWITCH_LM_DROGUE_CTRS_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_DROGUE_IR
+    set: (>B:INSTRUMENT_SWITCH_LM_DROGUE_IR_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_DROGUE_PWR
+    set: (>B:INSTRUMENT_SWITCH_LM_DROGUE_PWR_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_ENV_EXHAUST_L
+    set: (>B:INSTRUMENT_SWITCH_LM_ENV_EXHAUST_L_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_ENV_EXHAUST_R
+    set: (>B:INSTRUMENT_SWITCH_LM_ENV_EXHAUST_R_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_ENV_HTR
+    set: (>B:INSTRUMENT_SWITCH_LM_ENV_HTR_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_FAN
+    set: (>B:INSTRUMENT_SWITCH_LM_FAN_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_FED
+    set: (>B:INSTRUMENT_SWITCH_LM_FED_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_GLB_ADS_LOCK
+    set: (>B:INSTRUMENT_SWITCH_LM_GLB_ADS_LOCK_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_GLB_ADS_REL
+    set: (>B:INSTRUMENT_SWITCH_LM_GLB_ADS_REL_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_GLB_RAILS_L_LOCK
+    set: (>B:INSTRUMENT_SWITCH_LM_GLB_RAILS_L_LOCK_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_GLB_RAILS_L_REL
+    set: (>B:INSTRUMENT_SWITCH_LM_GLB_RAILS_L_REL_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_GLB_RAILS_R_LOCK
+    set: (>B:INSTRUMENT_SWITCH_LM_GLB_RAILS_R_LOCK_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_GLB_RAILS_R_REL
+    set: (>B:INSTRUMENT_SWITCH_LM_GLB_RAILS_R_REL_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_ICMS_WIS
+    set: (>B:INSTRUMENT_SWITCH_LM_ICMS_WIS_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_LIGHTS_STAIRWAY
+    set: (>B:INSTRUMENT_SWITCH_LM_LIGHTS_STAIRWAY_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_RB_ARM
+    set: (>B:INSTRUMENT_SWITCH_LM_RB_ARM_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_RB_RAMP
+    set: (>B:INSTRUMENT_SWITCH_LM_RB_RAMP_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_WINCH_MODE
+    set: (>B:INSTRUMENT_SWITCH_LM_WINCH_MODE_Set)
+  - get: B:INSTRUMENT_SWITCH_LM_WINCH_REMOTE
+    set: (>B:INSTRUMENT_SWITCH_LM_WINCH_REMOTE_Set)
+
+  # --- OTHER SWITCHES ---
+  - get: B:INSTRUMENT_AERO_COPILOT_SWITCH
+    set: (>B:INSTRUMENT_AERO_COPILOT_SWITCH_Set)
+  - get: B:INSTRUMENT_AERO_PILOT_SWITCH
+    set: (>B:INSTRUMENT_AERO_PILOT_SWITCH_Set)
+  - get: B:INSTRUMENT_ANTI_SKID_SWITCH
+    set: (>B:INSTRUMENT_ANTI_SKID_SWITCH_Set)
+  - get: B:INSTRUMENT_GEAR_TEST
+    set: (>B:INSTRUMENT_GEAR_TEST_Set)
+  - get: B:INSTRUMENT_LEFT_IRU_SWITCH
+    set: (>B:INSTRUMENT_LEFT_IRU_SWITCH_Set)
+  - get: B:INSTRUMENT_RIGHT_ADC_SWITCH
+    set: (>B:INSTRUMENT_RIGHT_ADC_SWITCH_Set)
+  - get: B:INSTRUMENT_RIGHT_IRU_SWITCH
+    set: (>B:INSTRUMENT_RIGHT_IRU_SWITCH_Set)
+
+  # --- DOORS, COVERS AND CARGO ---
+  # doors from the tablet or the loadmaster panel, by their real state
+  - get: L:door_crew_l, Number
+    set: "`${value > 0 ? 1 : 2} (>L:C17_EFB_Door_Crew_Trigger)`"
+  - get: L:door_AAR, Number
+    set: "`${value > 0 ? 1 : 2} (>L:C17_EFB_Door_AAR_Trigger)`"
+  - get: L:door_para_l, Number
+    set: "`${value > 0 ? 1 : 2} (>L:C17_EFB_Door_L_Paratroop_Trigger)`"
+  - get: L:door_para_r, Number
+    set: "`${value > 0 ? 1 : 2} (>L:C17_EFB_Door_R_Paratroop_Trigger)`"
+  - get: L:door_cargo_upper, Number
+    set: "`${value > 0 ? 1 : 2} (>L:C17_EFB_Door_RampTop_Trigger)`"
+  - get: L:door_cargo_lower, Number
+    set: "`${value > 0 ? 1 : 2} (>L:C17_EFB_Door_Ramp_Trigger)`"
+  - get: L:engine_blanks, Number
+  - get: L:vis_ramp_foot, Number
+  - get: L:C17_cargo_load, Number

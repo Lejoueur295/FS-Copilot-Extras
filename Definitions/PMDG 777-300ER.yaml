@@ -2,780 +2,803 @@
 # Updated: 2026-07-24 19:08:30
 
 # PMDG Simulations - Boeing 777 Series V1.5
-# Created by JF97 and tomkadler. 
+# Created by JF97 and tomkadler.
 # Tested by Tomkadler, shaunncl, 1dukky and alexm90
+
+# Reworked for our version: yokes, pedals, throttles, weights, tablets and options are in
+# Extras\pmdg-777.yaml. Knobs turn until both show the same.
 
 ignore:
   - WasmInstrument
-  - PMDGTablet
 
-master: 
-  - get: L:yokes_Fore_Aft
-  - get: L:yokes_L_R
-  - get: A:STEER INPUT CONTROL, Position 16k
-    set: "`${value * -1} (>K:AXIS_STEERING_SET)`"
-  - get: A:GENERAL ENG THROTTLE LEVER POSITION:1, Position 16k
-  - get: A:GENERAL ENG THROTTLE LEVER POSITION:2, Position 16k
-  - get: A:ELEVATOR POSITION, Position 16k
-    set: "`${value * -1} (>K:AXIS_ELEVATOR_SET)`"
-  - get: A:AILERON POSITION, Position 16k
-    set: "`${value * -1} (>K:AXIS_AILERONS_SET)`"
-  - get: A:RUDDER POSITION, Position 16k
-    set: "`${value * -1} (>K:AXIS_RUDDER_SET)`"
-  - get: A:BRAKE LEFT POSITION EX1, Position 32k
-    set: "`${value - 16384} (>K:AXIS_LEFT_BRAKE_SET)`"
-  - get: A:BRAKE RIGHT POSITION EX1, Position 32k
-    set: "`${value - 16384} (>K:AXIS_RIGHT_BRAKE_SET)`"
+# both tablets
+pointer:
+  - PMDGTablet|ca
+  - PMDGTablet|fo
 
 shared:
  # YOKE
-  - get: L:switch_1084_a #AUTOPILOT DISCONNECT BUTTON
+  - get: L:switch_1084_a, Number #AUTOPILOT DISCONNECT BUTTON
     set: 108401 (>K:ROTOR_BRAKE)
-  - get: L:switch_1085_a #TRIM SWITCHES
-    set: "`${value > current ? 108501 : 108502} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_1085_a, Number #TRIM SWITCHES
+    set: "`${value > current ? 108501 : value < current ? 108502 : 0} (>K:ROTOR_BRAKE)`"
 
  # THRUST LEVER QUADRANT
-  - get: L:switch_498_a #SPOILERS
+  - get: L:switch_498_a, Number #SPOILERS
     set: "`${(() => {let retVal = 0; if (value <= 200) retVal = 16.92*(value-0)-16384; else retVal = 146.915*(value-200)-13000; return Math.round(retVal);})()} (>K:AXIS_SPOILER_SET)`"
-  - get: L:switch_482_a #LEFT SIDE BUTTON
+  - get: L:switch_482_a, Number #LEFT SIDE BUTTON
     set: 48201 (>K:ROTOR_BRAKE)
-  - get: L:switch_483_a #LEFT INBD BUTTON
+  - get: L:switch_483_a, Number #LEFT INBD BUTTON
     set: 48301 (>K:ROTOR_BRAKE)
-  - get: L:switch_484_a #LEFT LWR CTR BUTTON
+  - get: L:switch_484_a, Number #LEFT LWR CTR BUTTON
     set: 48401 (>K:ROTOR_BRAKE)
-  - get: L:switch_515_a #PARKING BRAKE
-    set: "`${(value == 100) ? 51501 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_496_a #ALTN PITCH TRIM LEVERS
+  - get: L:switch_515_a, Number #PARKING BRAKE
+    set: 51501 (>K:ROTOR_BRAKE)
+  - get: L:switch_496_a, Number #ALTN PITCH TRIM LEVERS
     set: "`${value > current ? 49601 : 49602} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_502_a #LEFT THRUST LEVER DISCONNECT BUTTON
+    steps: 50
+  - get: L:switch_502_a, Number #LEFT THRUST LEVER DISCONNECT BUTTON
     set: 50201 (>K:ROTOR_BRAKE)
-  - get: L:switch_506_a #RIGHT THRUST LEVER DISCONNECT BUTTON
+  - get: L:switch_506_a, Number #RIGHT THRUST LEVER DISCONNECT BUTTON
     set: 50601 (>K:ROTOR_BRAKE)
-  - get: L:switch_500_a #LEFT THRUST LEVER TOGA BUTTON
+  - get: L:switch_500_a, Number #LEFT THRUST LEVER TOGA BUTTON
     set: 50001 (>K:ROTOR_BRAKE)
-  - get: L:switch_504_a #RIGHT THRUST LEVER TOGA BUTTON
+  - get: L:switch_504_a, Number #RIGHT THRUST LEVER TOGA BUTTON
     set: 50401 (>K:ROTOR_BRAKE)
-  - get: L:switch_516_a #C STAB CUTOUT GUARD
+  - get: L:switch_516_a, Number #C STAB CUTOUT GUARD
     set: 51601 (>K:ROTOR_BRAKE)
-  - get: L:switch_517_a #C STAB CUTOUT SWITCH
+  - get: L:switch_517_a, Number #C STAB CUTOUT SWITCH
     set: 51701 (>K:ROTOR_BRAKE)
-  - get: L:switch_518_a #R STAB CUTOUT GUARD
+  - get: L:switch_518_a, Number #R STAB CUTOUT GUARD
     set: 51801 (>K:ROTOR_BRAKE)
-  - get: L:switch_519_a #R STAB CUTOUT SWITCH
+  - get: L:switch_519_a, Number #R STAB CUTOUT SWITCH
     set: 51901 (>K:ROTOR_BRAKE)
-  - get: L:switch_520_a #LEFT FUEL CONTROL CUTOFF SWITCH
-    set: "`${(() => {if ((value !== 20) && (value !== 80)) return '';if (Math.abs(current - value) == 60) return '';return 52001;})()} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_521_a #RIGHT FUEL CONTROL CUTOFF SWITCH
-    set: "`${(() => {if ((value !== 20) && (value !== 80)) return '';if (Math.abs(current - value) == 60) return '';return 52101;})()} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_510_a #ALTN FLAPS ARM BUTTON
+  - get: L:switch_520_a, Number #LEFT FUEL CONTROL CUTOFF SWITCH
+    set: 52001 (>K:ROTOR_BRAKE)
+    steps: 100
+  - get: L:switch_521_a, Number #RIGHT FUEL CONTROL CUTOFF SWITCH
+    set: 52101 (>K:ROTOR_BRAKE)
+    steps: 100
+  - get: L:switch_510_a, Number #ALTN FLAPS ARM BUTTON
     set: 51001 (>K:ROTOR_BRAKE)
-  - get: L:switch_511_a #ALTN FLAPS ARM GUARD
+  - get: L:switch_511_a, Number #ALTN FLAPS ARM GUARD
     set: 51101 (>K:ROTOR_BRAKE)
-  - get: L:switch_512_a #ALTN FLAPS SELECTOR
+  - get: L:switch_512_a, Number #ALTN FLAPS SELECTOR
     set: "`${value > current ? 51201 : 51202} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_489_a #RIGHT LWR CTR BUTTON
+    steps: 50
+  - get: L:switch_489_a, Number #RIGHT LWR CTR BUTTON
     set: 48901 (>K:ROTOR_BRAKE)
-  - get: L:switch_490_a #RIGHT INBD BUTTON
+  - get: L:switch_490_a, Number #RIGHT INBD BUTTON
     set: 49001 (>K:ROTOR_BRAKE)
-  - get: L:switch_491_a #RIGHT SIDE BUTTON
+  - get: L:switch_491_a, Number #RIGHT SIDE BUTTON
     set: 49101 (>K:ROTOR_BRAKE)
-  - get: L:switch_507_a #FLAPS LEVER
-    set: "`${(() => {if (((value % 10) !== 2) && ((value % 10) !== 8)) return '';if (Math.abs(current - value) == 6) return '';if (value > current) return 50701;else if (value < current) return 50702;})()} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_507_a, Number #FLAPS LEVER
+    set: "`${value > current ? 50701 : 50702} (>K:ROTOR_BRAKE)`"
+    steps: 10
 
  # LEFT CDU
-  - get: L:switch_328_a #LSK1L
-    set: "`${(value == 100) ? 32801 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_329_a #LSK2L
-    set: "`${(value == 100) ? 32901 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_330_a #LSK3L
-    set: "`${(value == 100) ? 33001 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_331_a #LSK4L
-    set: "`${(value == 100) ? 33101 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_332_a #LSK5L
-    set: "`${(value == 100) ? 33201 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_333_a #LSK6L
-    set: "`${(value == 100) ? 33301 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_334_a #LSK1R
-    set: "`${(value == 100) ? 33401 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_335_a #LSK2R
-    set: "`${(value == 100) ? 33501 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_336_a #LSK3R
-    set: "`${(value == 100) ? 33601 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_337_a #LSK4R
-    set: "`${(value == 100) ? 33701 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_338_a #LSK5R
-    set: "`${(value == 100) ? 33801 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_339_a #LSK6R
-    set: "`${(value == 100) ? 33901 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_340_a #INIT REF PAGE
-    set: "`${(value == 100) ? 34001 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_341_a #RTE PAGE
-    set: "`${(value == 100) ? 34101 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_342_a #DEP ARR PAGE
-    set: "`${(value == 100) ? 34201 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_343_a #ALTN PAGE
-    set: "`${(value == 100) ? 34301 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_344_a #VNAV PAGE
-    set: "`${(value == 100) ? 34401 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_345_a #FIX PAGE
-    set: "`${(value == 100) ? 34501 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_346_a #LEGS PAGE
-    set: "`${(value == 100) ? 34601 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_347_a #HOLD PAGE
-    set: "`${(value == 100) ? 34701 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_3471_a #FMC COMM PAGE
-    set: "`${(value == 100) ? 347101 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_348_a #PROG PAGE
-    set: "`${(value == 100) ? 34801 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_349_a #EXECUTE
-    set: "`${(value == 100) ? 34901 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_350_a #MENU PAGE
-    set: "`${(value == 100) ? 35001 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_351_a #NAV RAD PAGE
-    set: "`${(value == 100) ? 35101 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_352_a #PREV PAGE
-    set: "`${(value == 100) ? 35201 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_353_a #NEXT PAGE
-    set: "`${(value == 100) ? 35301 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_354_a #NUMPAD 1
-    set: "`${(value == 100) ? 35401 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_355_a #NUMPAD 2
-    set: "`${(value == 100) ? 35501 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_356_a #NUMPAD 3
-    set: "`${(value == 100) ? 35601 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_357_a #NUMPAD 4
-    set: "`${(value == 100) ? 35701 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_358_a #NUMPAD 5
-    set: "`${(value == 100) ? 35801 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_359_a #NUMPAD 6
-    set: "`${(value == 100) ? 35901 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_360_a #NUMPAD 7
-    set: "`${(value == 100) ? 36001 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_361_a #NUMPAD 8
-    set: "`${(value == 100) ? 36101 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_362_a #NUMPAD 9
-    set: "`${(value == 100) ? 36201 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_363_a #NUMPAD DECIMAL
-    set: "`${(value == 100) ? 36301 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_364_a #NUMPAD 0
-    set: "`${(value == 100) ? 36401 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_365_a #NUMPAD PLUS OR MINUS
-    set: "`${(value == 100) ? 36501 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_366_a #KEYPAD A
-    set: "`${(value == 100) ? 36601 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_367_a #KEYPAD B
-    set: "`${(value == 100) ? 36701 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_368_a #KEYPAD C
-    set: "`${(value == 100) ? 36801 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_369_a #KEYPAD D
-    set: "`${(value == 100) ? 36901 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_370_a #KEYPAD E
-    set: "`${(value == 100) ? 37001 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_371_a #KEYPAD F
-    set: "`${(value == 100) ? 37101 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_372_a #KEYPAD G
-    set: "`${(value == 100) ? 37201 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_373_a #KEYPAD H
-    set: "`${(value == 100) ? 37301 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_374_a #KEYPAD I
-    set: "`${(value == 100) ? 37401 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_375_a #KEYPAD J
-    set: "`${(value == 100) ? 37501 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_376_a #KEYPAD K
-    set: "`${(value == 100) ? 37601 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_377_a #KEYPAD L
-    set: "`${(value == 100) ? 37701 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_378_a #KEYPAD M
-    set: "`${(value == 100) ? 37801 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_379_a #KEYPAD N
-    set: "`${(value == 100) ? 37901 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_380_a #KEYPAD O
-    set: "`${(value == 100) ? 38001 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_381_a #KEYPAD P
-    set: "`${(value == 100) ? 38101 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_382_a #KEYPAD Q
-    set: "`${(value == 100) ? 38201 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_383_a #KEYPAD R
-    set: "`${(value == 100) ? 38301 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_384_a #KEYPAD S
-    set: "`${(value == 100) ? 38401 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_385_a #KEYPAD T
-    set: "`${(value == 100) ? 38501 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_386_a #KEYPAD U
-    set: "`${(value == 100) ? 38601 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_387_a #KEYPAD V
-    set: "`${(value == 100) ? 38701 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_388_a #KEYPAD W
-    set: "`${(value == 100) ? 38801 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_389_a #KEYPAD X
-    set: "`${(value == 100) ? 38901 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_390_a #KEYPAD Y
-    set: "`${(value == 100) ? 39001 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_391_a #KEYPAD Z
-    set: "`${(value == 100) ? 39101 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_392_a #KEYPAD SPACE
-    set: "`${(value == 100) ? 39201 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_393_a #KEYPAD DELETE
-    set: "`${(value == 100) ? 39301 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_394_a #KEYPAD FORWARD SLASH
-    set: "`${(value == 100) ? 39401 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_395_a #KEYPAD CLEAR
-    set: "`${(value == 100) ? 39501 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_400_a #BRT
-    set: "`${value > current ? 40001 : 40002} (>K:ROTOR_BRAKE)`"  
+  - get: L:switch_328_a, Number #LSK1L
+    set: "`${(value == 100) ? 32801 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_329_a, Number #LSK2L
+    set: "`${(value == 100) ? 32901 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_330_a, Number #LSK3L
+    set: "`${(value == 100) ? 33001 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_331_a, Number #LSK4L
+    set: "`${(value == 100) ? 33101 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_332_a, Number #LSK5L
+    set: "`${(value == 100) ? 33201 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_333_a, Number #LSK6L
+    set: "`${(value == 100) ? 33301 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_334_a, Number #LSK1R
+    set: "`${(value == 100) ? 33401 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_335_a, Number #LSK2R
+    set: "`${(value == 100) ? 33501 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_336_a, Number #LSK3R
+    set: "`${(value == 100) ? 33601 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_337_a, Number #LSK4R
+    set: "`${(value == 100) ? 33701 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_338_a, Number #LSK5R
+    set: "`${(value == 100) ? 33801 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_339_a, Number #LSK6R
+    set: "`${(value == 100) ? 33901 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_340_a, Number #INIT REF PAGE
+    set: "`${(value == 100) ? 34001 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_341_a, Number #RTE PAGE
+    set: "`${(value == 100) ? 34101 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_342_a, Number #DEP ARR PAGE
+    set: "`${(value == 100) ? 34201 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_343_a, Number #ALTN PAGE
+    set: "`${(value == 100) ? 34301 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_344_a, Number #VNAV PAGE
+    set: "`${(value == 100) ? 34401 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_345_a, Number #FIX PAGE
+    set: "`${(value == 100) ? 34501 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_346_a, Number #LEGS PAGE
+    set: "`${(value == 100) ? 34601 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_347_a, Number #HOLD PAGE
+    set: "`${(value == 100) ? 34701 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_3471_a, Number #FMC COMM PAGE
+    set: "`${(value == 100) ? 347101 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_348_a, Number #PROG PAGE
+    set: "`${(value == 100) ? 34801 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_349_a, Number #EXECUTE
+    set: "`${(value == 100) ? 34901 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_350_a, Number #MENU PAGE
+    set: "`${(value == 100) ? 35001 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_351_a, Number #NAV RAD PAGE
+    set: "`${(value == 100) ? 35101 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_352_a, Number #PREV PAGE
+    set: "`${(value == 100) ? 35201 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_353_a, Number #NEXT PAGE
+    set: "`${(value == 100) ? 35301 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_354_a, Number #NUMPAD 1
+    set: "`${(value == 100) ? 35401 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_355_a, Number #NUMPAD 2
+    set: "`${(value == 100) ? 35501 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_356_a, Number #NUMPAD 3
+    set: "`${(value == 100) ? 35601 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_357_a, Number #NUMPAD 4
+    set: "`${(value == 100) ? 35701 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_358_a, Number #NUMPAD 5
+    set: "`${(value == 100) ? 35801 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_359_a, Number #NUMPAD 6
+    set: "`${(value == 100) ? 35901 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_360_a, Number #NUMPAD 7
+    set: "`${(value == 100) ? 36001 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_361_a, Number #NUMPAD 8
+    set: "`${(value == 100) ? 36101 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_362_a, Number #NUMPAD 9
+    set: "`${(value == 100) ? 36201 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_363_a, Number #NUMPAD DECIMAL
+    set: "`${(value == 100) ? 36301 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_364_a, Number #NUMPAD 0
+    set: "`${(value == 100) ? 36401 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_365_a, Number #NUMPAD PLUS OR MINUS
+    set: "`${(value == 100) ? 36501 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_366_a, Number #KEYPAD A
+    set: "`${(value == 100) ? 36601 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_367_a, Number #KEYPAD B
+    set: "`${(value == 100) ? 36701 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_368_a, Number #KEYPAD C
+    set: "`${(value == 100) ? 36801 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_369_a, Number #KEYPAD D
+    set: "`${(value == 100) ? 36901 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_370_a, Number #KEYPAD E
+    set: "`${(value == 100) ? 37001 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_371_a, Number #KEYPAD F
+    set: "`${(value == 100) ? 37101 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_372_a, Number #KEYPAD G
+    set: "`${(value == 100) ? 37201 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_373_a, Number #KEYPAD H
+    set: "`${(value == 100) ? 37301 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_374_a, Number #KEYPAD I
+    set: "`${(value == 100) ? 37401 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_375_a, Number #KEYPAD J
+    set: "`${(value == 100) ? 37501 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_376_a, Number #KEYPAD K
+    set: "`${(value == 100) ? 37601 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_377_a, Number #KEYPAD L
+    set: "`${(value == 100) ? 37701 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_378_a, Number #KEYPAD M
+    set: "`${(value == 100) ? 37801 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_379_a, Number #KEYPAD N
+    set: "`${(value == 100) ? 37901 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_380_a, Number #KEYPAD O
+    set: "`${(value == 100) ? 38001 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_381_a, Number #KEYPAD P
+    set: "`${(value == 100) ? 38101 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_382_a, Number #KEYPAD Q
+    set: "`${(value == 100) ? 38201 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_383_a, Number #KEYPAD R
+    set: "`${(value == 100) ? 38301 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_384_a, Number #KEYPAD S
+    set: "`${(value == 100) ? 38401 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_385_a, Number #KEYPAD T
+    set: "`${(value == 100) ? 38501 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_386_a, Number #KEYPAD U
+    set: "`${(value == 100) ? 38601 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_387_a, Number #KEYPAD V
+    set: "`${(value == 100) ? 38701 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_388_a, Number #KEYPAD W
+    set: "`${(value == 100) ? 38801 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_389_a, Number #KEYPAD X
+    set: "`${(value == 100) ? 38901 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_390_a, Number #KEYPAD Y
+    set: "`${(value == 100) ? 39001 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_391_a, Number #KEYPAD Z
+    set: "`${(value == 100) ? 39101 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_392_a, Number #KEYPAD SPACE
+    set: "`${(value == 100) ? 39201 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_393_a, Number #KEYPAD DELETE
+    set: "`${(value == 100) ? 39301 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_394_a, Number #KEYPAD FORWARD SLASH
+    set: "`${(value == 100) ? 39401 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_395_a, Number #KEYPAD CLEAR
+    set: "`${(value == 100) ? 39501 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_400_a, Number #BRT
+    set: "`${value > current ? 40002 : 40001} (>K:ROTOR_BRAKE)`"
+    steps: 50
 
  # RIGHT CDU
-  - get: L:switch_401_a #LSK1L
-    set: "`${(value == 100) ? 40101 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_402_a #LSK2L
-    set: "`${(value == 100) ? 40201 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_403_a #LSK3L
-    set: "`${(value == 100) ? 40301 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_404_a #LSK4L
-    set: "`${(value == 100) ? 40401 : ''} (>K:ROTOR_BRAKE)`" 
-  - get: L:switch_405_a #LSK5L
-    set: "`${(value == 100) ? 40501 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_406_a #LSK6L
-    set: "`${(value == 100) ? 40601 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_407_a #LSK1R
-    set: "`${(value == 100) ? 40701 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_408_a #LSK2R
-    set: "`${(value == 100) ? 40801 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_409_a #LSK3R
-    set: "`${(value == 100) ? 40901 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_410_a #LSK4R
-    set: "`${(value == 100) ? 41001 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_411_a #LSK5R
-    set: "`${(value == 100) ? 41101 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_412_a #LSK6R
-    set: "`${(value == 100) ? 41201 : ''} (>K:ROTOR_BRAKE)`" 
-  - get: L:switch_413_a #INIT REF PAGE
-    set: "`${(value == 100) ? 41301 : ''} (>K:ROTOR_BRAKE)`"  
-  - get: L:switch_414_a #RTE PAGE
-    set: "`${(value == 100) ? 41401 : ''} (>K:ROTOR_BRAKE)`" 
-  - get: L:switch_415_a #DEP ARR PAGE
-    set: "`${(value == 100) ? 41501 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_416_a #ALTN PAGE
-    set: "`${(value == 100) ? 41601 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_417_a #VNAV PAGE
-    set: "`${(value == 100) ? 41701 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_418_a #FIX PAGE
-    set: "`${(value == 100) ? 41801 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_419_a #LEGS PAGE
-    set: "`${(value == 100) ? 41901 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_420_a #HOLD PAGE
-    set: "`${(value == 100) ? 42001 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_4201_a #FMC COMM PAGE
-    set: "`${(value == 100) ? 420101 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_421_a #PROG PAGE
-    set: "`${(value == 100) ? 42101 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_422_a #EXECUTE
-    set: "`${(value == 100) ? 42201 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_423_a #MENU PAGE
-    set: "`${(value == 100) ? 42301 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_424_a #NAV RAD PAGE
-    set: "`${(value == 100) ? 42401 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_425_a #PREV PAGE
-    set: "`${(value == 100) ? 42501 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_426_a #NEXT PAGE
-    set: "`${(value == 100) ? 42601 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_427_a #NUMPAD 1
-    set: "`${(value == 100) ? 42701 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_428_a #NUMPAD 2
-    set: "`${(value == 100) ? 42801 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_429_a #NUMPAD 3
-    set: "`${(value == 100) ? 42901 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_430_a #NUMPAD 4
-    set: "`${(value == 100) ? 43001 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_431_a #NUMPAD 5
-    set: "`${(value == 100) ? 43101 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_432_a #NUMPAD 6
-    set: "`${(value == 100) ? 43201 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_433_a #NUMPAD 7
-    set: "`${(value == 100) ? 43301 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_434_a #NUMPAD 8
-    set: "`${(value == 100) ? 43401 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_435_a #NUMPAD 9
-    set: "`${(value == 100) ? 43501 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_436_a #NUMPAD DECIMAL
-    set: "`${(value == 100) ? 43601 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_437_a #NUMPAD 0
-    set: "`${(value == 100) ? 43701 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_438_a #NUMPAD PLUS OR MINUS
-    set: "`${(value == 100) ? 43801 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_439_a #KEYPAD A
-    set: "`${(value == 100) ? 43901 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_440_a #KEYPAD B
-    set: "`${(value == 100) ? 44001 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_441_a #KEYPAD C
-    set: "`${(value == 100) ? 44101 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_442_a #KEYPAD D
-    set: "`${(value == 100) ? 44201 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_443_a #KEYPAD E
-    set: "`${(value == 100) ? 44301 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_444_a #KEYPAD F
-    set: "`${(value == 100) ? 44401 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_445_a #KEYPAD G
-    set: "`${(value == 100) ? 44501 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_446_a #KEYPAD H
-    set: "`${(value == 100) ? 44601 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_447_a #KEYPAD I
-    set: "`${(value == 100) ? 44701 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_448_a #KEYPAD J
-    set: "`${(value == 100) ? 44801 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_449_a #KEYPAD K
-    set: "`${(value == 100) ? 44901 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_450_a #KEYPAD L
-    set: "`${(value == 100) ? 45001 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_451_a #KEYPAD M
-    set: "`${(value == 100) ? 45101 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_452_a #KEYPAD N
-    set: "`${(value == 100) ? 45201 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_453_a #KEYPAD O
-    set: "`${(value == 100) ? 45301 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_454_a #KEYPAD P
-    set: "`${(value == 100) ? 45401 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_455_a #KEYPAD Q
-    set: "`${(value == 100) ? 45501 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_456_a #KEYPAD R
-    set: "`${(value == 100) ? 45601 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_457_a #KEYPAD S
-    set: "`${(value == 100) ? 45701 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_458_a #KEYPAD T
-    set: "`${(value == 100) ? 45801 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_459_a #KEYPAD U
-    set: "`${(value == 100) ? 45901 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_460_a #KEYPAD V
-    set: "`${(value == 100) ? 46001 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_461_a #KEYPAD W
-    set: "`${(value == 100) ? 46101 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_462_a #KEYPAD X
-    set: "`${(value == 100) ? 46201 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_463_a #KEYPAD Y
-    set: "`${(value == 100) ? 46301 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_464_a #KEYPAD Z
-    set: "`${(value == 100) ? 46401 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_465_a #KEYPAD SPACE
-    set: "`${(value == 100) ? 46501 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_466_a #KEYPAD DELETE
-    set: "`${(value == 100) ? 46601 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_467_a #KEYPAD FORWARD SLASH
-    set: "`${(value == 100) ? 46701 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_468_a #KEYPAD CLEAR
-    set: "`${(value == 100) ? 46801 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_473_a #BRT
-    set: "`${value > current ? 47301 : 47302} (>K:ROTOR_BRAKE)`"  
+  - get: L:switch_401_a, Number #LSK1L
+    set: "`${(value == 100) ? 40101 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_402_a, Number #LSK2L
+    set: "`${(value == 100) ? 40201 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_403_a, Number #LSK3L
+    set: "`${(value == 100) ? 40301 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_404_a, Number #LSK4L
+    set: "`${(value == 100) ? 40401 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_405_a, Number #LSK5L
+    set: "`${(value == 100) ? 40501 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_406_a, Number #LSK6L
+    set: "`${(value == 100) ? 40601 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_407_a, Number #LSK1R
+    set: "`${(value == 100) ? 40701 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_408_a, Number #LSK2R
+    set: "`${(value == 100) ? 40801 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_409_a, Number #LSK3R
+    set: "`${(value == 100) ? 40901 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_410_a, Number #LSK4R
+    set: "`${(value == 100) ? 41001 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_411_a, Number #LSK5R
+    set: "`${(value == 100) ? 41101 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_412_a, Number #LSK6R
+    set: "`${(value == 100) ? 41201 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_413_a, Number #INIT REF PAGE
+    set: "`${(value == 100) ? 41301 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_414_a, Number #RTE PAGE
+    set: "`${(value == 100) ? 41401 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_415_a, Number #DEP ARR PAGE
+    set: "`${(value == 100) ? 41501 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_416_a, Number #ALTN PAGE
+    set: "`${(value == 100) ? 41601 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_417_a, Number #VNAV PAGE
+    set: "`${(value == 100) ? 41701 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_418_a, Number #FIX PAGE
+    set: "`${(value == 100) ? 41801 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_419_a, Number #LEGS PAGE
+    set: "`${(value == 100) ? 41901 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_420_a, Number #HOLD PAGE
+    set: "`${(value == 100) ? 42001 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_4201_a, Number #FMC COMM PAGE
+    set: "`${(value == 100) ? 420101 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_421_a, Number #PROG PAGE
+    set: "`${(value == 100) ? 42101 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_422_a, Number #EXECUTE
+    set: "`${(value == 100) ? 42201 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_423_a, Number #MENU PAGE
+    set: "`${(value == 100) ? 42301 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_424_a, Number #NAV RAD PAGE
+    set: "`${(value == 100) ? 42401 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_425_a, Number #PREV PAGE
+    set: "`${(value == 100) ? 42501 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_426_a, Number #NEXT PAGE
+    set: "`${(value == 100) ? 42601 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_427_a, Number #NUMPAD 1
+    set: "`${(value == 100) ? 42701 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_428_a, Number #NUMPAD 2
+    set: "`${(value == 100) ? 42801 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_429_a, Number #NUMPAD 3
+    set: "`${(value == 100) ? 42901 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_430_a, Number #NUMPAD 4
+    set: "`${(value == 100) ? 43001 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_431_a, Number #NUMPAD 5
+    set: "`${(value == 100) ? 43101 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_432_a, Number #NUMPAD 6
+    set: "`${(value == 100) ? 43201 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_433_a, Number #NUMPAD 7
+    set: "`${(value == 100) ? 43301 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_434_a, Number #NUMPAD 8
+    set: "`${(value == 100) ? 43401 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_435_a, Number #NUMPAD 9
+    set: "`${(value == 100) ? 43501 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_436_a, Number #NUMPAD DECIMAL
+    set: "`${(value == 100) ? 43601 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_437_a, Number #NUMPAD 0
+    set: "`${(value == 100) ? 43701 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_438_a, Number #NUMPAD PLUS OR MINUS
+    set: "`${(value == 100) ? 43801 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_439_a, Number #KEYPAD A
+    set: "`${(value == 100) ? 43901 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_440_a, Number #KEYPAD B
+    set: "`${(value == 100) ? 44001 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_441_a, Number #KEYPAD C
+    set: "`${(value == 100) ? 44101 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_442_a, Number #KEYPAD D
+    set: "`${(value == 100) ? 44201 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_443_a, Number #KEYPAD E
+    set: "`${(value == 100) ? 44301 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_444_a, Number #KEYPAD F
+    set: "`${(value == 100) ? 44401 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_445_a, Number #KEYPAD G
+    set: "`${(value == 100) ? 44501 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_446_a, Number #KEYPAD H
+    set: "`${(value == 100) ? 44601 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_447_a, Number #KEYPAD I
+    set: "`${(value == 100) ? 44701 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_448_a, Number #KEYPAD J
+    set: "`${(value == 100) ? 44801 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_449_a, Number #KEYPAD K
+    set: "`${(value == 100) ? 44901 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_450_a, Number #KEYPAD L
+    set: "`${(value == 100) ? 45001 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_451_a, Number #KEYPAD M
+    set: "`${(value == 100) ? 45101 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_452_a, Number #KEYPAD N
+    set: "`${(value == 100) ? 45201 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_453_a, Number #KEYPAD O
+    set: "`${(value == 100) ? 45301 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_454_a, Number #KEYPAD P
+    set: "`${(value == 100) ? 45401 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_455_a, Number #KEYPAD Q
+    set: "`${(value == 100) ? 45501 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_456_a, Number #KEYPAD R
+    set: "`${(value == 100) ? 45601 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_457_a, Number #KEYPAD S
+    set: "`${(value == 100) ? 45701 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_458_a, Number #KEYPAD T
+    set: "`${(value == 100) ? 45801 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_459_a, Number #KEYPAD U
+    set: "`${(value == 100) ? 45901 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_460_a, Number #KEYPAD V
+    set: "`${(value == 100) ? 46001 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_461_a, Number #KEYPAD W
+    set: "`${(value == 100) ? 46101 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_462_a, Number #KEYPAD X
+    set: "`${(value == 100) ? 46201 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_463_a, Number #KEYPAD Y
+    set: "`${(value == 100) ? 46301 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_464_a, Number #KEYPAD Z
+    set: "`${(value == 100) ? 46401 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_465_a, Number #KEYPAD SPACE
+    set: "`${(value == 100) ? 46501 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_466_a, Number #KEYPAD DELETE
+    set: "`${(value == 100) ? 46601 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_467_a, Number #KEYPAD FORWARD SLASH
+    set: "`${(value == 100) ? 46701 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_468_a, Number #KEYPAD CLEAR
+    set: "`${(value == 100) ? 46801 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_473_a, Number #BRT
+    set: "`${value > current ? 47302 : 47301} (>K:ROTOR_BRAKE)`"
+    steps: 50
 
  # EICAS CONTROLS
-  - get: L:switch_478_a #DISPLAY CONTROL
+  - get: L:switch_478_a, Number #DISPLAY CONTROL
     set: 47801 (>K:ROTOR_BRAKE)
-  - get: L:switch_479_a #EICAS EVENT RCD
+  - get: L:switch_479_a, Number #EICAS EVENT RCD
     set: 47901 (>K:ROTOR_BRAKE)
-  - get: L:PED_UPPER_BRIGHT_CONTROL #UPPER DISPLAY BRIGHTNESS
-  - get: L:PED_LOWER_BRIGHT_CONTROL #LOWER DISPLAY BRIGHTNESS
-  - get: L:PED_LOWER_TERR_BRIGHT_CONTROL #LOWER DISPLAY TERR BRIGHT CONTROL
+  - get: L:PED_UPPER_BRIGHT_CONTROL, Number #UPPER DISPLAY BRIGHTNESS
+  - get: L:PED_LOWER_BRIGHT_CONTROL, Number #LOWER DISPLAY BRIGHTNESS
+  - get: L:PED_LOWER_TERR_BRIGHT_CONTROL, Number #LOWER DISPLAY TERR BRIGHT CONTROL
 
  # LEFT LATERAL CONSOLE
-  - get: L:switch_1063_a #OXYGEN MASK TEST
+  - get: L:switch_1063_a, Number #OXYGEN MASK TEST
     set: 106301 (>K:ROTOR_BRAKE)
-  - get: L:switch_1107_a #CHART LIGHT BUTTON
+  - get: L:switch_1107_a, Number #CHART LIGHT BUTTON
     set: 110701 (>K:ROTOR_BRAKE)
-  - get: L:switch_1105_a #WORKTABLE LIGHT BUTTON
+  - get: L:switch_1105_a, Number #WORKTABLE LIGHT BUTTON
     set: 110501 (>K:ROTOR_BRAKE)
-  - get: L:WindowClipboardCA #WINDOW CLIPBOARD
-  - get: L:worktable_ca #WORKTABLE
-  - get: L:WindowHandleCA #WINDOW HANDLE
-  - get: L:Window_OpenClose_CA #WINDOW OPEN AND CLOSE
-  - get: L:pen_one #CLICK PEN
-  - get: L:7X7X_shade_LR #REAR SHADE
-  - get: L:7X7X_shade_LF #FORWARD SHADE
-  - get: L:7X7X_visors_ca_stowage #VISOR STOWAGE
-  - get: L:visor_L_front_drag #VISOR FRONT DRAG
-  - get: L:visor_L_side_drag #VISOR SIDE DRAG
-  - get: L:visor_L_front_stow_unstow #VISOR FRONT STOW/UNSTOW
-  - get: L:visor_L_side_stow_unstow #VISOR SIDE STOW/UNSTOW
+  - get: L:WindowClipboardCA, Number #WINDOW CLIPBOARD
+  - get: L:worktable_ca, Number #WORKTABLE
+  - get: L:WindowHandleCA, Number #WINDOW HANDLE
+  - get: L:Window_OpenClose_CA, Number #WINDOW OPEN AND CLOSE
+  - get: L:pen_one, Number #CLICK PEN
+  - get: L:7X7X_shade_LR, Number #REAR SHADE
+  - get: L:7X7X_shade_LF, Number #FORWARD SHADE
+  - get: L:7X7X_visors_ca_stowage, Number #VISOR STOWAGE
+  - get: L:visor_L_front_drag, Number #VISOR FRONT DRAG
+  - get: L:visor_L_side_drag, Number #VISOR SIDE DRAG
+  - get: L:visor_L_front_stow_unstow, Number #VISOR FRONT STOW/UNSTOW
+  - get: L:visor_L_side_stow_unstow, Number #VISOR SIDE STOW/UNSTOW
 
  # RIGHT LATERAL CONSOLE
-  - get: L:switch_1066_a #OXYGEN MASK TEST
+  - get: L:switch_1066_a, Number #OXYGEN MASK TEST
     set: 106601 (>K:ROTOR_BRAKE)
-  - get: L:switch_1108_a #CHART LIGHT BUTTON
+  - get: L:switch_1108_a, Number #CHART LIGHT BUTTON
     set: 110801 (>K:ROTOR_BRAKE)
-  - get: L:switch_1106_a #WORKTABLE LIGHT BUTTON
+  - get: L:switch_1106_a, Number #WORKTABLE LIGHT BUTTON
     set: 110601 (>K:ROTOR_BRAKE)
-  - get: L:WindowClipboardFO #WINDOW CLIPBOARD
-  - get: L:worktable_fo #WORKTABLE
-  - get: L:WindowHandleFO #WINDOW HANDLE
-  - get: L:Window_OpenClose_FO #WINDOW OPEN AND CLOSE
-  - get: L:pen_two #CLICK PEN
-  - get: L:pen_three #CLICK PEN
-  - get: L:7X7X_shade_RR #REAR SHADE
-  - get: L:7X7X_shade_RF #FORWARD SHADE
-  - get: L:visor_R_front_drag #VISOR FRONT DRAG
-  - get: L:visor_R_side_drag #VISOR SIDE DRAG
-  - get: L:visor_R_front_stow_unstow #VISOR FRONT STOW/UNSTOW
-  - get: L:visor_R_side_stow_unstow #VISOR SIDE STOW/UNSTOW
+  - get: L:WindowClipboardFO, Number #WINDOW CLIPBOARD
+  - get: L:worktable_fo, Number #WORKTABLE
+  - get: L:WindowHandleFO, Number #WINDOW HANDLE
+  - get: L:Window_OpenClose_FO, Number #WINDOW OPEN AND CLOSE
+  - get: L:pen_two, Number #CLICK PEN
+  - get: L:pen_three, Number #CLICK PEN
+  - get: L:7X7X_shade_RR, Number #REAR SHADE
+  - get: L:7X7X_shade_RF, Number #FORWARD SHADE
+  - get: L:visor_R_front_drag, Number #VISOR FRONT DRAG
+  - get: L:visor_R_side_drag, Number #VISOR SIDE DRAG
+  - get: L:visor_R_front_stow_unstow, Number #VISOR FRONT STOW/UNSTOW
+  - get: L:visor_R_side_stow_unstow, Number #VISOR SIDE STOW/UNSTOW
 
- # REAR CONSOLE 
-  - get: L:switch_1072_a #CENTRAL OXYGEN MASK TEST
+ # REAR CONSOLE
+  - get: L:switch_1072_a, Number #CENTRAL OXYGEN MASK TEST
     set: 107201 (>K:ROTOR_BRAKE)
-  - get: L:switch_1069_a #SIDE OXYGEN MASK TEST
+  - get: L:switch_1069_a, Number #SIDE OXYGEN MASK TEST
     set: 106901 (>K:ROTOR_BRAKE)
 
  # LEFT SEAT
-  - get: L:switch_1006_a #LEFT ARM REST
+  - get: L:switch_1006_a, Number #LEFT ARM REST
     set: 100601 (>K:ROTOR_BRAKE)
-  - get: L:switch_1007_a #RIGHT ARM REST
+  - get: L:switch_1007_a, Number #RIGHT ARM REST
     set: 100701 (>K:ROTOR_BRAKE)
 
  # RIGHT SEAT
-  - get: L:switch_1008_a #LEFT ARM REST
+  - get: L:switch_1008_a, Number #LEFT ARM REST
     set: 100801 (>K:ROTOR_BRAKE)
-  - get: L:switch_1009_a #RIGHT ARM REST
+  - get: L:switch_1009_a, Number #RIGHT ARM REST
     set: 100901 (>K:ROTOR_BRAKE)
 
  # TABLET
-  - get: L:tablet_pos_ca #CAPTAIN TABLET POSITION
-  - get: L:TabletSensorCA #CAPTAIN TABLET
-  - get: L:tablet_pos_fo #FIRST OFFICER TABLET POSITION
-  - get: L:TabletSensorFO #CAPTAIN TABLET
+  - get: L:tablet_pos_ca, Number #CAPTAIN TABLET POSITION
+  # 0 = off. When it's off you can't click the page, only the button on the frame works
+  - get: L:TabletSensorCA, Number #CAPTAIN TABLET ON, OFF AND BRIGHTNESS
+    set: "`(L:TabletSensorCA) 0 > ${value} 0 > != if{ 1 (>H:CATabPower) } els{ ${value} (>L:TabletSensorCA) }`"
+  - get: H:CATabHome #CAPTAIN TABLET HOME BUTTON
+  - get: L:tablet_pos_fo, Number #FIRST OFFICER TABLET POSITION
+  - get: L:TabletSensorFO, Number #FIRST OFFICER TABLET ON, OFF AND BRIGHTNESS
+    set: "`(L:TabletSensorFO) 0 > ${value} 0 > != if{ 1 (>H:FOTabPower) } els{ ${value} (>L:TabletSensorFO) }`"
+  - get: H:FOTabHome #FIRST OFFICER TABLET HOME BUTTON
 
 #GLARESHIELD
  # LANDING GEAR PANEL
-  - get: L:switch_292_a #AUTOBRAKE SELECTOR SWITCH
+  - get: L:switch_292_a, Number #AUTOBRAKE SELECTOR SWITCH
     set: "`${(()=>{if (value === current) return '';const p = Math.round(current / 10);let z = 0;if (value === 70) z = 7;else if (value === 60) z = 6;else if (value === 50) z = 5;else if (value === 40) z = 4;else if (value === 30) z = 3;else if (value === 20) z = 2;else if (value === 10) z = 1;else z = 0;if (z === p) return '';return z > p ? 29202 : 29201;})()} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_293_a #ALTN GEAR BUTTON
+  - get: L:switch_293_a, Number #ALTN GEAR BUTTON
     set: 29301 (>K:ROTOR_BRAKE)
-  - get: L:switch_294_a #ALTN GEAR GUARD
+  - get: L:switch_294_a, Number #ALTN GEAR GUARD
     set: 29401 (>K:ROTOR_BRAKE)
   - get: L:switch_295_a, Number #GEAR LEVER
     set: "`${(()=>{const p = current >= 5 ? 1 : 0;const z = value >= 5 ? 1 : 0;if (z === p) return '';return z === 1 ? 29502 : 29501;})()} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_296_a #LOCK OVRD BUTTON
+  - get: L:switch_296_a, Number #LOCK OVRD BUTTON
     set: "`${value * -0.03 + 29604} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_297_a #TERRAIN OVRD BUTTON
+  - get: L:switch_297_a, Number #TERRAIN OVRD BUTTON
     set: 29701 (>K:ROTOR_BRAKE)
-  - get: L:switch_298_a #TERRAIN OVRD GUARD
+  - get: L:switch_298_a, Number #TERRAIN OVRD GUARD
     set: 29801 (>K:ROTOR_BRAKE)
-  - get: L:switch_299_a #GEAR OVRD BUTTON
+  - get: L:switch_299_a, Number #GEAR OVRD BUTTON
     set: 29901 (>K:ROTOR_BRAKE)
-  - get: L:switch_300_a #GEAR OVRD GUARD
+  - get: L:switch_300_a, Number #GEAR OVRD GUARD
     set: 30001 (>K:ROTOR_BRAKE)
-  - get: L:switch_301_a #FLAP OVRD BUTTON
+  - get: L:switch_301_a, Number #FLAP OVRD BUTTON
     set: 30101 (>K:ROTOR_BRAKE)
-  - get: L:switch_302_a #FLAP OVRD GUARD
+  - get: L:switch_302_a, Number #FLAP OVRD GUARD
     set: 30201 (>K:ROTOR_BRAKE)
-  - get: L:switch_303_a #G/S INHIBIT BUTTON
+  - get: L:switch_303_a, Number #G/S INHIBIT BUTTON
     set: "`${value * -0.03 + 30304} (>K:ROTOR_BRAKE)`"
 
  # EICAS SWITCHING PANEL
   - get: L:switch_231_a, Number #LEFT INBOARD DISPLAY BUTTON
-    set: "`${(value == 100) ? 23101 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 23101 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_232_a, Number #RIGHT INBOARD DISPLAY BUTTON
-    set: "`${(value == 100) ? 23201 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 23201 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_233_a, Number #LWR CENTRE DISPLAY BUTTON
-    set: "`${(value == 100) ? 23301 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 23301 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_234_a, Number #ENG DISPLAY BUTTON
-    set: "`${(value == 100) ? 23401 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 23401 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_235_a, Number #STAT DISPLAY BUTTON
-    set: "`${(value == 100) ? 23501 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 23501 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_236_a, Number #ELEC DISPLAY BUTTON
-    set: "`${(value == 100) ? 23601 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 23601 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_237_a, Number #HYD DISPLAY BUTTON
-    set: "`${(value == 100) ? 23701 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 23701 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_238_a, Number #FUEL DISPLAY BUTTON
-    set: "`${(value == 100) ? 23801 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 23801 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_239_a, Number #AIR DISPLAY BUTTON
-    set: "`${(value == 100) ? 23901 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 23901 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_240_a, Number #DOOR DISPLAY BUTTON
-    set: "`${(value == 100) ? 24001 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 24001 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_241_a, Number #GEAR DISPLAY BUTTON
-    set: "`${(value == 100) ? 24101 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 24101 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_242_a, Number #FCTL DISPLAY BUTTON
-    set: "`${(value == 100) ? 24201 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 24201 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_243_a, Number #CAMERA(INOP) DISPLAY BUTTON
-    set: "`${(value == 100) ? 24301 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 24301 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_244_a, Number #CHKL DISPLAY BUTTON
-    set: "`${(value == 100) ? 24401 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 24401 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_245_a, Number #COMM DISPLAY BUTTON
-    set: "`${(value == 100) ? 24501 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 24501 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_246_a, Number #NAV DISPLAY BUTTON
-    set: "`${(value == 100) ? 24601 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 24601 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_247_a, Number #CANCEL/RECALL BUTTON
-    set: "`${(value == 100) ? 24701 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 24701 : 0} (>K:ROTOR_BRAKE)`"
 
  # LEFT EFIS CONTROL PANEL
   - get: L:switch_177_a, Number #MASTER CAUTION BUTTON
-    set: "`${(value == 100) ? 17701 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 17701 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_178_a, Number #ACCEPT BUTTON
-    set: "`${(value == 100) ? 17801 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 17801 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_179_a, Number #CANCEL BUTTON
-    set: "`${(value == 100) ? 17901 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 17901 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_180_a, Number #REJECT BUTTON
-    set: "`${(value == 100) ? 18001 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 18001 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_181_a, Number #RADIO/BARO SELECTOR
-    set: "`${(value == 100) ? 18101 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 18101 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:CAMinsKnob, Number #MINIMUM ROTARY
   - get: L:switch_183_a, Number #RESET MINS BUTTON
-    set: "`${(value == 100) ? 18301 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_184_a #VOR/ADF LEFT SELECTOR
+    set: "`${(value == 100) ? 18301 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_184_a, Number #VOR/ADF LEFT SELECTOR
     set: "`${value > current ? 18401 : 18402} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_185_a #ND MODE SELECTOR
+    steps: 50
+  - get: L:switch_185_a, Number #ND MODE SELECTOR
     set: "`${value > current ? 18502 : 18501} (>K:ROTOR_BRAKE)`"
+    steps: 10
   - get: L:switch_186_a, Number #ND MODE CENTRE BUTTON
-    set: "`${(value == 100) ? 18601 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_187_a #ND MAP RANGE SELECTOR
+    set: "`${(value == 100) ? 18601 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_187_a, Number #ND MAP RANGE SELECTOR
     set: "`${value > current ? 18702 : 18701} (>K:ROTOR_BRAKE)`"
+    steps: 10
   - get: L:switch_188_a, Number #ND TFC BUTTON
-    set: "`${(value == 100) ? 18801 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_189_a #VOR/ADF RIGHT SELECTOR
+    set: "`${(value == 100) ? 18801 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_189_a, Number #VOR/ADF RIGHT SELECTOR
     set: "`${value > current ? 18901 : 18902} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_190_a #IN/HPA SELECTOR
-    set: "`${(value == 100) ? 19001 : ''} (>K:ROTOR_BRAKE)`"
+    steps: 50
+  - get: L:switch_190_a, Number #IN/HPA SELECTOR
+    set: "`${(value == 100) ? 19001 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:CABaroKnob, Number #BARO ROTARY
   - get: L:switch_192_a, Number #STD BUTTON
-    set: "`${(value == 100) ? 19201 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 19201 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_193_a, Number #FPV BUTTON
-    set: "`${(value == 100) ? 19301 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 19301 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_194_a, Number #METERS BUTTON
-    set: "`${(value == 100) ? 19401 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 19401 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_195_a, Number #WXR BUTTON
-    set: "`${(value == 100) ? 19501 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 19501 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_196_a, Number #STA BUTTON
-    set: "`${(value == 100) ? 19601 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 19601 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_197_a, Number #WPT BUTTON
-    set: "`${(value == 100) ? 19701 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 19701 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_198_a, Number #ARPT BUTTON
-    set: "`${(value == 100) ? 19801 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 19801 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_199_a, Number #DATA BUTTON
-    set: "`${(value == 100) ? 19901 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 19901 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_200_a, Number #POS BUTTON
-    set: "`${(value == 100) ? 20001 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 20001 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_201_a, Number #TERR BUTTON
-    set: "`${(value == 100) ? 20101 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 20101 : 0} (>K:ROTOR_BRAKE)`"
 
  # RIGHT EFIS CONTROL PANEL
   - get: L:switch_272_a, Number #MASTER CAUTION BUTTON
-    set: "`${(value == 100) ? 27201 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 27201 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_269_a, Number #ACCEPT BUTTON
-    set: "`${(value == 100) ? 26901 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 26901 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_270_a, Number #CANCEL BUTTON
-    set: "`${(value == 100) ? 27001 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 27001 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_271_a, Number #REJECT BUTTON
-    set: "`${(value == 100) ? 27101 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 27101 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_248_a, Number #RADIO/BARO SELECTOR
-    set: "`${(value == 100) ? 24801 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 24801 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:FOMinsKnob, Number #MINIMUM ROTARY
   - get: L:switch_250_a, Number #RESET MINS BUTTON
-    set: "`${(value == 100) ? 25001 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_251_a #VOR/ADF LEFT SELECTOR
+    set: "`${(value == 100) ? 25001 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_251_a, Number #VOR/ADF LEFT SELECTOR
     set: "`${value > current ? 25101 : 25102} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_252_a #ND MODE SELECTOR
+    steps: 50
+  - get: L:switch_252_a, Number #ND MODE SELECTOR
     set: "`${value > current ? 25202 : 25201} (>K:ROTOR_BRAKE)`"
+    steps: 10
   - get: L:switch_253_a, Number #ND MODE CENTRE BUTTON
-    set: "`${(value == 100) ? 25301 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_254_a #ND MAP RANGE SELECTOR
+    set: "`${(value == 100) ? 25301 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_254_a, Number #ND MAP RANGE SELECTOR
     set: "`${value > current ? 25402 : 25401} (>K:ROTOR_BRAKE)`"
+    steps: 10
   - get: L:switch_255_a, Number #ND TFC BUTTON
-    set: "`${(value == 100) ? 25501 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_256_a #VOR/ADF RIGHT SELECTOR
+    set: "`${(value == 100) ? 25501 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_256_a, Number #VOR/ADF RIGHT SELECTOR
     set: "`${value > current ? 25601 : 25602} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_257_a #IN/HPA SELECTOR
-    set: "`${(value == 100) ? 25701 : ''} (>K:ROTOR_BRAKE)`"
+    steps: 50
+  - get: L:switch_257_a, Number #IN/HPA SELECTOR
+    set: "`${(value == 100) ? 25701 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:FOBaroKnob, Number #BARO ROTARY
-  - get: L:switch_259_a #STD BUTTON
-    set: "`${(value == 100) ? 25901 : ''} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_259_a, Number #STD BUTTON
+    set: "`${(value == 100) ? 25901 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_260_a, Number #FPV BUTTON
-    set: "`${(value == 100) ? 26001 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 26001 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_261_a, Number #METERS BUTTON
-    set: "`${(value == 100) ? 26101 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 26101 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_262_a, Number #WXR BUTTON
-    set: "`${(value == 100) ? 26201 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 26201 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_263_a, Number #STA BUTTON
-    set: "`${(value == 100) ? 26301 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 26301 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_264_a, Number #WPT BUTTON
-    set: "`${(value == 100) ? 26401 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 26401 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_265_a, Number #ARPT BUTTON
-    set: "`${(value == 100) ? 26501 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 26501 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_266_a, Number #DATA BUTTON
-    set: "`${(value == 100) ? 26601 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 26601 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_267_a, Number #POS BUTTON
-    set: "`${(value == 100) ? 26701 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 26701 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_268_a, Number #TERR BUTTON
-    set: "`${(value == 100) ? 26801 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 26801 : 0} (>K:ROTOR_BRAKE)`"
 
  # MODE CONTROL PANEL
-  - get: L:switch_202_a #LEFT FLIGHT DIRECTOR SWITCH
+  - get: L:switch_202_a, Number #LEFT FLIGHT DIRECTOR SWITCH
     set: 20201 (>K:ROTOR_BRAKE)
   - get: L:switch_203_a, Number #LEFT AUTOPILOT COMMAND BUTTON
-    set: "`${(value == 100) ? 20301 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_204_a #LEFT AUTOTHROTTLE ARM SWITCH
+    set: "`${(value == 100) ? 20301 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_204_a, Number #LEFT AUTOTHROTTLE ARM SWITCH
     set: 20401 (>K:ROTOR_BRAKE)
-  - get: L:switch_205_a #RIGHT AUTOTHROTTLE ARM SWITCH
+  - get: L:switch_205_a, Number #RIGHT AUTOTHROTTLE ARM SWITCH
     set: 20501 (>K:ROTOR_BRAKE)
   - get: L:switch_206_a, Number #CLIMB CON COMMAND BUTTON
-    set: "`${(value == 100) ? 20601 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 20601 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_207_a, Number #AUTOTHROTTLE COMMAND BUTTON
-    set: "`${(value == 100) ? 20701 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 20701 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_208_a, Number #IAS/MACH BUTTON
-    set: "`${(value == 100) ? 20801 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 20801 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:ngx_SPDwindow, Number #SPEED WINDOW
-    set: (>K:#84134)
+    set: "value <= 0 ? '0 (>K:ROTOR_BRAKE)' : value < 10 ? `${Math.round(value * 1000)} (>K:#84135)` : `${value} (>K:#84134)`"
   - get: L:switch_2100_a, Number #SPEED INTERVENE COMMAND BUTTON
-    set: "`${(value == 100) ? 210001 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 210001 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_211_a, Number #LNAV COMMAND BUTTON
-    set: "`${(value == 100) ? 21101 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 21101 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_212_a, Number #VNAV COMMAND BUTTON
-    set: "`${(value == 100) ? 21201 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 21201 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_213_a, Number #FLCH COMMAND BUTTON
-    set: "`${(value == 100) ? 21301 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_214_a #AUTOPILOT DISENGAGE BAR
+    set: "`${(value == 100) ? 21301 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_214_a, Number #AUTOPILOT DISENGAGE BAR
     set: 21401 (>K:ROTOR_BRAKE)
   - get: L:switch_216_a, Number #HDG/TRK COMMAND BUTTON
-    set: "`${(value == 100) ? 21601 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 21601 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:ngx_HDGwindow, Number #HEADING WINDOW
     set: (>K:#84136)
   - get: L:switch_2181_a, Number #BANK LIMIT SELECTOR
     set: "`${value > current ? 218102 : 218101} (>K:ROTOR_BRAKE)`"
+    steps: 10
   - get: L:switch_218_a, Number #HDG SEL COMMAND BUTTON
-    set: "`${(value == 100) ? 21801 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 21801 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_219_a, Number #HDG HOLD COMMAND BUTTON
-    set: "`${(value == 100) ? 21901 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 21901 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_220_a, Number #VS/FPA BUTTON
-    set: "`${(value == 100) ? 22001 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 22001 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:ngx_VSwindow, Number #VS/FPA WINDOW
-    set: "`${value + 10000} (>K:#84138)`"
+    set: "value < -9999 ? '0 (>K:ROTOR_BRAKE)' : value !== 0 && Math.abs(value) < 10 ? `${Math.round(value * 10 + 100)} (>K:#84139)` : `${value + 10000} (>K:#84138)`"
   - get: L:switch_223_a, Number #VS/FPA COMMAND BUTTON
-    set: "`${(value == 100) ? 22301 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 22301 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:ngx_ALTwindow, Number #ALT WINDOW
     set: (>K:#84137)
-  - get: L:switch_225_a #AUTO/1000 SELECTOR
+  - get: L:switch_225_a, Number #AUTO/1000 SELECTOR
     set: 22501 (>K:ROTOR_BRAKE)
   - get: L:switch_2251_a, Number # ALT CLICK
     set: "`${(()=>{if (value == 100) return 225101;else if (value == 0) return 225104;return ''; })()} (>K:ROTOR_BRAKE)`"
   - get: L:switch_226_a, Number #ALT HOLD COMMAND BUTTON
-    set: "`${(value == 100) ? 22601 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 22601 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_227_a, Number #LOC COMMAND BUTTON
-    set: "`${(value == 100) ? 22701 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 22701 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_228_a, Number #APP COMMAND BUTTON
-    set: "`${(value == 100) ? 22801 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 22801 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_229_a, Number #RIGHT AUTOPILOT COMMAND BUTTON
-    set: "`${(value == 100) ? 22901 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_230_a #RIGHT FLIGHT DIRECTOR SWITCH
+    set: "`${(value == 100) ? 22901 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_230_a, Number #RIGHT FLIGHT DIRECTOR SWITCH
     set: 23001 (>K:ROTOR_BRAKE)
 
  # ISFD AND STANDBY INSTRUMENTS
   - get: L:switch_810_a, Number #ISFD APP BUTTON
-    set: "`${(value == 100) ? 81001 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 81001 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_811_a, Number #ISFD HP/IN BUTTON
-    set: "`${(value == 100) ? 81101 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 81101 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_812_a, Number #ISFD PLUS BUTTON
-    set: "`${(value == 100) ? 81201 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 81201 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_813_a, Number #ISFD MINUS BUTTON
-    set: "`${(value == 100) ? 81301 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 81301 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_814_a, Number #ISFD RESET BUTTON
-    set: "`${(value == 100) ? 81401 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 81401 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_815_a, Number #ISFD ALTIMETER SELECTOR
-    set: "`${value > current ? 81501 : 81502} (>K:ROTOR_BRAKE)`"
+    set: "`${value > current ? 81501 : value < current ? 81502 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_816_a, Number #ISFD STANDARD BUTTON
-    set: "`${(value == 100) ? 81601 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 81601 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_308_a, Number #SEPERATE SET SPEED BUTTON
-    set: "`${value > current ? 30801 : 30802} (>K:ROTOR_BRAKE)`"
+    set: "`${value > current ? 30801 : value < current ? 30802 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_3080_a, Number #SEPERATE RESET SPEED BUTTON
-    set: "`${(value == 100) ? 308001 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 308001 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_311_a, Number #SEPERATE ALTIMETER SELECTOR
-    set: "`${value > current ? 31101 : 31102} (>K:ROTOR_BRAKE)`"
+    set: "`${value > current ? 31101 : value < current ? 31102 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_3110_a, Number #SEPERATE STANDARD BUTTON
-    set: "`${(value == 100) ? 311001 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 311001 : 0} (>K:ROTOR_BRAKE)`"
 
  # INBOARD DISPLAY PANEL LEFT
   - get: L:switch_315_a, Number #INBOARD DISPLAY SELECTOR
     set: "`${value > current ? 31507 : 31508} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_314_a #HDG REF GUARD
+    steps: 10
+  - get: L:switch_314_a, Number #HDG REF GUARD
     set: 31401 (>K:ROTOR_BRAKE)
-  - get: L:switch_313_a #HDG REF BUTTON
+  - get: L:switch_313_a, Number #HDG REF BUTTON
     set: 31301 (>K:ROTOR_BRAKE)
 
  # INBOARD DISPLAY PANEL RIGHT
   - get: L:switch_290_a, Number #INBOARD DISPLAY SELECTOR
     set: "`${value > current ? 29007 : 29008} (>K:ROTOR_BRAKE)`"
+    steps: 10
   - get: L:switch_291_a, Number #FMC SELECTOR
     set: "`${value > current ? 29107 : 29108} (>K:ROTOR_BRAKE)`"
+    steps: 50
 
  # LEFT ANALOG CLOCK
-  - get: L:switch_171_a #CHRONO BUTTON
-    set: "`${(value == 100) ? 17101 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_172_a #MAN/UTC SELECTOR
+  - get: L:switch_171_a, Number #CHRONO BUTTON
+    set: "`${(value == 100) ? 17101 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_172_a, Number #MAN/UTC SELECTOR
     set: "`${value > current ? 17202 : 17201} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_1721_a #MAN/UTC PUSH
-    set: "`${(value == 100) ? 172101 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_173_a #ELAPSED TIMER SELECTOR
+    steps: 100
+  - get: L:switch_1721_a, Number #MAN/UTC PUSH
+    set: "`${(value == 100) ? 172101 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_173_a, Number #ELAPSED TIMER SELECTOR
     set: "`${value > current ? 17302 : 17301} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_174_a #SET SELECTOR
+    steps: 50
+  - get: L:switch_174_a, Number #SET SELECTOR
     set: "`${value > current ? 17402 : 17401} (>K:ROTOR_BRAKE)`"
+    steps: 10
 
  # RIGHT ANALOG CLOCK
-  - get: L:switch_279_a #CHRONO BUTTON
-    set: "`${(value == 100) ? 27901 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_280_a #MAN/UTC SELECTOR
+  - get: L:switch_279_a, Number #CHRONO BUTTON
+    set: "`${(value == 100) ? 27901 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_280_a, Number #MAN/UTC SELECTOR
     set: "`${value > current ? 28002 : 28001} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_2802_a #MAN/UTC PUSH
-    set: "`${(value == 100) ? 280201 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_281_a #ELAPSED TIMER SELECTOR
+    steps: 100
+  - get: L:switch_2802_a, Number #MAN/UTC PUSH
+    set: "`${(value == 100) ? 280201 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_281_a, Number #ELAPSED TIMER SELECTOR
     set: "`${value > current ? 28102 : 28101} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_282_a #SET SELECTOR
+    steps: 50
+  - get: L:switch_282_a, Number #SET SELECTOR
     set: "`${value > current ? 28202 : 28201} (>K:ROTOR_BRAKE)`"
+    steps: 10
 
  # LEFT CLOCK, MAP AND MIC CONTROLS
-  - get: L:switch_165_a #CLOCK BUTTON
-    set: "`${(value == 100) ? 16501 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_166_a #MAP LIGHT BUTTON
+  - get: L:switch_165_a, Number #CLOCK BUTTON
+    set: "`${(value == 100) ? 16501 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_166_a, Number #MAP LIGHT BUTTON
     set: "`${value > current ? 16602 : 16601} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_167_a #MIC BUTTON
-    set: "`${(value == 100) ? 16701 : ''} (>K:ROTOR_BRAKE)`"
+    steps: 100
+  - get: L:switch_167_a, Number #MIC BUTTON
+    set: "`${(value == 100) ? 16701 : 0} (>K:ROTOR_BRAKE)`"
 
  # RIGHT CLOCK, MAP AND MIC CONTROLS
   - get: L:switch_275_a, Number #CLOCK BUTTON
-    set: "`${(value == 100) ? 27501 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 27501 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:switch_274_a, Number #MAP LIGHT BUTTON
     set: "`${value > current ? 27402 : 27401} (>K:ROTOR_BRAKE)`"
+    steps: 100
   - get: L:switch_273_a, Number #MIC BUTTON
-    set: "`${(value == 100) ? 27301 : ''} (>K:ROTOR_BRAKE)`"
+    set: "`${(value == 100) ? 27301 : 0} (>K:ROTOR_BRAKE)`"
 
  # LEFT INSTRUMENT SOURCE SELECT PANEL, HEATERS AND FORWARD PANEL BRIGHTNESS CONTROLS
-  - get: L:switch_168_a #NAV SOURCE SELECT BUTTON
+  - get: L:switch_168_a, Number #NAV SOURCE SELECT BUTTON
     set: 16801 (>K:ROTOR_BRAKE)
-  - get: L:switch_169_a #DSPL CTRL SOURCE SELECT BUTTON
+  - get: L:switch_169_a, Number #DSPL CTRL SOURCE SELECT BUTTON
     set: 16901 (>K:ROTOR_BRAKE)
-  - get: L:switch_170_a #AIR DATA/ATT SOURCE SELECT BUTTON
+  - get: L:switch_170_a, Number #AIR DATA/ATT SOURCE SELECT BUTTON
     set: 17001 (>K:ROTOR_BRAKE)
-  - get: L:LEFT_SHOULDER_HEATER #SHOULDER HEATER ROTARY
-  - get: L:switch_319_a #FEET HEATER SELECTOR
+  - get: L:LEFT_SHOULDER_HEATER, Number #SHOULDER HEATER ROTARY
+  - get: L:switch_319_a, Number #FEET HEATER SELECTOR
     set: "`${value > current ? 31907 : 31908} (>K:ROTOR_BRAKE)`"
-  - get: L:LEFT_OUTBD_BRIGHT_CONTROL #OUTBOARD BRIGHTNESS DISPLAY
-  - get: L:LEFT_INBD_BRIGHT_CONTROL #INBOARD BRIGHTNESS DISPLAY
-  - get: L:LEFT_INBD_TERR_BRIGHT_CONTROL #TERRAIN BRIGHTNESS DISPLAY
-  - get: L:LEFT_PANEL_LIGHT_CONTROL #PANEL LIGHT CONTROL
-  - get: L:LEFT_FLOOD_LIGHT_CONTROL #FLOOD LIGHT CONTROL
+    steps: 50
+  - get: L:LEFT_OUTBD_BRIGHT_CONTROL, Number #OUTBOARD BRIGHTNESS DISPLAY
+  - get: L:LEFT_INBD_BRIGHT_CONTROL, Number #INBOARD BRIGHTNESS DISPLAY
+  - get: L:LEFT_INBD_TERR_BRIGHT_CONTROL, Number #TERRAIN BRIGHTNESS DISPLAY
+  - get: L:LEFT_PANEL_LIGHT_CONTROL, Number #PANEL LIGHT CONTROL
+  - get: L:LEFT_FLOOD_LIGHT_CONTROL, Number #FLOOD LIGHT CONTROL
 
  # RIGHT INSTRUMENT SOURCE SELECT PANEL, HEATERS AND FORWARD PANEL BRIGHTNESS CONTROLS
-  - get: L:switch_276_a #NAV SOURCE SELECT BUTTON
+  - get: L:switch_276_a, Number #NAV SOURCE SELECT BUTTON
     set: 27601 (>K:ROTOR_BRAKE)
-  - get: L:switch_277_a #DSPL CTRL SOURCE SELECT BUTTON
+  - get: L:switch_277_a, Number #DSPL CTRL SOURCE SELECT BUTTON
     set: 27701 (>K:ROTOR_BRAKE)
-  - get: L:switch_278_a #AIR DATA/ATT SOURCE SELECT BUTTON
+  - get: L:switch_278_a, Number #AIR DATA/ATT SOURCE SELECT BUTTON
     set: 27801 (>K:ROTOR_BRAKE)
-  - get: L:RIGHT_SHOULDER_HEATER #SHOULDER HEATER ROTARY
-  - get: L:switch_288_a #FEET HEATER SELECTOR
+  - get: L:RIGHT_SHOULDER_HEATER, Number #SHOULDER HEATER ROTARY
+  - get: L:switch_288_a, Number #FEET HEATER SELECTOR
     set: "`${value > current ? 28807 : 28808} (>K:ROTOR_BRAKE)`"
-  - get: L:RIGHT_OUTBD_BRIGHT_CONTROL #OUTBOARD BRIGHTNESS DISPLAY
-  - get: L:RIGHT_INBD_BRIGHT_CONTROL #INBOARD BRIGHTNESS DISPLAY
-  - get: L:RIGHT_INBD_TERR_BRIGHT_CONTROL #TERRAIN BRIGHTNESS DISPLAY
-  - get: L:RIGHT_PANEL_LIGHT_CONTROL #PANEL LIGHT CONTROL
-  - get: L:RIGHT_FLOOD_LIGHT_CONTROL #FLOOD LIGHT CONTROL
+    steps: 50
+  - get: L:RIGHT_OUTBD_BRIGHT_CONTROL, Number #OUTBOARD BRIGHTNESS DISPLAY
+  - get: L:RIGHT_INBD_BRIGHT_CONTROL, Number #INBOARD BRIGHTNESS DISPLAY
+  - get: L:RIGHT_INBD_TERR_BRIGHT_CONTROL, Number #TERRAIN BRIGHTNESS DISPLAY
+  - get: L:RIGHT_PANEL_LIGHT_CONTROL, Number #PANEL LIGHT CONTROL
+  - get: L:RIGHT_FLOOD_LIGHT_CONTROL, Number #FLOOD LIGHT CONTROL
 
 # OVEHREAD
  # LEFT OUTER OVERHEAD
-  - get: L:broadband_switch_guard #BROADBAND SWITCH GUARD
-  - get: L:broadband_switch #BROADBAND SWITCH
+  - get: L:broadband_switch_guard, Number #BROADBAND SWITCH GUARD
+  - get: L:broadband_switch, Number #BROADBAND SWITCH
   - get: L:switch_59_a, Number #ADIRU
     set: 5901 (>K:ROTOR_BRAKE)
   - get: L:switch_54_a, Number #THRUST ASYM COMP
@@ -792,15 +815,15 @@ shared:
     set: 1801 (>K:ROTOR_BRAKE)
   - get: L:switch_02_a, Number #APU GEN
     set: 201 (>K:ROTOR_BRAKE)
-  - get: L:switch_03_a #APU SWITCH
+  - get: L:switch_03_a, Number #APU SWITCH
     set: "`${(() => {const p = Math.round(current / 50);let z = 0;if (value === 50) z = 1;else if (value === 100) z = 2;if (p === 2 && z === 1) return '';if (z === p) return '';return z > p ? 302 : 301;})()} (>K:ROTOR_BRAKE)`"
   - get: L:switch_05_a, Number #L BUS TIE
     set: 501 (>K:ROTOR_BRAKE)
   - get: L:switch_06_a, Number #R BUS TIE
     set: 601 (>K:ROTOR_BRAKE)
-  - get: L:switch_07_a #SECONDARY EXT PWR
+  - get: L:switch_07_a, Number #SECONDARY EXT PWR
     set: "`${(() => {if (value > 0) return 1 + 700;return '';})()} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_08_a #PRIMARY EXT PWR
+  - get: L:switch_08_a, Number #PRIMARY EXT PWR
     set: "`${(() => {if (value > 0) return 1 + 800;return '';})()} (>K:ROTOR_BRAKE)`"
   - get: L:switch_09_a, Number #L MAIN
     set: 901 (>K:ROTOR_BRAKE)
@@ -809,7 +832,7 @@ shared:
   - get: L:switch_13_a, Number #L MAIN DISCONNECT
     set: 1301 (>K:ROTOR_BRAKE)
   - get: L:switch_11_a, Number #BACK UP GEN L
-    set: 1101 (>K:ROTOR_BRAKE)   
+    set: 1101 (>K:ROTOR_BRAKE)
   - get: L:switch_12_a, Number #BACK UP GEN R
     set: 1201 (>K:ROTOR_BRAKE)
   - get: L:switch_10_a, Number #R MAIN
@@ -817,932 +840,963 @@ shared:
   - get: L:switch_16_a, Number #R MAIN DISCONNECT GUARD
     set: 1601 (>K:ROTOR_BRAKE)
   - get: L:switch_15_a, Number #R MAIN DISCONNECT
-    set: 1501 (>K:ROTOR_BRAKE)  
+    set: 1501 (>K:ROTOR_BRAKE)
   - get: L:switch_19_a, Number #CAMERA LTS SWITCH
     set: 1901 (>K:ROTOR_BRAKE)
   - get: L:switch_20_a, Number #LEFT WIPER
     set: "`${value > current ? 2007 : 2008} (>K:ROTOR_BRAKE)`"
-
+    steps: 10
 
  # LEFT INNER OVERHEAD
-  - get: L:voicerec_switch #VOICE RECORDER SWITCH
-  - get: L:switch_50_a #EMERGENCY LIGHTS GUARD
+  - get: L:voicerec_switch, Number #VOICE RECORDER SWITCH
+  - get: L:switch_50_a, Number #EMERGENCY LIGHTS GUARD
     set: 5001 (>K:ROTOR_BRAKE)
-  - get: L:switch_49_a #EMERGENCY LIGHTS
-    set: "`${value > current ? 4907 : 4908} (>K:ROTOR_BRAKE)`"  
-  - get: L:switch_51_a #SERV INTERPHONE SWITCH
-    set: 5101 (>K:ROTOR_BRAKE) 
-  - get: L:switch_53_a #PAX OXYGEN GUARD
+  - get: L:switch_49_a, Number #EMERGENCY LIGHTS
+    set: "`${value > current ? 4907 : 4908} (>K:ROTOR_BRAKE)`"
+    steps: 50
+  - get: L:switch_51_a, Number #SERV INTERPHONE SWITCH
+    set: 5101 (>K:ROTOR_BRAKE)
+  - get: L:switch_53_a, Number #PAX OXYGEN GUARD
     set: 5301 (>K:ROTOR_BRAKE)
-  - get: L:switch_52_a #PAX OXYGEN BUTTON
+  - get: L:switch_52_a, Number #PAX OXYGEN BUTTON
     set: 5201 (>K:ROTOR_BRAKE)
-  - get: L:switch_45_a #L SIDE WINDOW HEAT
+  - get: L:switch_45_a, Number #L SIDE WINDOW HEAT
     set: 4501 (>K:ROTOR_BRAKE)
-  - get: L:switch_46_a #L FWD WINDOW HEAT
+  - get: L:switch_46_a, Number #L FWD WINDOW HEAT
     set: 4601 (>K:ROTOR_BRAKE)
-  - get: L:switch_47_a #R FWD WINDOW HEAT
+  - get: L:switch_47_a, Number #R FWD WINDOW HEAT
     set: 4701 (>K:ROTOR_BRAKE)
-  - get: L:switch_48_a #R SIDE WINDOW HEAT
+  - get: L:switch_48_a, Number #R SIDE WINDOW HEAT
     set: 4801 (>K:ROTOR_BRAKE)
-  - get: L:switch_44_a #RAM AIR GUARD
+  - get: L:switch_44_a, Number #RAM AIR GUARD
     set: 4401 (>K:ROTOR_BRAKE)
-  - get: L:switch_43_a #RAM AIR
+  - get: L:switch_43_a, Number #RAM AIR
     set: 4301 (>K:ROTOR_BRAKE)
-  - get: L:switch_39_a #PRIMARY L ENGINE
+  - get: L:switch_39_a, Number #PRIMARY L ENGINE
     set: 3901 (>K:ROTOR_BRAKE)
-  - get: L:switch_40_a #PRIMARY C1 ELEC
+  - get: L:switch_40_a, Number #PRIMARY C1 ELEC
     set: 4001 (>K:ROTOR_BRAKE)
-  - get: L:switch_41_a #PRIMARY C2 ELEC
+  - get: L:switch_41_a, Number #PRIMARY C2 ELEC
     set: 4101 (>K:ROTOR_BRAKE)
-  - get: L:switch_42_a #PRIMARY R ENGINE
+  - get: L:switch_42_a, Number #PRIMARY R ENGINE
     set: 4201 (>K:ROTOR_BRAKE)
-  - get: L:switch_35_a #DEMAND L ELEC
+  - get: L:switch_35_a, Number #DEMAND L ELEC
     set: "`${value > current ? 3507 : 3508} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_36_a #DEMAND C1 AIR
+    steps: 50
+  - get: L:switch_36_a, Number #DEMAND C1 AIR
     set: "`${value > current ? 3607 : 3608} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_37_a #DEMAND C2 AIR
+    steps: 50
+  - get: L:switch_37_a, Number #DEMAND C2 AIR
     set: "`${value > current ? 3707 : 3708} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_38_a #DEMAND R ELEC
+    steps: 50
+  - get: L:switch_38_a, Number #DEMAND R ELEC
     set: "`${value > current ? 3807 : 3808} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_29_a #NO SMOKING
+    steps: 50
+  - get: L:switch_29_a, Number #NO SMOKING
     set: "`${value > current ? 2907 : 2908} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_30_a #SEAT BELTS
+    steps: 50
+  - get: L:switch_30_a, Number #SEAT BELTS
     set: "`${value > current ? 3007 : 3008} (>K:ROTOR_BRAKE)`"
-  - get: L:OH_CB_LIGHT_CONTROL #CIRCUIT BREAKERS INTEGRATED LIGHTS
-  - get: L:OH_GS_FLOOD_LIGHT_CONTROL #GLARESHIELD FLOOD LIGHTS
-  - get: L:OH_GS_PANEL_LIGHT_CONTROL #GLARESHIELD INTEGRATED LIGHTS
-  - get: L:OH_DOME_SWITCH #DOME LIGHTS
-  - get: L:switch_27_a #STORM LIGHT
+    steps: 50
+  - get: L:OH_CB_LIGHT_CONTROL, Number #CIRCUIT BREAKERS INTEGRATED LIGHTS
+  - get: L:OH_GS_FLOOD_LIGHT_CONTROL, Number #GLARESHIELD FLOOD LIGHTS
+  - get: L:OH_GS_PANEL_LIGHT_CONTROL, Number #GLARESHIELD INTEGRATED LIGHTS
+  - get: L:OH_DOME_SWITCH, Number #DOME LIGHTS
+  - get: L:switch_27_a, Number #STORM LIGHT
     set: 2701 (>K:ROTOR_BRAKE)
-  - get: L:OH_MASTER_BRIGHT_ROTATE #MASTER BRIGHT ROTATE
-  - get: L:switch_2801_a #MASTER BRIGHT ON
+  - get: L:OH_MASTER_BRIGHT_ROTATE, Number #MASTER BRIGHT ROTATE
+  - get: L:switch_2801_a, Number #MASTER BRIGHT ON
     set: 280101 (>K:ROTOR_BRAKE)
   - get: L:OH_PANEL_LIGHT_CONTROL, Number #OVERHEAD INTEGRATED LIGHTS
-  - get: L:switch_22_a #LEFT LANDING LIGHT
+  - get: L:switch_22_a, Number #LEFT LANDING LIGHT
     set: 2201 (>K:ROTOR_BRAKE)
-  - get: L:switch_23_a #NOSE LANDING LIGHT
+  - get: L:switch_23_a, Number #NOSE LANDING LIGHT
     set: 2301 (>K:ROTOR_BRAKE)
-  - get: L:switch_24_a #RIGHT LANDING LIGHT
+  - get: L:switch_24_a, Number #RIGHT LANDING LIGHT
     set: 2401 (>K:ROTOR_BRAKE)
 
  # RIGHT INNER OVERHEAD
-  - get: L:switch_84_a #APU FIRE DISCH TOP
-    set: "`${value > current ? 8402 : 8401} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_8401_a #APU FIRE DISCH HANDLE BOTTOM
-    set: "`${value > current ? 840102 : 840101} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_8402_a #APU FIRE DISCH HANDLE UNLOCK SWITCH
-    set: 840201 (>K:ROTOR_BRAKE)
-  - get: L:switch_89_a #FIRE/OVHT TEST
+  # 0 = in, 10/30 = pulled, 20/40 = turned (fires the bottle). Has to go back to the middle before going in
+  - get: L:switch_8402_a, Number #APU FIRE HANDLE UNLOCK
+    set: "`(L:switch_8402_a) 50 > ${value} 50 > != (L:switch_84_a) 0 == and if{ 840201 (>K:ROTOR_BRAKE) }`"
+  - get: L:switch_84_a, Number #APU FIRE HANDLE
+    set: "`${value == 0 ? 840101 : current == 0 ? '(L:switch_8402_a) 50 < if{ 840201 (>K:ROTOR_BRAKE) } 840101' : value == 20 ? 8401 : value == 40 ? 8402 : current == 20 ? 8402 : current == 40 ? 8401 : 0} (>K:ROTOR_BRAKE)`"
+    steps: 10
+  - get: L:switch_89_a, Number #FIRE/OVHT TEST
     set: 8901 (>K:ROTOR_BRAKE)
-  - get: L:switch_85_a #LWR FWD CARGO FIRE ARM
+  - get: L:switch_85_a, Number #LWR FWD CARGO FIRE ARM
     set: 8501 (>K:ROTOR_BRAKE)
-  - get: L:switch_86_a #LWR AFT CARGO FIRE ARM
+  - get: L:switch_86_a, Number #LWR AFT CARGO FIRE ARM
     set: 8601 (>K:ROTOR_BRAKE)
-  - get: L:switch_88_a #DEPR/DISCH GUARD
+  - get: L:switch_88_a, Number #DEPR/DISCH GUARD
     set: 8801 (>K:ROTOR_BRAKE)
-  - get: L:switch_87_A #DISCH
+  - get: L:switch_87_A, Number #DISCH
     set: 8701 (>K:ROTOR_BRAKE)
-  - get: L:switch_90_A #L ENG EEC MODE
+  - get: L:switch_90_A, Number #L ENG EEC MODE
     set: 9001 (>K:ROTOR_BRAKE)
-  - get: L:switch_91_A #L ENG EEC MODE GUARD
+  - get: L:switch_91_A, Number #L ENG EEC MODE GUARD
     set: 9101 (>K:ROTOR_BRAKE)
-  - get: L:switch_92_A #R ENG EEC MODE
+  - get: L:switch_92_A, Number #R ENG EEC MODE
     set: 9201 (>K:ROTOR_BRAKE)
-  - get: L:switch_93_A #R ENG EEC MODE GUARD
+  - get: L:switch_93_A, Number #R ENG EEC MODE GUARD
     set: 9301 (>K:ROTOR_BRAKE)
-  - get: L:switch_94_A #L START SELECTOR
+  - get: L:switch_94_A, Number #L START SELECTOR
     set: "`${value > current ? 9407 : 9408} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_95_A #R START SELECTOR
+    steps: 100
+  - get: L:switch_95_A, Number #R START SELECTOR
     set: "`${value > current ? 9507 : 9508} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_9401_A #L START SELECTOR (PW ENGINE)
+    steps: 100
+  - get: L:switch_9401_A, Number #L START SELECTOR (PW ENGINE)
     set: "`${value > current ? 940107 : 940108} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_9402_A #R START SELECTOR (PW ENGINE)
+    steps: 100
+  - get: L:switch_9402_A, Number #R START SELECTOR (PW ENGINE)
     set: "`${value > current ? 940207 : 940208} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_96_A #AUTOSTART
+    steps: 100
+  - get: L:switch_96_A, Number #AUTOSTART
     set: 9601 (>K:ROTOR_BRAKE)
-  - get: L:switch_98_A #L FUEL JETTISON NOZZLE GUARD
+  - get: L:switch_98_A, Number #L FUEL JETTISON NOZZLE GUARD
     set: 9801 (>K:ROTOR_BRAKE)
-  - get: L:switch_97_A #L FUEL JETTISON NOZZLE
+  - get: L:switch_97_A, Number #L FUEL JETTISON NOZZLE
     set: 9701 (>K:ROTOR_BRAKE)
-  - get: L:switch_100_A #R FUEL JETTISON NOZZLE GUARD
+  - get: L:switch_100_A, Number #R FUEL JETTISON NOZZLE GUARD
     set: 10001 (>K:ROTOR_BRAKE)
-  - get: L:switch_99_A #R FUEL JETTISON NOZZLE
+  - get: L:switch_99_A, Number #R FUEL JETTISON NOZZLE
     set: 9901 (>K:ROTOR_BRAKE)
-  - get: L:switch_1011_A #FUEL TO REMAIN PULL ON
+  - get: L:switch_1011_A, Number #FUEL TO REMAIN PULL ON
     set: 101101 (>K:ROTOR_BRAKE)
   - get: L:FuelToRemainRotate, Number
-  - get: L:switch_102_A #FUEL JETTISON ARM
+  - get: L:switch_102_A, Number #FUEL JETTISON ARM
     set: 10201 (>K:ROTOR_BRAKE)
-  - get: L:switch_103_A #L PUMPS FWD
+  - get: L:switch_103_A, Number #L PUMPS FWD
     set: 10301 (>K:ROTOR_BRAKE)
-  - get: L:switch_105_A #L PUMPS AFT
+  - get: L:switch_105_A, Number #L PUMPS AFT
     set: 10501 (>K:ROTOR_BRAKE)
-  - get: L:switch_107_A #CROSSFEED FWD
+  - get: L:switch_107_A, Number #CROSSFEED FWD
     set: 10701 (>K:ROTOR_BRAKE)
-  - get: L:switch_108_A #CROSSFEED AFT
+  - get: L:switch_108_A, Number #CROSSFEED AFT
     set: 10801 (>K:ROTOR_BRAKE)
-  - get: L:switch_104_A #R PUMPS FWD
+  - get: L:switch_104_A, Number #R PUMPS FWD
     set: 10401 (>K:ROTOR_BRAKE)
-  - get: L:switch_106_A #R PUMPS AFT
+  - get: L:switch_106_A, Number #R PUMPS AFT
     set: 10601 (>K:ROTOR_BRAKE)
-  - get: L:switch_109_A #CTR PUMP L
+  - get: L:switch_109_A, Number #CTR PUMP L
     set: 10901 (>K:ROTOR_BRAKE)
-  - get: L:switch_110_A #CTR PUMP R
+  - get: L:switch_110_A, Number #CTR PUMP R
     set: 11001 (>K:ROTOR_BRAKE)
-  - get: L:switch_111_A #WING ANTI-ICE
+  - get: L:switch_111_A, Number #WING ANTI-ICE
     set: "`${value > current ? 11107 : 11108} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_112_A #ENG ANTI-ICE L
+    steps: 50
+  - get: L:switch_112_A, Number #ENG ANTI-ICE L
     set: "`${value > current ? 11207 : 11208} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_113_A #ENG ANTI-ICE R
+    steps: 50
+  - get: L:switch_113_A, Number #ENG ANTI-ICE R
     set: "`${value > current ? 11307 : 11308} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_114_A #BEACON LIGHT
+    steps: 50
+  - get: L:switch_114_A, Number #BEACON LIGHT
     set: 11401 (>K:ROTOR_BRAKE)
-  - get: L:switch_115_A #NAV LIGHT
+  - get: L:switch_115_A, Number #NAV LIGHT
     set: 11501 (>K:ROTOR_BRAKE)
-  - get: L:switch_116_A #LOGO LIGHT
+  - get: L:switch_116_A, Number #LOGO LIGHT
     set: 11601 (>K:ROTOR_BRAKE)
-  - get: L:switch_117_A #WING LIGHT
+  - get: L:switch_117_A, Number #WING LIGHT
     set: 11701 (>K:ROTOR_BRAKE)
-  - get: L:switch_118_A #IND LIGHTS
+  - get: L:switch_118_A, Number #IND LIGHTS
     set: "`${value > current ? 11801 : 11802} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_119_A #RUNWAY TURNOFF L
+    steps: 50
+  - get: L:switch_119_A, Number #RUNWAY TURNOFF L
     set: 11901 (>K:ROTOR_BRAKE)
-  - get: L:switch_120_A #RUNWAY TURNOFF R
+  - get: L:switch_120_A, Number #RUNWAY TURNOFF R
     set: 12001 (>K:ROTOR_BRAKE)
-  - get: L:switch_121_A #TAXI LIGHT
+  - get: L:switch_121_A, Number #TAXI LIGHT
     set: 12101 (>K:ROTOR_BRAKE)
-  - get: L:switch_122_A #STROBE LIGHT
+  - get: L:switch_122_A, Number #STROBE LIGHT
     set: 12201 (>K:ROTOR_BRAKE)
 
  # RIGHT OUTER OVERHEAD
-  - get: L:switch_144_a #EQUIP COOLING
+  - get: L:switch_144_a, Number #EQUIP COOLING
     set: 14401 (>K:ROTOR_BRAKE)
-  - get: L:switch_145_a #GASPER
+  - get: L:switch_145_a, Number #GASPER
     set: 14501 (>K:ROTOR_BRAKE)
-  - get: L:switch_142_a #RECIRC FANS UPPER
+  - get: L:switch_142_a, Number #RECIRC FANS UPPER
     set: 14201 (>K:ROTOR_BRAKE)
-  - get: L:switch_143_a #RECIRC FANS LOWER
+  - get: L:switch_143_a, Number #RECIRC FANS LOWER
     set: 14301 (>K:ROTOR_BRAKE)
-  - get: L:switch_141_a #AIR COND RESET
+  - get: L:switch_141_a, Number #AIR COND RESET
     set: 14101 (>K:ROTOR_BRAKE)
   - get: L:FLTDeckTempKnob, Number #FLT DECK TEMP
   - get: L:CABINTempKnob, Number #CABIN TEMP
-  - get: L:switch_135_a #LEFT PACK
+  - get: L:switch_135_a, Number #LEFT PACK
     set: 13501 (>K:ROTOR_BRAKE)
-  - get: L:switch_137_a #LEFT TRIM AIR
+  - get: L:switch_137_a, Number #LEFT TRIM AIR
     set: 13701 (>K:ROTOR_BRAKE)
-  - get: L:switch_138_a #RIGHT TRIM AIR
+  - get: L:switch_138_a, Number #RIGHT TRIM AIR
     set: 13801 (>K:ROTOR_BRAKE)
-  - get: L:switch_136_a #RIGHT PACK
+  - get: L:switch_136_a, Number #RIGHT PACK
     set: 13601 (>K:ROTOR_BRAKE)
-  - get: L:switch_132_a #LEFT BLEED AIR ISLN
+  - get: L:switch_132_a, Number #LEFT BLEED AIR ISLN
     set: 13201 (>K:ROTOR_BRAKE)
-  - get: L:switch_133_a #CENTRE BLEED AIR ISLN
+  - get: L:switch_133_a, Number #CENTRE BLEED AIR ISLN
     set: 13301 (>K:ROTOR_BRAKE)
-  - get: L:switch_134_a #RIGHT BLEED AIR ISLN
+  - get: L:switch_134_a, Number #RIGHT BLEED AIR ISLN
     set: 13401 (>K:ROTOR_BRAKE)
-  - get: L:switch_129_a #LEFT ENG BLEED
+  - get: L:switch_129_a, Number #LEFT ENG BLEED
     set: 12901 (>K:ROTOR_BRAKE)
-  - get: L:switch_131_a #APU BLEED
+  - get: L:switch_131_a, Number #APU BLEED
     set: 13101 (>K:ROTOR_BRAKE)
-  - get: L:switch_130_a #RIGHT ENG BLEED
+  - get: L:switch_130_a, Number #RIGHT ENG BLEED
     set: 13001 (>K:ROTOR_BRAKE)
-  - get: L:switch_127_a #FWD OUTFLOW VALVE
+  - get: L:switch_127_a, Number #FWD OUTFLOW VALVE
     set: 12701 (>K:ROTOR_BRAKE)
-  - get: L:switch_128_a #AFT OUTFLOW VALVE
+  - get: L:switch_128_a, Number #AFT OUTFLOW VALVE
     set: 12801 (>K:ROTOR_BRAKE)
-  - get: L:switch_1261_a #LDG ALT PULL
+  - get: L:switch_1261_a, Number #LDG ALT PULL
     set: 126101 (>K:ROTOR_BRAKE)
   - get: L:LDGALTRotate, Number #LDG ALT SELECTOR
-  - get: L:switch_124_a #FWD OPEN/CLOSE
+  - get: L:switch_124_a, Number #FWD OPEN/CLOSE
     set: "`${value > current ? 12401 : 12402} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_125_a #AFT OPEN/CLOSE
+    steps: 50
+  - get: L:switch_125_a, Number #AFT OPEN/CLOSE
     set: "`${value > current ? 12501 : 12502} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_123_a #RIGHT WIPER
+    steps: 50
+  - get: L:switch_123_a, Number #RIGHT WIPER
     set: "`${value > current ? 12307 : 12308} (>K:ROTOR_BRAKE)`"
+    steps: 10
 
  # OVERHEAD MAINTENANCE PANEL
-  - get: L:switch_78_A #BACKUP WINDOW HEAT GUARD LEFT
+  - get: L:switch_78_A, Number #BACKUP WINDOW HEAT GUARD LEFT
     set: 7801 (>K:ROTOR_BRAKE)
-  - get: L:switch_77_A #BACKUP WINDOW HEAT SWITCH LEFT
+  - get: L:switch_77_A, Number #BACKUP WINDOW HEAT SWITCH LEFT
     set: 7701 (>K:ROTOR_BRAKE)
-  - get: L:switch_79_A #BACKUP WINDOW HEAT SWITCH RIGHT
+  - get: L:switch_79_A, Number #BACKUP WINDOW HEAT SWITCH RIGHT
     set: 7901 (>K:ROTOR_BRAKE)
-  - get: L:switch_80_A #BACKUP WINDOW HEAT GUARD RIGHT
+  - get: L:switch_80_A, Number #BACKUP WINDOW HEAT GUARD RIGHT
     set: 8001 (>K:ROTOR_BRAKE)
-  - get: L:switch_81_A #STANDBY POWER SWITCH
+  - get: L:switch_81_A, Number #STANDBY POWER SWITCH
     set: "`${value > current ? 8101 : 8102} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_82_A #STANDBY POWER GUARD
+    steps: 50
+  - get: L:switch_82_A, Number #STANDBY POWER GUARD
     set: 8201 (>K:ROTOR_BRAKE)
-  - get: L:switch_69_A #FLT CONTROL HYD L SWITCH
+  - get: L:switch_69_A, Number #FLT CONTROL HYD L SWITCH
     set: 6901 (>K:ROTOR_BRAKE)
-  - get: L:switch_70_A #FLT CONTROL HYD L GUARD
+  - get: L:switch_70_A, Number #FLT CONTROL HYD L GUARD
     set: 7001 (>K:ROTOR_BRAKE)
-  - get: L:switch_71_A #FLT CONTROL HYD C SWITCH
+  - get: L:switch_71_A, Number #FLT CONTROL HYD C SWITCH
     set: 7101 (>K:ROTOR_BRAKE)
-  - get: L:switch_72_A #FLT CONTROL HYD C GUARD
+  - get: L:switch_72_A, Number #FLT CONTROL HYD C GUARD
     set: 7201 (>K:ROTOR_BRAKE)
-  - get: L:switch_74_A #FLT CONTROL HYD R SWITCH
+  - get: L:switch_74_A, Number #FLT CONTROL HYD R SWITCH
     set: 7401 (>K:ROTOR_BRAKE)
-  - get: L:switch_75_A #FLT CONTROL HYD R GUARD
+  - get: L:switch_75_A, Number #FLT CONTROL HYD R GUARD
     set: 7501 (>K:ROTOR_BRAKE)
-  - get: L:switch_60_A #WING L SWITCH
+  - get: L:switch_60_A, Number #WING L SWITCH
     set: 6001 (>K:ROTOR_BRAKE)
-  - get: L:switch_61_A #WING L GUARD
+  - get: L:switch_61_A, Number #WING L GUARD
     set: 6101 (>K:ROTOR_BRAKE)
-  - get: L:switch_63_A #WING C SWITCH
+  - get: L:switch_63_A, Number #WING C SWITCH
     set: 6301 (>K:ROTOR_BRAKE)
-  - get: L:switch_64_A #WING C GUARD
+  - get: L:switch_64_A, Number #WING C GUARD
     set: 6401 (>K:ROTOR_BRAKE)
-  - get: L:switch_66_A #WING R SWITCH
+  - get: L:switch_66_A, Number #WING R SWITCH
     set: 6601 (>K:ROTOR_BRAKE)
-  - get: L:switch_67_A #WING R GUARD
+  - get: L:switch_67_A, Number #WING R GUARD
     set: 6701 (>K:ROTOR_BRAKE)
-  - get: L:switch_160_A #APU MAINT GUARD
+  - get: L:switch_160_A, Number #APU MAINT GUARD
     set: 16001 (>K:ROTOR_BRAKE)
-  - get: L:switch_159_A #APU MAINT SWITCH
+  - get: L:switch_159_A, Number #APU MAINT SWITCH
     set: 15901 (>K:ROTOR_BRAKE)
-  - get: L:switch_162_A #LEFT EEC MAINT GUARD
+  - get: L:switch_162_A, Number #LEFT EEC MAINT GUARD
     set: 16201 (>K:ROTOR_BRAKE)
-  - get: L:switch_161_A #LEFT EEC MAINT SWITCH
+  - get: L:switch_161_A, Number #LEFT EEC MAINT SWITCH
     set: 16101 (>K:ROTOR_BRAKE)
-  - get: L:switch_164_A #RIGHT EEC MAINT GUARD
+  - get: L:switch_164_A, Number #RIGHT EEC MAINT GUARD
     set: 16401 (>K:ROTOR_BRAKE)
-  - get: L:switch_163_A #RIGHT EEC MAINT SWITCH
+  - get: L:switch_163_A, Number #RIGHT EEC MAINT SWITCH
     set: 16301 (>K:ROTOR_BRAKE)
-  - get: L:switch_148_a #AFT CARGO TEMP SELECT SWITCH
+  - get: L:switch_148_a, Number #AFT CARGO TEMP SELECT SWITCH
     set: "`${value > current ? 14807 : 14808} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_149_a #BULK CARGO TEMP SELECT SWITCH
+    steps: 50
+  - get: L:switch_149_a, Number #BULK CARGO TEMP SELECT SWITCH
     set: "`${value > current ? 14907 : 14908} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_151_A #TOWING POWER GUARD
+    steps: 50
+  - get: L:switch_151_A, Number #TOWING POWER GUARD
     set: 15101 (>K:ROTOR_BRAKE)
-  - get: L:switch_150_A #TOWING POWER SWITCH
+  - get: L:switch_150_A, Number #TOWING POWER SWITCH
     set: 15001 (>K:ROTOR_BRAKE)
-  - get: L:switch_153_A #GND TEST GUARD
+  - get: L:switch_153_A, Number #GND TEST GUARD
     set: 15301 (>K:ROTOR_BRAKE)
-  - get: L:switch_152_A #GND TEST SWITCH
+  - get: L:switch_152_A, Number #GND TEST SWITCH
     set: "`${value > current ? 15201 : 15202} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_156_A #CVR TEST
+    steps: 50
+  - get: L:switch_156_A, Number #CVR TEST
     set: 15601 (>K:ROTOR_BRAKE)
-  - get: L:switch_157_A #CVR ERASE
+  - get: L:switch_157_A, Number #CVR ERASE
     set: 15701 (>K:ROTOR_BRAKE)
 
 # PEDESTALL
  # LEFT AUDIO CONTROL PANEL
-  - get: L:switch_525_a #HF SENS
+  - get: L:switch_525_a, Number #HF SENS
     set: "`${value > current ? 52502 : 52501} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_529_a #VHF LEFT SELECT
-    set: "`${(value == 100) ? 52901 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_530_a #VHF CENTRE SELECTOR
-    set: "`${(value == 100) ? 53001 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_531_a #VHF RIGHT SELECTOR
-    set: "`${(value == 100) ? 53101 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_527_a #VHF OUTER DIAL
-  - get: L:switch_528_a #VHF INNER DIAL
+    steps: 1
+  - get: L:switch_529_a, Number #VHF LEFT SELECT
+    set: "`${(value == 100) ? 52901 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_530_a, Number #VHF CENTRE SELECTOR
+    set: "`${(value == 100) ? 53001 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_531_a, Number #VHF RIGHT SELECTOR
+    set: "`${(value == 100) ? 53101 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_527_a, Number #VHF OUTER DIAL
+  - get: L:switch_528_a, Number #VHF INNER DIAL
   - get: A:COM ACTIVE FREQUENCY:1, Hz
     set: (>K:COM_RADIO_SET_HZ)
   - get: A:COM STANDBY FREQUENCY:1, Hz
     set: (>K:COM_STBY_RADIO_SET_HZ)
   - get: A:COM1 STORED FREQUENCY, Hz
     set: (>K:COM1_STORED_FREQUENCY_SET_HZ)
-  - get: L:switch_532_a #PANEL POWER
-    set: "`${(value == 100) ? 53201 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_533_a #HF LEFT SELECTOR
-    set: "`${(value == 100) ? 53301 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_534_a #AM SELECTOR
-    set: "`${(value == 100) ? 53401 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_535_a #HF RIGHT SELECTOR
-    set: "`${(value == 100) ? 53501 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_536_a #VHF LEFT MIC SELECTOR
-    set: "`${(value == 100) ? 53601 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_537_a #VHF CENTRE MIC SELECTOR
-    set: "`${(value == 100) ? 53701 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_538_a #VHF RIGHT MIC SELECTOR
-    set: "`${(value == 100) ? 53801 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_539_a #FLT MIC SELECTOR
-    set: "`${(value == 100) ? 53901 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_540_a #CAB MIC SELECTOR
-    set: "`${(value == 100) ? 54001 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_541_a #PA MIC SELECTOR
-    set: "`${(value == 100) ? 54101 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_548_a #VHF LEFT AUDIO SELECTOR
+  - get: L:switch_532_a, Number #PANEL POWER
+    set: "`${(value == 100) ? 53201 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_533_a, Number #HF LEFT SELECTOR
+    set: "`${(value == 100) ? 53301 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_534_a, Number #AM SELECTOR
+    set: "`${(value == 100) ? 53401 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_535_a, Number #HF RIGHT SELECTOR
+    set: "`${(value == 100) ? 53501 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_536_a, Number #VHF LEFT MIC SELECTOR
+    set: "`${(value == 100) ? 53601 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_537_a, Number #VHF CENTRE MIC SELECTOR
+    set: "`${(value == 100) ? 53701 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_538_a, Number #VHF RIGHT MIC SELECTOR
+    set: "`${(value == 100) ? 53801 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_539_a, Number #FLT MIC SELECTOR
+    set: "`${(value == 100) ? 53901 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_540_a, Number #CAB MIC SELECTOR
+    set: "`${(value == 100) ? 54001 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_541_a, Number #PA MIC SELECTOR
+    set: "`${(value == 100) ? 54101 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_548_a, Number #VHF LEFT AUDIO SELECTOR
     set: 54801 (>K:ROTOR_BRAKE)
-  - get: L:switch_549_a #VHF CENTRE AUDIO SELECTOR
+  - get: L:switch_549_a, Number #VHF CENTRE AUDIO SELECTOR
     set: 54901 (>K:ROTOR_BRAKE)
-  - get: L:switch_550_a #VHF RIGHT AUDIO SELECTOR
+  - get: L:switch_550_a, Number #VHF RIGHT AUDIO SELECTOR
     set: 55001 (>K:ROTOR_BRAKE)
-  - get: L:switch_551_a #FLT AUDIO SELECTOR
+  - get: L:switch_551_a, Number #FLT AUDIO SELECTOR
     set: 55101 (>K:ROTOR_BRAKE)
-  - get: L:switch_552_a #CAB AUDIO SELECTOR
+  - get: L:switch_552_a, Number #CAB AUDIO SELECTOR
     set: 55201 (>K:ROTOR_BRAKE)
-  - get: L:switch_553_a #PA AUDIO SELECTOR
+  - get: L:switch_553_a, Number #PA AUDIO SELECTOR
     set: 55301 (>K:ROTOR_BRAKE)
-  - get: L:switch_554_a #MIC/INT SWITCH
+  - get: L:switch_554_a, Number #MIC/INT SWITCH
     set: "`${value > current ? 55401 : 55402} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_555_a #HF LEFT MIC SELECTOR
-    set: "`${(value == 100) ? 55501 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_556_a #HF RIGHT MIC SELECTOR
-    set: "`${(value == 100) ? 55601 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_557_a #SAT 1 MIC SELECTOR
-    set: "`${(value == 100) ? 55701 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_558_a #SAT 2 MIC SELECTOR
-    set: "`${(value == 100) ? 55801 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_564_a #SPKR AUDIO SELECTOR
+    steps: 50
+  - get: L:switch_555_a, Number #HF LEFT MIC SELECTOR
+    set: "`${(value == 100) ? 55501 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_556_a, Number #HF RIGHT MIC SELECTOR
+    set: "`${(value == 100) ? 55601 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_557_a, Number #SAT 1 MIC SELECTOR
+    set: "`${(value == 100) ? 55701 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_558_a, Number #SAT 2 MIC SELECTOR
+    set: "`${(value == 100) ? 55801 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_564_a, Number #SPKR AUDIO SELECTOR
     set: 56401 (>K:ROTOR_BRAKE)
-  - get: L:switch_565_a #HF LEFT AUDIO SELECTOR
+  - get: L:switch_565_a, Number #HF LEFT AUDIO SELECTOR
     set: 56501 (>K:ROTOR_BRAKE)
-  - get: L:switch_566_a #HF RIGHT AUDIO SELECTOR
+  - get: L:switch_566_a, Number #HF RIGHT AUDIO SELECTOR
     set: 56601 (>K:ROTOR_BRAKE)
-  - get: L:switch_567_a #SAT 1 AUDIO SELECTOR
+  - get: L:switch_567_a, Number #SAT 1 AUDIO SELECTOR
     set: 56701 (>K:ROTOR_BRAKE)
-  - get: L:switch_568_a #SAT 2 AUDIO SELECTOR
+  - get: L:switch_568_a, Number #SAT 2 AUDIO SELECTOR
     set: 56801 (>K:ROTOR_BRAKE)
-  - get: L:switch_569_a #VOR/ADF L/R SELECTOR
+  - get: L:switch_569_a, Number #VOR/ADF L/R SELECTOR
     set: "`${value > current ? 56901 : 56902} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_571_a #VOR/ADF L/R AUDIO SELECTOR
+    steps: 10
+  - get: L:switch_571_a, Number #VOR/ADF L/R AUDIO SELECTOR
     set: 57101 (>K:ROTOR_BRAKE)
-  - get: L:switch_572_a #V/B/R SELECTOR
-    set: "`${value > current ? 57201 : 57202} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_573_a #APP/MKR L/R AUDIO SELECTOR
+  - get: L:switch_572_a, Number #V/B/R SELECTOR
+    set: "`${value > current ? 57202 : 57201} (>K:ROTOR_BRAKE)`"
+    steps: 50
+  - get: L:switch_573_a, Number #APP/MKR L/R AUDIO SELECTOR
     set: 57301 (>K:ROTOR_BRAKE)
-  - get: L:switch_575_a #APP/MKR L/R SELECTOR
+  - get: L:switch_575_a, Number #APP/MKR L/R SELECTOR
     set: "`${value > current ? 57501 : 57502} (>K:ROTOR_BRAKE)`"
+    steps: 10
 
  # CENTRE AUDIO CONTROL PANEL
-  - get: L:switch_596_a #HF SENS
+  - get: L:switch_596_a, Number #HF SENS
     set: "`${value > current ? 59602 : 59601} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_600_a #VHF LEFT SELECT
-    set: "`${(value == 100) ? 60001 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_601_a #VHF CENTRE SELECTOR
-    set: "`${(value == 100) ? 60101 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_602_a #VHF RIGHT SELECTOR
-    set: "`${(value == 100) ? 60201 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_599_a #VHF OUTER DIAL
-  - get: L:switch_598_a #VHF INNER DIAL
+    steps: 1
+  - get: L:switch_600_a, Number #VHF LEFT SELECT
+    set: "`${(value == 100) ? 60001 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_601_a, Number #VHF CENTRE SELECTOR
+    set: "`${(value == 100) ? 60101 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_602_a, Number #VHF RIGHT SELECTOR
+    set: "`${(value == 100) ? 60201 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_599_a, Number #VHF OUTER DIAL
+  - get: L:switch_598_a, Number #VHF INNER DIAL
   - get: A:COM ACTIVE FREQUENCY:3, Hz
     set: (>K:COM3_RADIO_SET_HZ)
   - get: A:COM STANDBY FREQUENCY:3, Hz
     set: (>K:COM3_STBY_RADIO_SET_HZ)
-  - get: L:switch_603_a #PANEL POWER
-    set: "`${(value == 100) ? 60301 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_604_a #HF LEFT SELECTOR
-    set: "`${(value == 100) ? 60401 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_605_a #AM SELECTOR
-    set: "`${(value == 100) ? 60501 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_606_a #HF RIGHT SELECTOR
-    set: "`${(value == 100) ? 60601 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_607_a #VHF LEFT MIC SELECTOR
-    set: "`${(value == 100) ? 60701 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_608_a #VHF CENTRE MIC SELECTOR
-    set: "`${(value == 100) ? 60801 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_609_a #VHF RIGHT MIC SELECTOR
-    set: "`${(value == 100) ? 60901 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_610_a #FLT MIC SELECTOR
-    set: "`${(value == 100) ? 61001 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_611_a #CAB MIC SELECTOR
-    set: "`${(value == 100) ? 61101 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_612_a #PA MIC SELECTOR
-    set: "`${(value == 100) ? 61201 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_619_a #VHF LEFT AUDIO SELECTOR
+  - get: L:switch_603_a, Number #PANEL POWER
+    set: "`${(value == 100) ? 60301 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_604_a, Number #HF LEFT SELECTOR
+    set: "`${(value == 100) ? 60401 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_605_a, Number #AM SELECTOR
+    set: "`${(value == 100) ? 60501 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_606_a, Number #HF RIGHT SELECTOR
+    set: "`${(value == 100) ? 60601 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_607_a, Number #VHF LEFT MIC SELECTOR
+    set: "`${(value == 100) ? 60701 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_608_a, Number #VHF CENTRE MIC SELECTOR
+    set: "`${(value == 100) ? 60801 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_609_a, Number #VHF RIGHT MIC SELECTOR
+    set: "`${(value == 100) ? 60901 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_610_a, Number #FLT MIC SELECTOR
+    set: "`${(value == 100) ? 61001 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_611_a, Number #CAB MIC SELECTOR
+    set: "`${(value == 100) ? 61101 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_612_a, Number #PA MIC SELECTOR
+    set: "`${(value == 100) ? 61201 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_619_a, Number #VHF LEFT AUDIO SELECTOR
     set: 61901 (>K:ROTOR_BRAKE)
-  - get: L:switch_620_a #VHF CENTRE AUDIO SELECTOR
+  - get: L:switch_620_a, Number #VHF CENTRE AUDIO SELECTOR
     set: 62001 (>K:ROTOR_BRAKE)
-  - get: L:switch_621_a #VHF RIGHT AUDIO SELECTOR
+  - get: L:switch_621_a, Number #VHF RIGHT AUDIO SELECTOR
     set: 62101 (>K:ROTOR_BRAKE)
-  - get: L:switch_622_a #FLT AUDIO SELECTOR
+  - get: L:switch_622_a, Number #FLT AUDIO SELECTOR
     set: 62201 (>K:ROTOR_BRAKE)
-  - get: L:switch_623_a #CAB AUDIO SELECTOR
+  - get: L:switch_623_a, Number #CAB AUDIO SELECTOR
     set: 62301 (>K:ROTOR_BRAKE)
-  - get: L:switch_624_a #PA AUDIO SELECTOR
+  - get: L:switch_624_a, Number #PA AUDIO SELECTOR
     set: 62401 (>K:ROTOR_BRAKE)
-  - get: L:switch_625_a #MIC/INT SWITCH
+  - get: L:switch_625_a, Number #MIC/INT SWITCH
     set: "`${value > current ? 62507 : 62508} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_626_a #HF LEFT MIC SELECTOR
-    set: "`${(value == 100) ? 62601 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_627_a #HF RIGHT MIC SELECTOR
-    set: "`${(value == 100) ? 62701 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_628_a #SAT 1 MIC SELECTOR
-    set: "`${(value == 100) ? 62801 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_629_a #SAT 2 MIC SELECTOR
-    set: "`${(value == 100) ? 62901 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_635_a #SPKR AUDIO SELECTOR
+    steps: 50
+  - get: L:switch_626_a, Number #HF LEFT MIC SELECTOR
+    set: "`${(value == 100) ? 62601 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_627_a, Number #HF RIGHT MIC SELECTOR
+    set: "`${(value == 100) ? 62701 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_628_a, Number #SAT 1 MIC SELECTOR
+    set: "`${(value == 100) ? 62801 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_629_a, Number #SAT 2 MIC SELECTOR
+    set: "`${(value == 100) ? 62901 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_635_a, Number #SPKR AUDIO SELECTOR
     set: 63501 (>K:ROTOR_BRAKE)
-  - get: L:switch_636_a #HF LEFT AUDIO SELECTOR
+  - get: L:switch_636_a, Number #HF LEFT AUDIO SELECTOR
     set: 63601 (>K:ROTOR_BRAKE)
-  - get: L:switch_637_a #HF RIGHT AUDIO SELECTOR
+  - get: L:switch_637_a, Number #HF RIGHT AUDIO SELECTOR
     set: 63701 (>K:ROTOR_BRAKE)
-  - get: L:switch_638_a #SAT 1 AUDIO SELECTOR
+  - get: L:switch_638_a, Number #SAT 1 AUDIO SELECTOR
     set: 63801 (>K:ROTOR_BRAKE)
-  - get: L:switch_639_a #SAT 2 AUDIO SELECTOR
+  - get: L:switch_639_a, Number #SAT 2 AUDIO SELECTOR
     set: 63901 (>K:ROTOR_BRAKE)
-  - get: L:switch_640_a #VOR/ADF L/R SELECTOR
+  - get: L:switch_640_a, Number #VOR/ADF L/R SELECTOR
     set: "`${value > current ? 64001 : 64002} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_642_a #VOR/ADF L/R AUDIO SELECTOR
+    steps: 10
+  - get: L:switch_642_a, Number #VOR/ADF L/R AUDIO SELECTOR
     set: 64201 (>K:ROTOR_BRAKE)
-  - get: L:switch_643_a #V/B/R SELECTOR
-    set: "`${value > current ? 64301 : 64302} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_644_a #APP/MKR L/R AUDIO SELECTOR
+  - get: L:switch_643_a, Number #V/B/R SELECTOR
+    set: "`${value > current ? 64302 : 64301} (>K:ROTOR_BRAKE)`"
+    steps: 50
+  - get: L:switch_644_a, Number #APP/MKR L/R AUDIO SELECTOR
     set: 64401 (>K:ROTOR_BRAKE)
-  - get: L:switch_646_a #APP/MKR L/R SELECTOR
+  - get: L:switch_646_a, Number #APP/MKR L/R SELECTOR
     set: "`${value > current ? 64601 : 64602} (>K:ROTOR_BRAKE)`"
+    steps: 10
 
  # RIGHT AUDIO CONTROL PANEL
-  - get: L:switch_802_a #HF SENS
+  - get: L:switch_802_a, Number #HF SENS
     set: "`${value > current ? 80202 : 80201} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_798_a #VHF LEFT SELECT
-    set: "`${(value == 100) ? 79801 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_797_a #VHF CENTRE SELECTOR
-    set: "`${(value == 100) ? 79701 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_796_a #VHF RIGHT SELECTOR
-    set: "`${(value == 100) ? 79601 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_800_a #VHF OUTER DIAL
-  - get: L:switch_799_a #VHF INNER DIAL
+    steps: 1
+  - get: L:switch_798_a, Number #VHF LEFT SELECT
+    set: "`${(value == 100) ? 79801 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_797_a, Number #VHF CENTRE SELECTOR
+    set: "`${(value == 100) ? 79701 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_796_a, Number #VHF RIGHT SELECTOR
+    set: "`${(value == 100) ? 79601 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_800_a, Number #VHF OUTER DIAL
+  - get: L:switch_799_a, Number #VHF INNER DIAL
   - get: A:COM ACTIVE FREQUENCY:2, Hz
     set: (>K:COM2_RADIO_SET_HZ)
   - get: A:COM STANDBY FREQUENCY:2, Hz
     set: (>K:COM2_STBY_RADIO_SET_HZ)
-  - get: L:switch_795_a #PANEL POWER
-    set: "`${(value == 100) ? 79501 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_794_a #HF LEFT SELECTOR
-    set: "`${(value == 100) ? 79401 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_793_a #AM SELECTOR
-    set: "`${(value == 100) ? 79301 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_792_a #HF RIGHT SELECTOR
-    set: "`${(value == 100) ? 79201 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_791_a #VHF LEFT MIC SELECTOR
-    set: "`${(value == 100) ? 79101 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_790_a #VHF CENTRE MIC SELECTOR
-    set: "`${(value == 100) ? 79001 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_789_a #VHF RIGHT MIC SELECTOR
-    set: "`${(value == 100) ? 78901 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_788_a #FLT MIC SELECTOR
-    set: "`${(value == 100) ? 78801 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_787_a #CAB MIC SELECTOR
-    set: "`${(value == 100) ? 78701 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_786_a #PA MIC SELECTOR
-    set: "`${(value == 100) ? 78601 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_779_a #VHF LEFT AUDIO SELECTOR
+  - get: L:switch_795_a, Number #PANEL POWER
+    set: "`${(value == 100) ? 79501 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_794_a, Number #HF LEFT SELECTOR
+    set: "`${(value == 100) ? 79401 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_793_a, Number #AM SELECTOR
+    set: "`${(value == 100) ? 79301 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_792_a, Number #HF RIGHT SELECTOR
+    set: "`${(value == 100) ? 79201 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_791_a, Number #VHF LEFT MIC SELECTOR
+    set: "`${(value == 100) ? 79101 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_790_a, Number #VHF CENTRE MIC SELECTOR
+    set: "`${(value == 100) ? 79001 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_789_a, Number #VHF RIGHT MIC SELECTOR
+    set: "`${(value == 100) ? 78901 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_788_a, Number #FLT MIC SELECTOR
+    set: "`${(value == 100) ? 78801 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_787_a, Number #CAB MIC SELECTOR
+    set: "`${(value == 100) ? 78701 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_786_a, Number #PA MIC SELECTOR
+    set: "`${(value == 100) ? 78601 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_779_a, Number #VHF LEFT AUDIO SELECTOR
     set: 77901 (>K:ROTOR_BRAKE)
-  - get: L:switch_778_a #VHF CENTRE AUDIO SELECTOR
+  - get: L:switch_778_a, Number #VHF CENTRE AUDIO SELECTOR
     set: 77801 (>K:ROTOR_BRAKE)
-  - get: L:switch_777_a #VHF RIGHT AUDIO SELECTOR
+  - get: L:switch_777_a, Number #VHF RIGHT AUDIO SELECTOR
     set: 77701 (>K:ROTOR_BRAKE)
-  - get: L:switch_776_a #FLT AUDIO SELECTOR
+  - get: L:switch_776_a, Number #FLT AUDIO SELECTOR
     set: 77601 (>K:ROTOR_BRAKE)
-  - get: L:switch_775_a #CAB AUDIO SELECTOR
+  - get: L:switch_775_a, Number #CAB AUDIO SELECTOR
     set: 77501 (>K:ROTOR_BRAKE)
-  - get: L:switch_774_a #PA AUDIO SELECTOR
+  - get: L:switch_774_a, Number #PA AUDIO SELECTOR
     set: 77401 (>K:ROTOR_BRAKE)
-  - get: L:switch_773_a #MIC/INT SWITCH
+  - get: L:switch_773_a, Number #MIC/INT SWITCH
     set: "`${value > current ? 77301 : 77302} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_772_a #HF LEFT MIC SELECTOR
-    set: "`${(value == 100) ? 77201 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_771_a #HF RIGHT MIC SELECTOR
-    set: "`${(value == 100) ? 77101 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_770_a #SAT 1 MIC SELECTOR
-    set: "`${(value == 100) ? 77001 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_769_a #SAT 2 MIC SELECTOR
-    set: "`${(value == 100) ? 76901 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_763_a #SPKR AUDIO SELECTOR
+    steps: 50
+  - get: L:switch_772_a, Number #HF LEFT MIC SELECTOR
+    set: "`${(value == 100) ? 77201 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_771_a, Number #HF RIGHT MIC SELECTOR
+    set: "`${(value == 100) ? 77101 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_770_a, Number #SAT 1 MIC SELECTOR
+    set: "`${(value == 100) ? 77001 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_769_a, Number #SAT 2 MIC SELECTOR
+    set: "`${(value == 100) ? 76901 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_763_a, Number #SPKR AUDIO SELECTOR
     set: 76301 (>K:ROTOR_BRAKE)
-  - get: L:switch_762_a #HF LEFT AUDIO SELECTOR
+  - get: L:switch_762_a, Number #HF LEFT AUDIO SELECTOR
     set: 76201 (>K:ROTOR_BRAKE)
-  - get: L:switch_761_a #HF RIGHT AUDIO SELECTOR
+  - get: L:switch_761_a, Number #HF RIGHT AUDIO SELECTOR
     set: 76101 (>K:ROTOR_BRAKE)
-  - get: L:switch_760_a #SAT 1 AUDIO SELECTOR
+  - get: L:switch_760_a, Number #SAT 1 AUDIO SELECTOR
     set: 76001 (>K:ROTOR_BRAKE)
-  - get: L:switch_759_a #SAT 2 AUDIO SELECTOR
+  - get: L:switch_759_a, Number #SAT 2 AUDIO SELECTOR
     set: 75901 (>K:ROTOR_BRAKE)
-  - get: L:switch_758_a #VOR/ADF L/R SELECTOR
+  - get: L:switch_758_a, Number #VOR/ADF L/R SELECTOR
     set: "`${value > current ? 75801 : 75802} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_756_a #VOR/ADF L/R AUDIO SELECTOR
+    steps: 10
+  - get: L:switch_756_a, Number #VOR/ADF L/R AUDIO SELECTOR
     set: 75601 (>K:ROTOR_BRAKE)
-  - get: L:switch_755_a #V/B/R SELECTOR
-    set: "`${value > current ? 75501 : 75502} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_754_a #APP/MKR L/R AUDIO SELECTOR
+  - get: L:switch_755_a, Number #V/B/R SELECTOR
+    set: "`${value > current ? 75502 : 75501} (>K:ROTOR_BRAKE)`"
+    steps: 50
+  - get: L:switch_754_a, Number #APP/MKR L/R AUDIO SELECTOR
     set: 75401 (>K:ROTOR_BRAKE)
-  - get: L:switch_752_a #APP/MKR L/R SELECTOR
+  - get: L:switch_752_a, Number #APP/MKR L/R SELECTOR
     set: "`${value > current ? 75201 : 75202} (>K:ROTOR_BRAKE)`"
+    steps: 10
 
  # CENTRE CDU
-  - get: L:switch_653_a #LSK1L
-    set: "`${(value == 100) ? 65301 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_654_a #LSK2L
-    set: "`${(value == 100) ? 65401 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_655_a #LSK3L
-    set: "`${(value == 100) ? 65501 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_656_a #LSK4L
-    set: "`${(value == 100) ? 65601 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_657_a #LSK5L
-    set: "`${(value == 100) ? 65701 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_658_a #LSK6L
-    set: "`${(value == 100) ? 65801 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_659_a #LSK1R
-    set: "`${(value == 100) ? 65901 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_660_a #LSK2R
-    set: "`${(value == 100) ? 66001 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_661_a #LSK3R
-    set: "`${(value == 100) ? 66101 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_662_a #LSK4R
-    set: "`${(value == 100) ? 66201 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_663_a #LSK5R
-    set: "`${(value == 100) ? 66301 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_664_a #LSK6R
-    set: "`${(value == 100) ? 66401 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_665_a #INIT REF PAGE
-    set: "`${(value == 100) ? 66501 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_666_a #RTE PAGE
-    set: "`${(value == 100) ? 66601 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_667_a #DEP ARR PAGE
-    set: "`${(value == 100) ? 66701 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_668_a #ALTN PAGE
-    set: "`${(value == 100) ? 66801 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_669_a #VNAV PAGE
-    set: "`${(value == 100) ? 66901 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_670_a #FIX PAGE
-    set: "`${(value == 100) ? 67001 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_671_a #LEGS PAGE
-    set: "`${(value == 100) ? 67101 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_672_a #HOLD PAGE
-    set: "`${(value == 100) ? 67201 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_6721_a #FMC COMM PAGE
-    set: "`${(value == 100) ? 672101 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_673_a #PROG PAGE
-    set: "`${(value == 100) ? 67301 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_674_a #EXECUTE
-    set: "`${(value == 100) ? 67401 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_675_a #MENU PAGE
-    set: "`${(value == 100) ? 67501 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_676_a #NAV RAD PAGE
-    set: "`${(value == 100) ? 67601 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_677_a #PREV PAGE
-    set: "`${(value == 100) ? 67701 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_678_a #NEXT PAGE
-    set: "`${(value == 100) ? 67801 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_679_a #NUMPAD 1
-    set: "`${(value == 100) ? 67901 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_680_a #NUMPAD 2
-    set: "`${(value == 100) ? 68001 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_681_a #NUMPAD 3
-    set: "`${(value == 100) ? 68101 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_682_a #NUMPAD 4
-    set: "`${(value == 100) ? 68201 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_683_a #NUMPAD 5
-    set: "`${(value == 100) ? 68301 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_684_a #NUMPAD 6
-    set: "`${(value == 100) ? 68401 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_685_a #NUMPAD 7
-    set: "`${(value == 100) ? 68501 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_686_a #NUMPAD 8
-    set: "`${(value == 100) ? 68601 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_687_a #NUMPAD 9
-    set: "`${(value == 100) ? 68701 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_688_a #NUMPAD DECIMAL
-    set: "`${(value == 100) ? 68801 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_689_a #NUMPAD 0
-    set: "`${(value == 100) ? 68901 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_690_a #NUMPAD PLUS OR MINUS
-    set: "`${(value == 100) ? 69001 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_691_a #KEYPAD A
-    set: "`${(value == 100) ? 69101 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_692_a #KEYPAD B
-    set: "`${(value == 100) ? 69201 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_693_a #KEYPAD C
-    set: "`${(value == 100) ? 69301 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_694_a #KEYPAD D
-    set: "`${(value == 100) ? 69401 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_695_a #KEYPAD E
-    set: "`${(value == 100) ? 69501 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_696_a #KEYPAD F
-    set: "`${(value == 100) ? 69601 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_697_a #KEYPAD G
-    set: "`${(value == 100) ? 69701 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_698_a #KEYPAD H
-    set: "`${(value == 100) ? 69801 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_699_a #KEYPAD I
-    set: "`${(value == 100) ? 69901 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_700_a #KEYPAD J
-    set: "`${(value == 100) ? 70001 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_701_a #KEYPAD K
-    set: "`${(value == 100) ? 70101 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_702_a #KEYPAD L
-    set: "`${(value == 100) ? 70201 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_703_a #KEYPAD M
-    set: "`${(value == 100) ? 70301 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_704_a #KEYPAD N
-    set: "`${(value == 100) ? 70401 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_705_a #KEYPAD O
-    set: "`${(value == 100) ? 70501 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_706_a #KEYPAD P
-    set: "`${(value == 100) ? 70601 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_707_a #KEYPAD Q
-    set: "`${(value == 100) ? 70701 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_708_a #KEYPAD R
-    set: "`${(value == 100) ? 70801 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_709_a #KEYPAD S
-    set: "`${(value == 100) ? 70901 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_710_a #KEYPAD T
-    set: "`${(value == 100) ? 71001 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_711_a #KEYPAD U
-    set: "`${(value == 100) ? 71101 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_712_a #KEYPAD V
-    set: "`${(value == 100) ? 71201 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_713_a #KEYPAD W
-    set: "`${(value == 100) ? 71301 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_714_a #KEYPAD X
-    set: "`${(value == 100) ? 71401 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_715_a #KEYPAD Y
-    set: "`${(value == 100) ? 71501 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_716_a #KEYPAD Z
-    set: "`${(value == 100) ? 71601 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_717_a #KEYPAD SPACE
-    set: "`${(value == 100) ? 71701 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_718_a #KEYPAD DELETE
-    set: "`${(value == 100) ? 71801 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_719_a #KEYPAD FORWARD SLASH
-    set: "`${(value == 100) ? 71901 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_720_a #KEYPAD CLEAR
-    set: "`${(value == 100) ? 72001 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_725_a #BRT
-    set: "`${value > current ? 72501 : 72502} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_653_a, Number #LSK1L
+    set: "`${(value == 100) ? 65301 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_654_a, Number #LSK2L
+    set: "`${(value == 100) ? 65401 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_655_a, Number #LSK3L
+    set: "`${(value == 100) ? 65501 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_656_a, Number #LSK4L
+    set: "`${(value == 100) ? 65601 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_657_a, Number #LSK5L
+    set: "`${(value == 100) ? 65701 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_658_a, Number #LSK6L
+    set: "`${(value == 100) ? 65801 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_659_a, Number #LSK1R
+    set: "`${(value == 100) ? 65901 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_660_a, Number #LSK2R
+    set: "`${(value == 100) ? 66001 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_661_a, Number #LSK3R
+    set: "`${(value == 100) ? 66101 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_662_a, Number #LSK4R
+    set: "`${(value == 100) ? 66201 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_663_a, Number #LSK5R
+    set: "`${(value == 100) ? 66301 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_664_a, Number #LSK6R
+    set: "`${(value == 100) ? 66401 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_665_a, Number #INIT REF PAGE
+    set: "`${(value == 100) ? 66501 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_666_a, Number #RTE PAGE
+    set: "`${(value == 100) ? 66601 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_667_a, Number #DEP ARR PAGE
+    set: "`${(value == 100) ? 66701 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_668_a, Number #ALTN PAGE
+    set: "`${(value == 100) ? 66801 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_669_a, Number #VNAV PAGE
+    set: "`${(value == 100) ? 66901 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_670_a, Number #FIX PAGE
+    set: "`${(value == 100) ? 67001 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_671_a, Number #LEGS PAGE
+    set: "`${(value == 100) ? 67101 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_672_a, Number #HOLD PAGE
+    set: "`${(value == 100) ? 67201 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_6721_a, Number #FMC COMM PAGE
+    set: "`${(value == 100) ? 672101 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_673_a, Number #PROG PAGE
+    set: "`${(value == 100) ? 67301 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_674_a, Number #EXECUTE
+    set: "`${(value == 100) ? 67401 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_675_a, Number #MENU PAGE
+    set: "`${(value == 100) ? 67501 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_676_a, Number #NAV RAD PAGE
+    set: "`${(value == 100) ? 67601 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_677_a, Number #PREV PAGE
+    set: "`${(value == 100) ? 67701 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_678_a, Number #NEXT PAGE
+    set: "`${(value == 100) ? 67801 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_679_a, Number #NUMPAD 1
+    set: "`${(value == 100) ? 67901 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_680_a, Number #NUMPAD 2
+    set: "`${(value == 100) ? 68001 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_681_a, Number #NUMPAD 3
+    set: "`${(value == 100) ? 68101 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_682_a, Number #NUMPAD 4
+    set: "`${(value == 100) ? 68201 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_683_a, Number #NUMPAD 5
+    set: "`${(value == 100) ? 68301 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_684_a, Number #NUMPAD 6
+    set: "`${(value == 100) ? 68401 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_685_a, Number #NUMPAD 7
+    set: "`${(value == 100) ? 68501 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_686_a, Number #NUMPAD 8
+    set: "`${(value == 100) ? 68601 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_687_a, Number #NUMPAD 9
+    set: "`${(value == 100) ? 68701 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_688_a, Number #NUMPAD DECIMAL
+    set: "`${(value == 100) ? 68801 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_689_a, Number #NUMPAD 0
+    set: "`${(value == 100) ? 68901 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_690_a, Number #NUMPAD PLUS OR MINUS
+    set: "`${(value == 100) ? 69001 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_691_a, Number #KEYPAD A
+    set: "`${(value == 100) ? 69101 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_692_a, Number #KEYPAD B
+    set: "`${(value == 100) ? 69201 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_693_a, Number #KEYPAD C
+    set: "`${(value == 100) ? 69301 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_694_a, Number #KEYPAD D
+    set: "`${(value == 100) ? 69401 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_695_a, Number #KEYPAD E
+    set: "`${(value == 100) ? 69501 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_696_a, Number #KEYPAD F
+    set: "`${(value == 100) ? 69601 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_697_a, Number #KEYPAD G
+    set: "`${(value == 100) ? 69701 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_698_a, Number #KEYPAD H
+    set: "`${(value == 100) ? 69801 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_699_a, Number #KEYPAD I
+    set: "`${(value == 100) ? 69901 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_700_a, Number #KEYPAD J
+    set: "`${(value == 100) ? 70001 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_701_a, Number #KEYPAD K
+    set: "`${(value == 100) ? 70101 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_702_a, Number #KEYPAD L
+    set: "`${(value == 100) ? 70201 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_703_a, Number #KEYPAD M
+    set: "`${(value == 100) ? 70301 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_704_a, Number #KEYPAD N
+    set: "`${(value == 100) ? 70401 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_705_a, Number #KEYPAD O
+    set: "`${(value == 100) ? 70501 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_706_a, Number #KEYPAD P
+    set: "`${(value == 100) ? 70601 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_707_a, Number #KEYPAD Q
+    set: "`${(value == 100) ? 70701 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_708_a, Number #KEYPAD R
+    set: "`${(value == 100) ? 70801 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_709_a, Number #KEYPAD S
+    set: "`${(value == 100) ? 70901 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_710_a, Number #KEYPAD T
+    set: "`${(value == 100) ? 71001 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_711_a, Number #KEYPAD U
+    set: "`${(value == 100) ? 71101 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_712_a, Number #KEYPAD V
+    set: "`${(value == 100) ? 71201 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_713_a, Number #KEYPAD W
+    set: "`${(value == 100) ? 71301 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_714_a, Number #KEYPAD X
+    set: "`${(value == 100) ? 71401 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_715_a, Number #KEYPAD Y
+    set: "`${(value == 100) ? 71501 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_716_a, Number #KEYPAD Z
+    set: "`${(value == 100) ? 71601 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_717_a, Number #KEYPAD SPACE
+    set: "`${(value == 100) ? 71701 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_718_a, Number #KEYPAD DELETE
+    set: "`${(value == 100) ? 71801 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_719_a, Number #KEYPAD FORWARD SLASH
+    set: "`${(value == 100) ? 71901 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_720_a, Number #KEYPAD CLEAR
+    set: "`${(value == 100) ? 72001 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_725_a, Number #BRT
+    set: "`${value > current ? 72502 : 72501} (>K:ROTOR_BRAKE)`"
+    steps: 50
 
  # WEATHER RADAR CONTROL PANEL
-  - get: L:switch_576_a #LEFT TFR BUTTON
-    set: "`${(value == 100) ? 57601 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_577_a #LEFT WX BUTTON
-    set: "`${(value == 100) ? 57701 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_578_a #LEFT WX+T BUTTON
-    set: "`${(value == 100) ? 57801 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_579_a #LEFT MAP BUTTON
-    set: "`${(value == 100) ? 57901 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_580_a #LEFT GC BUTTON
-    set: "`${(value == 100) ? 58001 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_581_a #LEFT TILT ROTARY
-    set: "`${value > current ? 58101 : 58102} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_582_a #LEFT GAIN ROTARY
-    set: "`${value > current ? 58201 : 58202} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_583_a #WX AUTO BUTTON
-    set: "`${(value == 100) ? 58301 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_584_a #WX L/R BUTTON
-    set: "`${(value == 100) ? 58401 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_585_a #WX TEST BUTTON
-    set: "`${(value == 100) ? 58501 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_586_a #RIGHT TILT ROTARY
-    set: "`${value > current ? 58601 : 58602} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_587_a #RIGHT GAIN ROTARY
-    set: "`${value > current ? 58701 : 58702} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_588_a #RIGHT TFR BUTTON
-    set: "`${(value == 100) ? 58801 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_589_a #RIGHT WX BUTTON
-    set: "`${(value == 100) ? 58901 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_590_a #RIGHT WX+T BUTTON
-    set: "`${(value == 100) ? 59001 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_591_a #RIGHT MAP BUTTON
-    set: "`${(value == 100) ? 59101 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_592_a #RIGHT GC BUTTON
-    set: "`${(value == 100) ? 59201 : ''} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_576_a, Number #LEFT TFR BUTTON
+    set: "`${(value == 100) ? 57601 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_577_a, Number #LEFT WX BUTTON
+    set: "`${(value == 100) ? 57701 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_578_a, Number #LEFT WX+T BUTTON
+    set: "`${(value == 100) ? 57801 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_579_a, Number #LEFT MAP BUTTON
+    set: "`${(value == 100) ? 57901 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_580_a, Number #LEFT GC BUTTON
+    set: "`${(value == 100) ? 58001 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_581_a, Number #LEFT TILT ROTARY
+    set: "`${value > current ? 58102 : 58101} (>K:ROTOR_BRAKE)`"
+    steps: 1
+  - get: L:switch_582_a, Number #LEFT GAIN ROTARY
+    set: "`${value > current ? 58202 : 58201} (>K:ROTOR_BRAKE)`"
+    steps: 1
+  - get: L:switch_583_a, Number #WX AUTO BUTTON
+    set: "`${(value == 100) ? 58301 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_584_a, Number #WX L/R BUTTON
+    set: "`${(value == 100) ? 58401 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_585_a, Number #WX TEST BUTTON
+    set: "`${(value == 100) ? 58501 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_586_a, Number #RIGHT TILT ROTARY
+    set: "`${value > current ? 58602 : 58601} (>K:ROTOR_BRAKE)`"
+    steps: 1
+  - get: L:switch_587_a, Number #RIGHT GAIN ROTARY
+    set: "`${value > current ? 58702 : 58701} (>K:ROTOR_BRAKE)`"
+    steps: 1
+  - get: L:switch_588_a, Number #RIGHT TFR BUTTON
+    set: "`${(value == 100) ? 58801 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_589_a, Number #RIGHT WX BUTTON
+    set: "`${(value == 100) ? 58901 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_590_a, Number #RIGHT WX+T BUTTON
+    set: "`${(value == 100) ? 59001 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_591_a, Number #RIGHT MAP BUTTON
+    set: "`${(value == 100) ? 59101 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_592_a, Number #RIGHT GC BUTTON
+    set: "`${(value == 100) ? 59201 : 0} (>K:ROTOR_BRAKE)`"
 
  # OBSERVER AUDIO PANEL
-  - get: L:switch_648_a #OBSERVER AUDIO SELECTOR
+  - get: L:switch_648_a, Number #OBSERVER AUDIO SELECTOR
     set: "`${value > current ? 64802 : 64801} (>K:ROTOR_BRAKE)`"
+    steps: 50
 
  # ENGINE FIRE PANEL
-  - get: L:switch_6511_a #DISCHARGE LEFT ENG PULL OUT
-    set: "`${value * -0.03 + 651104} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_651_a #DISCHARGE LEFT ENG
-    set: "`${value > current ? 65102 : 65101} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_6521_a #DISCHARGE RIGHT ENG PULL OUT
-    set: "`${value * -0.03 + 652104} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_652_a #DISCHARGE RIGHT ENG
-    set: "`${value > current ? 65202 : 65201} (>K:ROTOR_BRAKE)`"
+  # 0 = in, 10/30 = pulled, 20/40 = turned (fires the bottle). Has to go back to the middle before going in
+  - get: L:switch_6512_a, Number #ENGINE 1 FIRE HANDLE UNLOCK
+    set: "`(L:switch_6512_a) 50 > ${value} 50 > != (L:switch_651_a) 0 == and if{ 651201 (>K:ROTOR_BRAKE) }`"
+  - get: L:switch_651_a, Number #ENGINE 1 FIRE HANDLE
+    set: "`${value == 0 ? 651101 : current == 0 ? '(L:switch_6512_a) 50 < if{ 651201 (>K:ROTOR_BRAKE) } 651101' : value == 20 ? 65101 : value == 40 ? 65102 : current == 20 ? 65102 : current == 40 ? 65101 : 0} (>K:ROTOR_BRAKE)`"
+    steps: 10
+  # 0 = in, 10/30 = pulled, 20/40 = turned (fires the bottle). Has to go back to the middle before going in
+  - get: L:switch_6522_a, Number #ENGINE 2 FIRE HANDLE UNLOCK
+    set: "`(L:switch_6522_a) 50 > ${value} 50 > != (L:switch_652_a) 0 == and if{ 652201 (>K:ROTOR_BRAKE) }`"
+  - get: L:switch_652_a, Number #ENGINE 2 FIRE HANDLE
+    set: "`${value == 0 ? 652101 : current == 0 ? '(L:switch_6522_a) 50 < if{ 652201 (>K:ROTOR_BRAKE) } 652101' : value == 20 ? 65201 : value == 40 ? 65202 : current == 20 ? 65202 : current == 40 ? 65201 : 0} (>K:ROTOR_BRAKE)`"
+    steps: 10
 
  # TRIM PANEL
-  - get: L:switch_727_a #AILERON WING DOWN SWITCH
-  - get: L:switch_729_a #MANUAL TRIM CANCEL BUTTON
+  - get: L:switch_727_a, Number #AILERON WING DOWN SWITCH
+  - get: L:switch_729_a, Number #MANUAL TRIM CANCEL BUTTON
     set: "`${value * -0.03 + 72904} (>K:ROTOR_BRAKE)`"
-  - get: L:RudderTrimKnob #RUDDER TRIM ROTARY
+  - get: L:RudderTrimKnob, Number #RUDDER TRIM ROTARY
   - get: A:RUDDER TRIM PCT, Position 16k
     set: (>K:RUDDER_TRIM_SET_EX1)
   - get: A:ELEVATOR TRIM PCT, Position 16k
     set: (>K:ELEVATOR_TRIM_SET)
+    flying: pic
   - get: A:AILERON TRIM PCT, Position 16k
     set: (>K:AILERON_TRIM_SET_EX1)
 
  # TRANSPONDER PANEL
-  - get: L:switch_751_a #XPNDR 1/2
+  - get: L:switch_751_a, Number #XPNDR 1/2
     set: 75101 (>K:ROTOR_BRAKE)
-  - get: L:switch_749_a #TCAS SELECTOR
+  - get: L:switch_749_a, Number #TCAS SELECTOR
     set: "`${value > current ? 74902 : 74901} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_7491_a #TCAS TEST
+    steps: 10
+  - get: L:switch_7491_a, Number #TCAS TEST
     set: 749101 (>K:ROTOR_BRAKE)
-  - get: L:switch_743_a #ALT SOURCE
+  - get: L:switch_743_a, Number #ALT SOURCE
     set: 74302 (>K:ROTOR_BRAKE)
   - get: A:TRANSPONDER CODE:1, BCO16 # XPDR Code
     set: (>K:XPNDR_SET)
-  - get: L:switch_746_a #IDENT
-    set: "`${(value == 100) ? 74601 : ''} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_7431_a #LEFT ABV/N/BLW SELECTOR
+  - get: L:switch_746_a, Number #IDENT
+    set: "`${(value == 100) ? 74601 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:switch_7431_a, Number #LEFT ABV/N/BLW SELECTOR
     set: "`${value > current ? 743102 : 743101} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_7432_a #LEFT ABS RELEASE SWITCH
+    steps: 50
+  - get: L:switch_7432_a, Number #LEFT ABS RELEASE SWITCH
     set: 743201 (>K:ROTOR_BRAKE)
-  - get: L:switch_7433_a #RIGHT ABV/N/BLW SELECTOR
+  - get: L:switch_7433_a, Number #RIGHT ABV/N/BLW SELECTOR
     set: "`${value > current ? 743302 : 743301} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_7434_a #RIGHT ABS RELEASE SWITCH
+    steps: 50
+  - get: L:switch_7434_a, Number #RIGHT ABS RELEASE SWITCH
     set: 743401 (>K:ROTOR_BRAKE)
 
  # EVACTUATION PANEL
-  - get: L:switch_741_a #HORN SHUTOFF
+  - get: L:switch_741_a, Number #HORN SHUTOFF
     set: 74101 (>K:ROTOR_BRAKE)
-  - get: L:switch_742_a #EVAC TEST BUTTON
+  - get: L:switch_742_a, Number #EVAC TEST BUTTON
     set: "`${value * -0.03 + 74204} (>K:ROTOR_BRAKE)`"
-  - get: L:switch_740_a #COMMAND GUARD
+  - get: L:switch_740_a, Number #COMMAND GUARD
     set: 74001 (>K:ROTOR_BRAKE)
-  - get: L:switch_739_a #COMMAND SWITCH
+  - get: L:switch_739_a, Number #COMMAND SWITCH
     set: 73901 (>K:ROTOR_BRAKE)
 
  # LIGHTS PANEL
-  - get: L:switch_735_a #FLOOR LIGHTS
+  - get: L:switch_735_a, Number #FLOOR LIGHTS
     set: "`${(()=>{const p = Math.round(current / 100);let z = 0;if (value === 100) z = 2;else if (value === 200) z = 1;else z = 0;if (z === p) return '';return z > p ? 73502 : 73501;})()} (>K:ROTOR_BRAKE)`"
-  - get: L:PED_FLOOD_LIGHT_CONTROL #FLOOD LIGHTS
-  - get: L:PED_PANEL_LIGHT_CONTROL #PANEL LIGHTS
+  - get: L:PED_FLOOD_LIGHT_CONTROL, Number #FLOOD LIGHTS
+  - get: L:PED_PANEL_LIGHT_CONTROL, Number #PANEL LIGHTS
 
  # CABIN
-  - get: L:door_cockpit #COCKPIT DOOR
+  - get: L:door_cockpit, Number #COCKPIT DOOR
 
  # DOORS
-##  - get: L:7X7XCabinDoor1L #OPEN AND CLOSE L1 DOOR
-##  - get: L:7X7XCabinDoor2L #OPEN AND CLOSE L2 DOOR
-##  - get: L:7X7XCabinDoor3L #OPEN AND CLOSE L3 DOOR
-##  - get: L:7X7XCabinDoor4L #OPEN AND CLOSE L4 DOOR
-##  - get: L:7X7XCabinDoor5L #OPEN AND CLOSE L5 DOOR
-##  - get: L:7X7XCabinDoor1R #OPEN AND CLOSE R1 DOOR
-##  - get: L:7X7XCabinDoor2R #OPEN AND CLOSE R2 DOOR
-##  - get: L:7X7XCabinDoor3R #OPEN AND CLOSE R3 DOOR
-##  - get: L:7X7XCabinDoor4R #OPEN AND CLOSE R4 DOOR
-##  - get: L:7X7XCabinDoor5R #OPEN AND CLOSE R5 DOOR
-
+ # doors already open with the tablet click, this is only if a click got lost
+ # (only when fully open or closed)
+  - get: L:7X7XCabinDoor1L, Number
+    set: "`${value === 100 && current === 0 || value === 0 && current === 100 ? 1401101 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:7X7XCabinDoor1R, Number
+    set: "`${value === 100 && current === 0 || value === 0 && current === 100 ? 1401201 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:7X7XCabinDoor2L, Number
+    set: "`${value === 100 && current === 0 || value === 0 && current === 100 ? 1401301 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:7X7XCabinDoor2R, Number
+    set: "`${value === 100 && current === 0 || value === 0 && current === 100 ? 1401401 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:7X7XCabinDoor3L, Number
+    set: "`${value === 100 && current === 0 || value === 0 && current === 100 ? 1401501 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:7X7XCabinDoor3R, Number
+    set: "`${value === 100 && current === 0 || value === 0 && current === 100 ? 1401601 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:7X7XCabinDoor4L, Number
+    set: "`${value === 100 && current === 0 || value === 0 && current === 100 ? 1401701 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:7X7XCabinDoor4R, Number
+    set: "`${value === 100 && current === 0 || value === 0 && current === 100 ? 1401801 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:7X7XCabinDoor5L, Number
+    set: "`${value === 100 && current === 0 || value === 0 && current === 100 ? 1401901 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:7X7XCabinDoor5R, Number
+    set: "`${value === 100 && current === 0 || value === 0 && current === 100 ? 1402001 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:7X7XforwardcargoDoor, Number
+    set: "`${value === 100 && current === 0 || value === 0 && current === 100 ? 1402101 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:7X7XaftcargoDoor, Number
+    set: "`${value === 100 && current === 0 || value === 0 && current === 100 ? 1402201 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:7X7XbulkcargoDoor, Number
+    set: "`${value === 100 && current === 0 || value === 0 && current === 100 ? 1402301 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:7X7XmaincargoDoor, Number
+    set: "`${value === 100 && current === 0 || value === 0 && current === 100 ? 1402401 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:7X7XavionicsDoor, Number
+    set: "`${value === 100 && current === 0 || value === 0 && current === 100 ? 1402501 : 0} (>K:ROTOR_BRAKE)`"
+  - get: L:7X7XEEDoor, Number
+    set: "`${value === 100 && current === 0 || value === 0 && current === 100 ? 1402601 : 0} (>K:ROTOR_BRAKE)`"
 
  # EXTERNAL DOORS/CONNECTIONS/OPTIONS
-  - get: L:7X7X_WheelChocks #WHEEL CHOCKS
-  - get: L:7X7XRightFuelJettison #FUEL JETTISON RIGHT
-  - get: L:7X7XLeftFuelJettison #FUEL JETTISON LEFT
-  - get: L:7X7X_HSTAB_shake #STAB SHAKE
-  - get: L:TPX200S_Tug_Pivot #TUG PIVOT
-  - get: L:7X7X_Lav_Door #LAVATORY DOOR
-  - get: L:7X7X_Water_Door #WATER DOOR
-  - get: L:7X7X_Refuel_Door #REFUEL DOOR
-  - get: L:7X7X_AirCond_Door #AIR COND DOOR
-  - get: L:7X7X_AirStart_Door #AIR STARTER DOOR
-  - get: L:7X7X_Power_Door #POWER DOOR
-  - get: L:7X7X_terminalpowerconnection #TERMINAL POWER
-  - get: L:7X7X_tailskid #TAILSKID
-  - get: L:TPU_S_Hose #TPU S HOSE
-  - get: L:TPU_D_Hose #TPU D HOSE
-  - get: L:GPU_D_Hose #GPU D HOSE
-  - get: L:7X7X_GPU_D #GPU D
-  - get: L:7X7X_GSU #GSU
-  - get: L:7X7X_AirStartCart
-  - get: L:7X7X_tailstand
-  - get: L:7X7X_fifth_engine
-  - get: L:747X_APU_exhaust
-  - get: L:7X7X_ReFuel_Panel
-  - get: L:747X_Lower_Deck_Forward_cargo
-  - get: L:747X_Lower_Deck_Aft_cargo
-  - get: L:747X_Bulk_Cargo
-  - get: L:747X_Main_Cargo
-  - get: L:TaxiLightsInstalled
-  - get: L:Antenna_WIFI_FWD
-  - get: L:Antenna_WIFI_AFT
-  - get: L:Antenna_SATCOM1_FWD
-  - get: L:Antenna_VHF1_FWD
-  - get: L:Antenna_VHF2_AFT
-  - get: L:switch_768_74X
-  - get: L:7X7X_Belly_LL_Enabled
-  - get: L:7X7X_scimitars_enabled
-  - get: L:7X7X_winglets_enabled
-  - get: L:7X7X_wingtip_enabled
-  - get: L:7X7X_PIP_package
-  - get: L:7X7X_nonPIP_package
-  - get: L:7X7X_LED_lighting
-  - get: L:7X7X_nonLED_lighting
-  - get: L:TPX200S_Tug
-  - get: L:7X7X_Main_Cargo
-  - get: L:7X7X_Lower_Deck_Forward_Cargo
-  - get: L:7X7X_Lower_Deck_Aft_Cargo
-  - get: L:7X7X_Main_Cargo_25
-  - get: L:7X7X_Main_Cargo_50
-  - get: L:7X7X_Main_Cargo_75
-  - get: L:7X7X_Main_Cargo_100
-  - get: L:7X7X_Lower_Deck_Cargo_100
-  - get: L:7X7X_Lower_Deck_Cargo_75
-  - get: L:7X7X_Lower_Deck_Cargo_50
-  - get: L:7X7X_Lower_Deck_Cargo_25
-  - get: L:7X7X_wheelbrake_12
-  - get: L:7X7X_wheelbrake_10
-  - get: L:7X7X_wheelbrake_09
-  - get: L:7X7X_wheelbrake_08
-  - get: L:7X7X_wheelbrake_07
-  - get: L:7X7X_wheelbrake_06
-  - get: L:7X7X_wheelbrake_05
-  - get: L:7X7X_wheelbrake_04
-  - get: L:7X7X_wheelbrake_03
-  - get: L:7X7X_wheelbrake_02
-  - get: L:7X7X_wheelbrake_01
-  - get: L:capt_headrest
-  - get: L:fo_seat
-  - get: L:fo_headrest
-  - get: L:yoke_captain
-  - get: L:yoke_fo
-  - get: L:efb_inst_captain
-  - get: L:efb_inst_fo
-  - get: L:AirframeOptions
-  - get: L:ShortFieldPlacard
-  - get: L:AutoIgnitionOption
-  - get: L:RMIOption
-  - get: L:FuelCutoffOption
-  - get: L:PressPanelOption
-  - get: L:ProbeHeatLabelOption
-  - get: L:NoSmokeNoElectronics
-  - get: L:AuxFuelPanelOption
-  - get: L:AuxBatteryOption
-  - get: L:LandingLightOptions
-  - get: L:AuxFuelBleedOptions
-  - get: L:efb_captain
-  - get: L:efb_fo
-  - get: L:7X7X_Belly_LL_Disabled
-  - get: A:FUEL TANK CENTER LEVEL, Percent
-    set: "`${value} 1 (>A:FUEL TANK CENTER LEVEL)`"
-  - get: A:FUEL TANK CENTER2 LEVEL, Percent
-    set: "`${value} 1 (>A:FUEL TANK CENTER2 LEVEL)`"
-  - get: A:FUEL TANK CENTER3 LEVEL, Percent
-    set: "`${value} 1 (>A:FUEL TANK CENTER3 LEVEL)`"	
-  - get: A:FUEL TANK RIGHT MAIN LEVEL, Percent
-    set: "`${value} 1 (>A:FUEL TANK RIGHT MAIN LEVEL)`"
-  - get: A:FUEL TANK LEFT MAIN LEVEL, Percent
-    set: "`${value} 1 (>A:FUEL TANK LEFT MAIN LEVEL)`"	
-  - get: A:PAYLOAD STATION WEIGHT:1, Pounds
-    set: "`${value} 1 (>A:PAYLOAD STATION WEIGHT:1)`"
-  - get: A:PAYLOAD STATION WEIGHT:2, Pounds
-    set: "`${value} 1 (>A:PAYLOAD STATION WEIGHT:2)`"
-  - get: A:PAYLOAD STATION WEIGHT:3, Pounds
-    set: "`${value} 1 (>A:PAYLOAD STATION WEIGHT:3)`"
-  - get: A:PAYLOAD STATION WEIGHT:4, Pounds
-    set: "`${value} 1 (>A:PAYLOAD STATION WEIGHT:4)`"
-  - get: A:PAYLOAD STATION WEIGHT:5, Pounds
-    set: "`${value} 1 (>A:PAYLOAD STATION WEIGHT:5)`"
-  - get: A:PAYLOAD STATION WEIGHT:6, Pounds
-    set: "`${value} 1 (>A:PAYLOAD STATION WEIGHT:6)`"
-  - get: A:PAYLOAD STATION WEIGHT:7, Pounds
-    set: "`${value} 1 (>A:PAYLOAD STATION WEIGHT:7)`"
-  - get: A:PAYLOAD STATION WEIGHT:8, Pounds
-    set: "`${value} 1 (>A:PAYLOAD STATION WEIGHT:8)`"
-  - get: A:PAYLOAD STATION WEIGHT:9, Pounds
-    set: "`${value} 1 (>A:PAYLOAD STATION WEIGHT:9)`"
-  - get: A:PAYLOAD STATION WEIGHT:10, Pounds
-    set: "`${value} 1 (>A:PAYLOAD STATION WEIGHT:10)`"
-  - get: A:PAYLOAD STATION WEIGHT:11, Pounds
-    set: "`${value} 1 (>A:PAYLOAD STATION WEIGHT:11)`"
-  - get: A:PAYLOAD STATION WEIGHT:12, Pounds
-    set: "`${value} 1 (>A:PAYLOAD STATION WEIGHT:12)`"
-  - get: A:PAYLOAD STATION WEIGHT:13, Pounds
-    set: "`${value} 1 (>A:PAYLOAD STATION WEIGHT:13)`"
-  - get: A:PAYLOAD STATION WEIGHT:14, Pounds
-    set: "`${value} 1 (>A:PAYLOAD STATION WEIGHT:14)`"
-  - get: A:PAYLOAD STATION WEIGHT:15, Pounds
-    set: "`${value} 1 (>A:PAYLOAD STATION WEIGHT:15)`"
-  - get: A:PAYLOAD STATION WEIGHT:16, Pounds
-    set: "`${value} 1 (>A:PAYLOAD STATION WEIGHT:16)`"
-  - get: A:PAYLOAD STATION WEIGHT:17, Pounds
-    set: "`${value} 1 (>A:PAYLOAD STATION WEIGHT:17)`"
-  - get: A:PAYLOAD STATION WEIGHT:18, Pounds
-    set: "`${value} 1 (>A:PAYLOAD STATION WEIGHT:18)`"
-  - get: A:PAYLOAD STATION WEIGHT:19, Pounds
-    set: "`${value} 1 (>A:PAYLOAD STATION WEIGHT:19)`"
-  - get: A:PAYLOAD STATION WEIGHT:20, Pounds
-    set: "`${value} 1 (>A:PAYLOAD STATION WEIGHT:20)`"	
-  - get: A:PAYLOAD STATION WEIGHT:21, Pounds
-    set: "`${value} 1 (>A:PAYLOAD STATION WEIGHT:21)`"
-  - get: A:PAYLOAD STATION WEIGHT:22, Pounds
-    set: "`${value} 1 (>A:PAYLOAD STATION WEIGHT:22)`"
-  - get: A:PAYLOAD STATION WEIGHT:23, Pounds
-    set: "`${value} 1 (>A:PAYLOAD STATION WEIGHT:23)`"
-  - get: A:PAYLOAD STATION WEIGHT:24, Pounds
-    set: "`${value} 1 (>A:PAYLOAD STATION WEIGHT:24)`"
-  - get: A:PAYLOAD STATION WEIGHT:25, Pounds
-    set: "`${value} 1 (>A:PAYLOAD STATION WEIGHT:25)`"
-  - get: A:PAYLOAD STATION WEIGHT:26, Pounds
-    set: "`${value} 1 (>A:PAYLOAD STATION WEIGHT:26)`"
-  - get: A:PAYLOAD STATION WEIGHT:27, Pounds
-    set: "`${value} 1 (>A:PAYLOAD STATION WEIGHT:27)`"
-  - get: A:PAYLOAD STATION WEIGHT:28, Pounds
-    set: "`${value} 1 (>A:PAYLOAD STATION WEIGHT:28)`"
-  - get: A:PAYLOAD STATION WEIGHT:29, Pounds
-    set: "`${value} 1 (>A:PAYLOAD STATION WEIGHT:29)`"	
-  - get: A:PAYLOAD STATION WEIGHT:30, Pounds
-    set: "`${value} 1 (>A:PAYLOAD STATION WEIGHT:30)`"
-  - get: A:PAYLOAD STATION WEIGHT:31, Pounds
-    set: "`${value} 1 (>A:PAYLOAD STATION WEIGHT:31)`"
-  - get: A:PAYLOAD STATION WEIGHT:32, Pounds
-    set: "`${value} 1 (>A:PAYLOAD STATION WEIGHT:32)`"
-  - get: A:PAYLOAD STATION WEIGHT:33, Pounds
-    set: "`${value} 1 (>A:PAYLOAD STATION WEIGHT:33)`"	
+  - get: L:7X7X_WheelChocks, Number #WHEEL CHOCKS
+  - get: L:7X7XRightFuelJettison, Number #FUEL JETTISON RIGHT
+  - get: L:7X7XLeftFuelJettison, Number #FUEL JETTISON LEFT
+  - get: L:7X7X_HSTAB_shake, Number #STAB SHAKE
+  - get: L:TPX200S_Tug_Pivot, Number #TUG PIVOT
+  - get: L:7X7X_Lav_Door, Number #LAVATORY DOOR
+  - get: L:7X7X_Water_Door, Number #WATER DOOR
+  - get: L:7X7X_Refuel_Door, Number #REFUEL DOOR
+  - get: L:7X7X_AirCond_Door, Number #AIR COND DOOR
+  - get: L:7X7X_AirStart_Door, Number #AIR STARTER DOOR
+  - get: L:7X7X_Power_Door, Number #POWER DOOR
+  - get: L:7X7X_terminalpowerconnection, Number #TERMINAL POWER
+  - get: L:7X7X_tailskid, Number #TAILSKID
+  - get: L:TPU_S_Hose, Number #TPU S HOSE
+  - get: L:TPU_D_Hose, Number #TPU D HOSE
+  - get: L:GPU_D_Hose, Number #GPU D HOSE
+  - get: L:7X7X_GPU_D, Number #GPU D
+  - get: L:7X7X_GSU, Number #GSU
+  - get: L:7X7X_AirStartCart, Number
+  - get: L:7X7X_tailstand, Number
+  - get: L:7X7X_fifth_engine, Number
+  - get: L:747X_APU_exhaust, Number
+  - get: L:7X7X_ReFuel_Panel, Number
+  - get: L:747X_Lower_Deck_Forward_cargo, Number
+  - get: L:747X_Lower_Deck_Aft_cargo, Number
+  - get: L:747X_Bulk_Cargo, Number
+  - get: L:747X_Main_Cargo, Number
+  - get: L:switch_768_74X, Number
+  - get: L:TPX200S_Tug, Number
+  - get: L:7X7X_Main_Cargo, Number
+  - get: L:7X7X_Lower_Deck_Forward_Cargo, Number
+  - get: L:7X7X_Lower_Deck_Aft_Cargo, Number
+  - get: L:7X7X_Main_Cargo_25, Number
+  - get: L:7X7X_Main_Cargo_50, Number
+  - get: L:7X7X_Main_Cargo_75, Number
+  - get: L:7X7X_Main_Cargo_100, Number
+  - get: L:7X7X_Lower_Deck_Cargo_100, Number
+  - get: L:7X7X_Lower_Deck_Cargo_75, Number
+  - get: L:7X7X_Lower_Deck_Cargo_50, Number
+  - get: L:7X7X_Lower_Deck_Cargo_25, Number
+  - get: L:7X7X_wheelbrake_12, Number
+  - get: L:7X7X_wheelbrake_10, Number
+  - get: L:7X7X_wheelbrake_09, Number
+  - get: L:7X7X_wheelbrake_08, Number
+  - get: L:7X7X_wheelbrake_07, Number
+  - get: L:7X7X_wheelbrake_06, Number
+  - get: L:7X7X_wheelbrake_05, Number
+  - get: L:7X7X_wheelbrake_04, Number
+  - get: L:7X7X_wheelbrake_03, Number
+  - get: L:7X7X_wheelbrake_02, Number
+  - get: L:7X7X_wheelbrake_01, Number
+  - get: L:capt_headrest, Number
+  - get: L:fo_seat, Number
+  - get: L:fo_headrest, Number
+  - get: L:yoke_captain, Number
+  - get: L:yoke_fo, Number
+  - get: L:efb_inst_captain, Number
+  - get: L:efb_inst_fo, Number
+  - get: L:efb_captain, Number
+  - get: L:efb_fo, Number
+
+ # AUTOPILOT AND AUTOTHROTTLE: buttons are above. If a light is different
+ # from the pilot in control's, the button is pressed again
+  - get: L:switch_2031_a, Number # LEFT A/P light
+    set: "`${value > 0.5 ? 20301 : 108401} (>K:ROTOR_BRAKE)`"
+    repair: true
+    pic: true
+  - get: L:switch_2071_a, Number # A/T light
+    set: "`${value > 0.5 ? 20701 : 50201} (>K:ROTOR_BRAKE)`"
+    repair: true
+    pic: true
+  - get: L:switch_2111_a, Number # LNAV light
+    set: "`${value > 0.5 ? 21101 : 0} (>K:ROTOR_BRAKE)`"
+    repair: true
+    pic: true
+  - get: L:switch_2121_a, Number # VNAV light
+    set: "`${value > 0.5 ? 21201 : 0} (>K:ROTOR_BRAKE)`"
+    repair: true
+    pic: true
+  - get: L:switch_2131_a, Number # FLCH light
+    set: "`${value > 0.5 ? 21301 : 0} (>K:ROTOR_BRAKE)`"
+    repair: true
+    pic: true
+  - get: L:switch_2191_a, Number # HDG HOLD light
+    set: "`${value > 0.5 ? 21901 : 0} (>K:ROTOR_BRAKE)`"
+    repair: true
+    pic: true
+  - get: L:switch_2231_a, Number # V/S FPA light
+    set: "`${value > 0.5 ? 22301 : 0} (>K:ROTOR_BRAKE)`"
+    repair: true
+    pic: true
+  - get: L:switch_2261_a, Number # ALT HOLD light
+    set: "`${value > 0.5 ? 22601 : 0} (>K:ROTOR_BRAKE)`"
+    repair: true
+    pic: true
+  - get: L:switch_2271_a, Number # LOC light
+    set: "`${value > 0.5 ? 22701 : 0} (>K:ROTOR_BRAKE)`"
+    repair: true
+    pic: true
+  - get: L:switch_2281_a, Number # APP light
+    set: "`${value > 0.5 ? 22801 : 0} (>K:ROTOR_BRAKE)`"
+    repair: true
+    pic: true
+
+ # NOT IN THE ORIGINAL PROFILE
+  - get: L:switch_6512_a, Number # LEFT ENGINE FIRE OVERRIDE
+    set: 651201 (>K:ROTOR_BRAKE)
+  - get: L:switch_6522_a, Number # RIGHT ENGINE FIRE OVERRIDE
+    set: 652201 (>K:ROTOR_BRAKE)
+  - get: L:switch_1110_a, Number # GPWS RUNWAY OVERRIDE GUARD
+    set: 111001 (>K:ROTOR_BRAKE)
+  - get: L:switch_1109_a, Number # GPWS RUNWAY OVERRIDE
+    set: 110901 (>K:ROTOR_BRAKE)
+  - get: L:keyboard_one, Number
+  - get: L:worktable_obs_l, Number
+  - get: L:worktable_obs_r, Number
+  - get: L:maplight_L_drag_h, Number
+  - get: L:maplight_L_drag_v, Number
+  - get: L:maplight_R_drag_h, Number
+  - get: L:maplight_R_drag_v, Number

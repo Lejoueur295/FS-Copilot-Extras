@@ -1,0 +1,25 @@
+# Microsoft / Miltech C-17 (see README.txt)
+name: C-17
+aircraft: microsoft-aircraft-c17
+
+switches:
+  - name: Sync audio panels (ACP)
+    about: Off, each pilot keeps their own.
+    variables: [B:INSTRUMENT_ICS_*, B:INSTRUMENT_KNOB_ICS_*, B:INSTRUMENT_SWITCH_ICS_*, B:INSTRUMENT_SWITCH_KNOB_R_*,
+                B:INSTRUMENT_MIC_SEL_*, B:INSTRUMENT_MKR_SKE_KNOB, B:INSTRUMENT_KNOB_LM_ICS_*, B:INSTRUMENT_SWITCH_LM_ICS_*]
+
+weights: yes
+position: yes
+
+controls:
+  linked: yes                   # sticks, pedals and tillers are linked
+
+# 0 = idle, below 0 = reverse. Last one to move them has them
+levers: ["A:GENERAL ENG THROTTLE LEVER POSITION:1", "A:GENERAL ENG THROTTLE LEVER POSITION:2", "A:GENERAL ENG THROTTLE LEVER POSITION:3", "A:GENERAL ENG THROTTLE LEVER POSITION:4"]
+levers_driven: "A:AUTOPILOT THROTTLE ARM"
+
+screens:
+  # keeps the same page open if a key gets lost, the keys are in the profile
+  tabs:
+    - {screen: WT21_FMC_1, router: fsInstrument.router}
+    - {screen: WT21_FMC_2, router: fsInstrument.router}

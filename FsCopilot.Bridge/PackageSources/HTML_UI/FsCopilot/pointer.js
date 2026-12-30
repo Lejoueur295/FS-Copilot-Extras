@@ -10,11 +10,16 @@
  * Coherent GT is Chrome 49: MouseEvent only, no optional chaining, no ??, no class fields.
  */
 class Pointer {
-    constructor(instrument, key) {
+    // glass: a Wasm display. It samples the mouse, so it needs a hover first and a real hold.
+    constructor(instrument, key, glass) {
         this._instrument = instrument;
         this.key = key;
+        this._glass = glass === true;
+        this._replayFns = [];
         this._listeners = [];
         this._captureFns = [];
+        this._doneFns = [];
+        this._more = 0;             // gestures for this display still waiting in the app
         // echo: our own replayed events seen by capture, two per replayed press.
         this._stats = {captured: 0, replayed: 0, missed: 0, echo: 0, outside: 0, locked: 0, stalled: 0};
         this._pendingDown = null;
@@ -42,6 +47,11 @@ class Pointer {
         this._listen(document, 'mousedown', (ev) => this._onDown(ev));
         this._listen(document, 'mousemove', (ev) => this._onMove(ev));
         this._listen(document, 'mouseup', (ev) => this._onUp(ev));
+        this._hover = false;    // this PC's own mouse is on this display
+        this._listen(document, 'mouseenter', (ev) => { if (!ev.selfEmit && (!this._about || this._instrument.contains(ev.target))) this._hover = true; });
+        this._listen(document, 'mouseleave', (ev) => {
+            if (!ev.selfEmit && (ev.target === this._instrument || ev.target === this._canvas(ev.target))) this._hover = false;
+        });
 
         // No renewal means the app is gone, and a blocking overlay must not outlive it.
         this._watchdog = setInterval(() => {
@@ -52,13 +62,13 @@ class Pointer {
         }, 2000);
 
         // A fixed global, so it works even if every other handle is lost.
-        window.fscUnlock = () => {
-            this._overlayMuted = true;
-            this._debugHold = false;
-            this._clearLostTimer();
-            this._endReplayNotice();
-            this._overlay.remove();
-        };
+        window.fscUnlock = () => (window.fscPointers || [this]).forEach((p) => {
+            p._overlayMuted = true;
+            p._debugHold = false;
+            p._clearLostTimer();
+            p._endReplayNotice();
+            p._overlay.remove();
+        });
 
         // Debug: fscOverlay('connecting'|'degraded'|'replaying'|'lost'|'clear') holds a state.
         window.fscOverlay = (state) => {
@@ -82,6 +92,193 @@ class Pointer {
 
     onCapture(fn) { this._captureFns.push(fn); }
 
+    // A350Keys. A typed key travels as a press with a marker button, because the app's queue carries nothing else:
+    // button = 240 + side, hold = key number.
+    useKeys(link) {
+        this._keys = link;
+        if (this._glass && !this._pageTimer && /^DU_A350_4$|^DU_A380_[45]$/.test(this.key)) this._watchPages();
+    }
+
+    // A display drawn by the aircraft (WASM) from the Extras file: {page: a variable, hover: yes or no}.
+    useWasm(about) { this._about = about; }
+
+    isWasm() { return !!this._about; }
+
+    static isKey(msg) { return msg.k === 'press' && msg.button > Pointer.KEY_BUTTON && msg.button <= Pointer.KEY_BUTTON + 2; }
+
+    captureKey(side, key) {
+        const now = Date.now();
+        const gap = this._gapBefore(now);
+        this._lastGestureEnd = now;
+        this._emit({v: 5, k: 'press', key: this.key, nx: -1, ny: -1, ux: -1, uy: -1,
+            hold: key, gap: gap, button: Pointer.KEY_BUTTON + side, x: this._keyPage(key)});
+    }
+
+    // The MFD page a key was typed on: the MFD this pilot clicked last. A key that opens a page belongs to none.
+    _keyPage(key) {
+        if (!this._glass || key >= Pointer.FIRST_PAGE_KEY) return '';
+        if (this.key === 'DU_A350_4' && typeof this._ownX !== 'number') return '';
+        const tag = this._pages(this._ownX);
+        const m = /^m([12]):(\d+)$/.exec(tag);
+        if (!m) return '';
+        const seen = this._seen && this._seen[m[1]];
+        if (!seen) return tag;
+        const page = seen.page !== m[2] ? seen.page : (Date.now() - seen.at < Pointer.PAGE_NEW_MS && seen.before ? seen.before : m[2]);
+        return 'm' + m[1] + ':' + page;
+    }
+
+    _watchPages() {
+        this._seen = {};
+        const look = () => {
+            [0.25, 0.75].forEach((nx) => {
+                const m = /^m([12]):(\d+)$/.exec(this._pages(nx));
+                if (!m) return;
+                const s = this._seen[m[1]];
+                if (!s) this._seen[m[1]] = {page: m[2], before: '', at: Date.now()};
+                else if (s.page !== m[2]) { s.before = s.page; s.page = m[2]; s.at = Date.now(); }
+            });
+        };
+        look();
+        this._pageTimer = setInterval(look, 50);
+    }
+
+    _replayKey(msg, done) {
+        if (!this._keys) { this._stats.missed++; this._result = 'failed'; return -1; }
+        this._keys.press(msg.button - Pointer.KEY_BUTTON, msg.hold, (ok) => {
+            if (ok) this._stats.replayed++; else { this._stats.missed++; this._result = 'failed'; }
+            done();
+        });
+        return 1000;
+    }
+
+    // Tablet typing. A key typed into a tablet field travels with the field's position (button = TEXT_BUTTON, hold
+    // = key number), so the other tablet types it into the field at that place even if that field doesn't have the
+    // focus there.
+    captureText(key) {
+        const now = Date.now();
+        const gap = this._gapBefore(now);
+        this._lastGestureEnd = now;
+        let nx = -1, ny = -1;
+        const el = Pointer.textField(document.activeElement);
+        const r = this._rect();
+        if (el && r.width && r.height) {
+            const b = el.getBoundingClientRect();
+            nx = Math.round(((b.left + b.width / 2 - r.left) / r.width) * 1e4) / 1e4;
+            ny = Math.round(((b.top + b.height / 2 - r.top) / r.height) * 1e4) / 1e4;
+        }
+        this._emit({v: 5, k: 'press', key: this.key, nx: nx, ny: ny, ux: nx, uy: ny,
+            hold: key, gap: gap, button: Pointer.TEXT_BUTTON});
+    }
+
+    // Parts of the page each pilot keeps to themselves (the Extras file's private:).
+    setPrivate(ids) { this._private = ids || []; }
+
+    // Such a click stays here, but what it changed on the displays (an imported route) is still this pilot's
+    // choice.
+    onPrivate(fn) { this._onPrivate = fn; }
+
+    isPrivate(el) {
+        const own = this._private || [];    // an id, or ".class"
+        if (!own.length) return false;
+        for (; el && el.nodeType === 1; el = el.parentElement) {
+            if (el.id && own.indexOf(el.id) >= 0) return true;
+            if (own.some((p) => p.charAt(0) === '.' && el.classList && el.classList.contains(p.slice(1)))) return true;
+        }
+        return false;
+    }
+
+    // The name of a key of the real keyboard, or undefined. char: the character it typed, when known.
+    static keyName(which, shift, char) {
+        if (char) {
+            const c = char.toUpperCase();
+            if (/^[A-Z0-9]$/.test(c)) return c;
+            return Object.keys(Pointer.KEY_CHARS).filter((k) => Pointer.KEY_CHARS[k] === c)[0];
+        }
+        if (which === 8 || which === 46) return 'BACKSPACE';
+        if (which === 13) return 'ENTER';
+        if (which === 32) return 'SPACE';
+        if ((!shift && which >= 48 && which <= 57) || (which >= 65 && which <= 90)) return String.fromCharCode(which);
+        if (which >= 96 && which <= 105) return String.fromCharCode(which - 48);
+        if (which === 107 || (shift && which === 187)) return 'PLUS';
+        if (which === 109 || (!shift && which === 189)) return 'MINUS';
+        if (which === 110 || (!shift && which === 190)) return 'DECIMAL';
+        if (which === 111 || (!shift && which === 191)) return 'SLASH';
+        return undefined;
+    }
+
+    static isText(msg) { return msg.k === 'press' && msg.button === Pointer.TEXT_BUTTON; }
+
+    // A text field, or null: buttons, boxes and sliders are inputs too but take no typing.
+    static textField(el) {
+        if (!el || !el.tagName) return null;
+        if (el.tagName === 'TEXTAREA') return el;
+        if (el.tagName !== 'INPUT') return null;
+        return /^(button|checkbox|radio|submit|reset|range|file|image|color|hidden)$/i.test(el.type || '') ? null : el;
+    }
+
+    _replayText(msg, done) {
+        const name = Pointer.KEY_NAMES[msg.hold];
+        let el = null;
+        const r = this._rect();
+        if (msg.nx >= 0 && r.width && r.height) {
+            const hit = this._overlay.hitTest(Math.round(r.left + msg.nx * r.width), Math.round(r.top + msg.ny * r.height));
+            el = Pointer.textField(hit) || (hit && hit.querySelector ? Pointer.textField(hit.querySelector('input,textarea')) : null);
+        }
+        if (!el) el = Pointer.textField(document.activeElement);
+        if (!el || !name) { this._stats.missed++; return -1; }
+        const ch = name.length === 1 ? name : Pointer.KEY_CHARS[name];
+        const old = String(el.value == null ? '' : el.value);
+        let value = old;
+        if (name === 'BACKSPACE') value = old.slice(0, -1);
+        else if (ch && !(el.maxLength > 0 && old.length >= el.maxLength)) value = old + ch;
+        try {
+            if (value !== old) {
+                // The native setter, so a page that wraps .value still sees the change.
+                const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+                const d = Object.getOwnPropertyDescriptor(proto, 'value');
+                if (d && d.set) d.set.call(el, value); else el.value = value;
+                el.dispatchEvent(new Event('input', {bubbles: true}));
+                el.dispatchEvent(new Event('change', {bubbles: true}));
+            }
+            if (name === 'ENTER') {
+                ['keydown', 'keyup'].forEach((t) => {
+                    const e = new Event(t, {bubbles: true, cancelable: true});
+                    e.key = 'Enter'; e.keyCode = 13; e.which = 13; e.selfEmit = true;
+                    el.dispatchEvent(e);
+                });
+            }
+            this._stats.replayed++;
+        } catch (e) {
+            console.warn('[FsCopilot] [Pointer] Tablet text replay failed: ' + e);
+            this._stats.missed++;
+        }
+        setTimeout(done, Pointer.TEXT_STEP_MS);
+        return Pointer.TEXT_STEP_MS;
+    }
+
+    // Called when a gesture ends: fn(msg, result, page, waited). The app sends the next one only then, so all
+    // displays keep one order. result: ok, failed (key), missed (nothing there), page (skipped: the MFD never
+    // showed the page it was made on), stalled.
+    onDone(fn) { this._doneFns.push(fn); }
+
+    _report(msg, result) {
+        const page = this._glass && msg.x ? this._pagesOf(msg) : '';
+        for (let i = 0; i < this._doneFns.length; i++) {
+            try { this._doneFns[i](msg, result, page, msg.waited || 0); } catch (e) { /* must not break replay */ }
+        }
+    }
+
+    // The page now on the MFD a gesture was made on. A key has no position: its own tag names the MFD.
+    _pagesOf(msg) {
+        const m = Pointer.isKey(msg) && /^m([12]):/.exec(msg.x || '');
+        return this._pages(m ? (m[1] === '1' ? 0.25 : 0.75) : Pointer.startX(msg));
+    }
+
+    static startX(msg) { return msg.k === 'drag' && msg.path && msg.path.length ? msg.path[0][1] : msg.nx; }
+
+    // Called with every gesture as it starts replaying, in order.
+    onReplay(fn) { this._replayFns.push(fn); }
+
     stats() {
         const s = Object.assign({}, this._stats);
         const r = this._rect();
@@ -91,12 +288,17 @@ class Pointer {
     }
 
     stop() {
+        if (this._pageTimer) clearInterval(this._pageTimer);
+        this._pageTimer = null;
         for (let i = 0; i < this._listeners.length; i++) {
             const l = this._listeners[i];
             l[0].removeEventListener(l[1], l[2], true);
         }
         this._listeners = [];
         this._captureFns = [];
+        this._replayFns = [];
+        this._doneFns = [];
+        this._more = 0;
         this._pendingDown = null;
         this._queue = [];
         this._busy = false;
@@ -131,12 +333,32 @@ class Pointer {
         let want = null;
         if (fresh && this._syncState === 'connecting') want = 'connecting';
         else if (fresh && this._syncState === 'degraded' && this._role === 'slave') want = 'degraded';
-        else if (fresh && (this._busy || this._queue.length)) want = this._replayOverlay();
+        else if (fresh && (this._busy || this._queue.length || this._waitingInApp())) want = this._replayOverlay();
+
+        // A connecting or degraded lock never holds the screens for long: if the link stays in that state, the
+        // pilot gets the screen back (a stuck state locked a co-pilot out of every screen once). It locks again
+        // only after the link has been live or ended.
+        if (want === 'connecting' || want === 'degraded') {
+            if (!this._blockSince) this._blockSince = Date.now();
+            else if (Date.now() - this._blockSince > Pointer.BLOCK_MAX_MS) {
+                console.log('[FsCopilot] [Pointer] ' + want + ' for ' + Math.round((Date.now() - this._blockSince) / 1000) +
+                    ' s on ' + this.key + ': unlocking the screen');
+                this._blockSince = 0;
+                this._overlayMuted = true;
+                this._overlay.remove();
+                this._endReplayNotice();
+                return;
+            }
+        } else this._blockSince = 0;
 
         if (want) this._overlay.apply(want);
         else this._overlay.remove();
         if (want !== 'replayingQuiet' && want !== 'replaying') this._endReplayNotice();
     }
+
+    // More gestures for this display are waiting in the app: stay locked between them, but never on an old count
+    // (the app may have dropped them).
+    _waitingInApp() { return this._more > 0 && Date.now() - this._moreAt < Pointer.MORE_MAX_MS; }
 
     /* Silent until the block outlasts any one gesture. Its own timer, because
      * _refreshOverlay runs when a gesture starts or finishes and a long drag does neither. */
@@ -250,12 +472,20 @@ class Pointer {
         const n = this._normalise(ev);
         if (!n) return;
         if (!this._inside(ev, n)) return;
+        this._skipUp = this.isPrivate(ev.target);
+        if (this._skipUp) { if (this._onPrivate) this._onPrivate(); return; }
+        if (this._keys) this._keys.focus();
+        this._ownX = n.nx;
+        const line = this._line ? this._line.now() : null;    // now: the click empties it
         this._pendingDown = {
             nx: n.nx, ny: n.ny,
             x: ev.clientX, y: ev.clientY,        // raw, for the pixel thresholds
             lastX: ev.clientX, lastY: ev.clientY,
             at: Date.now(), lastAt: 0,
             button: ev.button,
+            el: this._withLine(this._describe(ev.target), line),
+            // Now, not at the release: the aircraft opens the next page 0.25 s after the press.
+            pages: this._glass ? this._pages(n.nx) : '',
             travelled: 0,
             path: [[0, n.nx, n.ny]]
         };
@@ -283,6 +513,7 @@ class Pointer {
 
     _onUp(ev) {
         if (this._isOurs(ev)) { this._stats.echo++; return; }
+        if (this._skipUp) { this._skipUp = false; return; }
         const n = this._normalise(ev);
         if (!n) return;
 
@@ -301,7 +532,10 @@ class Pointer {
         if (d && d.travelled >= Pointer.DRAG_MIN_PX && d.path.length > 1) {
             const path = d.path.slice();
             path.push([now - d.at, n.nx, n.ny]);
-            this._emit({v: 5, k: 'drag', key: this.key, button: button, gap: gap, path: path});
+            // The pages it started on, like a press: the other side waits for them as well.
+            const drag = {v: 5, k: 'drag', key: this.key, button: button, gap: gap, path: path};
+            if (this._glass) drag.x = d.pages || this._pages(path[0][1]);
+            this._emit(drag);
             return;
         }
 
@@ -315,8 +549,134 @@ class Pointer {
             uy: n.ny,
             hold: held > 1500 ? 1500 : held,
             gap: gap,
-            button: button
+            button: button,
+            x: this._glass ? ((d && d.pages) || this._pages(from.nx)) : (d ? d.el : this._withLine(this._describe(ev.target), this._line ? this._line.now() : null))
         });
+    }
+
+    // Where a click was made, so the other side can still land it ---------------
+
+    // An MFD is drawn by the aircraft: no elements, but its page is known. The lower centre screen (DU_A350_4) is
+    // both MFDs, captain's on the left half, F/O's on the right: a click there carries its own half's page only.
+    _pages(nx) {
+        try {
+            if (this._about) return this._about.page ? 'm:' + Math.round(SimVar.GetSimVarValue(this._about.page, 'number')) : '';
+            if (/^DU_A380_[123]$/.test(this.key)) return '';     // A380 NDs and SD: no MFD page
+            const p1 = Math.round(SimVar.GetSimVarValue('L:INI_FMC_PAGE1', 'number'));
+            const p2 = Math.round(SimVar.GetSimVarValue('L:INI_FMC_PAGE2', 'number'));
+            if (this.key === 'DU_A350_4' && typeof nx === 'number') return nx < 0.5 ? 'm1:' + p1 : 'm2:' + p2;
+            if (this.key === 'DU_A380_4') return 'm1:' + p1;
+            if (this.key === 'DU_A380_5') return 'm2:' + p2;
+            return 'm:' + p1 + ',' + p2;
+        } catch (e) { return ''; }
+    }
+
+    // A tablet or OIS element: its path from the screen, and the text and class of the button (or field) it
+    // belongs to.
+    _clickable(el) {
+        const root = this._instrument;
+        for (let e = el, i = 0; e && e !== root && e.nodeType === 1 && i < 8; e = e.parentElement, i++) {
+            const tag = e.tagName;
+            if (tag === 'BUTTON' || tag === 'A' || tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' ||
+                (e.getAttribute && e.getAttribute('role')) || (e.onclick) ||
+                /btn|button|toggle|tab|item|option|select|check|radio|key/i.test(e.className || '')) return e;
+        }
+        return el;
+    }
+
+    _text(el) {
+        const t = (el.value != null && el.tagName === 'INPUT') ? (el.placeholder || el.name || '') : (el.textContent || '');
+        return t.replace(/\s+/g, ' ').trim().slice(0, 40);
+    }
+
+    // An icon has no text: the label next to it (an app's name under its icon) says which.
+    _label(el) {
+        const root = this._instrument;
+        for (let e = el, i = 0; e && e !== root && e.nodeType === 1 && i < 4; e = e.parentElement, i++) {
+            const t = this._text(e);
+            if (t) return t;
+        }
+        return '';
+    }
+
+    _cls(el) { return (typeof el.className === 'string' ? el.className : '').replace(/\s+/g, ' ').trim().slice(0, 80); }
+
+    _describe(target) {
+        try {
+            const root = this._instrument;
+            if (!target || target.nodeType !== 1 || !root || typeof root.contains !== 'function' || !root.contains(target)) return '';
+            const el = this._clickable(target);
+            const path = [];
+            for (let e = el; e && e !== root && e.parentElement && path.length < 40; e = e.parentElement) {
+                path.unshift(Array.prototype.indexOf.call(e.parentElement.children, e));
+            }
+            const s = JSON.stringify({p: path, t: this._label(el), c: this._cls(el)});
+            return s.length <= 500 ? s : '';
+        } catch (e) { return ''; }
+    }
+
+    // Each pilot types a line of their own (see OwnLine): this one's goes along with the click that enters it.
+    useLine(line) { this._line = line; }
+
+    // A display whose pages are kept the same (StorePages): a click says which pages were open.
+    usePages(pages) { this._kept = pages; }
+
+    _withLine(x, line) {
+        const open = this._kept ? this._kept.marks() : '';
+        if (!line && !open) return x;
+        let o = {};
+        try { if (x) o = JSON.parse(x); } catch (e) { /* no description */ }
+        if (open) o.g = open;
+        if (!line) {
+            const s = JSON.stringify(o);
+            return s.length <= Pointer.MAX_EXTRA ? s : x;
+        }
+        for (const l of [[line.text, line.data], [line.text, null]]) {
+            o.l = l;
+            const s = JSON.stringify(o);
+            if (s.length <= Pointer.MAX_EXTRA) return s;
+        }
+        return JSON.stringify({l: [line.text, null]});
+    }
+
+    // ENTER puts the line into the field under the mouse: for the other side, a click there.
+    pressAt(ev) {
+        const n = this._normalise(ev);
+        if (!n || !this._inside(ev, n)) return;
+        const now = Date.now();
+        const gap = this._gapBefore(now);
+        this._lastGestureEnd = now;
+        this._emit({v: 5, k: 'press', key: this.key, nx: n.nx, ny: n.ny, ux: n.nx, uy: n.ny, hold: 0, gap: gap, button: 0,
+            x: this._withLine(this._describe(ev.target), this._line ? this._line.now() : null)});
+    }
+
+    // The element the other pilot pressed, if the point here is on something else but that element is on screen
+    // with the same text and class.
+    _retarget(msg, target) {
+        if (this._glass || !msg.x || msg.x.charAt(0) !== '{') return null;
+        let want;
+        try { want = JSON.parse(msg.x); } catch (e) { return null; }
+        if (!want || !want.p) return null;
+        const here = target ? this._clickable(target) : null;
+        if (here && this._label(here) === want.t && this._cls(here) === want.c) return null;   // already on it
+        let el = this._instrument;
+        for (let i = 0; i < want.p.length && el; i++) el = el.children ? el.children[want.p[i]] : null;
+        if (!el || el.nodeType !== 1) return null;
+        if (this._label(el) !== want.t || this._cls(el) !== want.c) return null;
+        if (!want.t && !want.c) return null;   // nothing to check it by
+        const b = el.getBoundingClientRect();
+        if (!b.width || !b.height) return null;
+        const x = Math.round(b.left + b.width / 2), y = Math.round(b.top + b.height / 2);
+        const hit = this._overlay.hitTest(x, y);
+        if (!hit || !(hit === el || el.contains(hit))) return null;
+        this._stats.retargeted = (this._stats.retargeted || 0) + 1;
+        return {target: hit, x: x, y: y};
+    }
+
+    // An MFD click waits (briefly) for this PC's MFDs to show the pages it was made on.
+    _pagesMatch(msg) {
+        if (!this._glass || !msg.x || msg.x.charAt(0) !== 'm') return true;
+        return this._pagesOf(msg) === msg.x;
     }
 
     _listen(target, type, fn) {
@@ -349,6 +709,8 @@ class Pointer {
         if (!msg) return false;
         if (msg.key && msg.key !== this.key) return false;
         if (msg.k !== 'press' && msg.k !== 'drag') return false;
+        this._more = msg.more || 0;
+        this._moreAt = Date.now();
         this._queue.push(msg);
         this._pump();
         return true;
@@ -368,14 +730,14 @@ class Pointer {
                     const go = this._once(() => {
                         this._disarm();
                         this._busy = false;
-                        this._run(msg);
+                        this._runWhenReady(msg);
                         this._pump();
                     });
                     this._arm(wait + Pointer.REPLAY_DEADMAN_MS, go);
                     setTimeout(go, wait);
                     break;
                 }
-                this._run(msg);
+                this._runWhenReady(msg);
             }
         } finally {
             this._pumping = false;
@@ -391,15 +753,87 @@ class Pointer {
         return wait > 0 ? wait : 0;
     }
 
+    // The same for a display whose pages are kept the same: it gets KEPT_WAIT_MS to follow by itself, then the
+    // pages the click was made on are opened here. False: they are open already, or the click doesn't say.
+    _otherPages(msg) {
+        if (this._glass || !this._kept || !msg.x || msg.x.charAt(0) !== '{') return false;
+        let open;
+        try { open = JSON.parse(msg.x).g; } catch (e) { return false; }
+        if (!open || this._kept.same(open)) return false;
+        this._busy = true;
+        const start = Date.now();
+        const go = () => { msg.waited = Date.now() - start; this._busy = false; this._run(msg); this._pump(); };
+        const tick = () => {
+            const late = Date.now() - start >= Pointer.KEPT_WAIT_MS;
+            if (!late && !this._kept.same(open)) { setTimeout(tick, 50); return; }
+            const stat = late ? 'pageSet' : 'pageWaited';
+            this._stats[stat] = (this._stats[stat] || 0) + 1;
+            if (late) this._kept.open(open);
+            setTimeout(go, Pointer.PAGE_SETTLE_MS);   // time to draw it
+        };
+        setTimeout(tick, 50);
+        return true;
+    }
+
+    // An MFD click made on another page: this MFD gets PAGE_WAIT_MS to go there by itself (the click before it may
+    // just have changed the page), then it's put on that page. If it still doesn't show it, the click is skipped:
+    // on another page it would press something else.
+    _runWhenReady(msg) {
+        if (this._otherPages(msg)) return;
+        if (this._pagesMatch(msg)) { this._run(msg); return; }
+        this._busy = true;
+        const start = Date.now();
+        const want = /^m([12]):(\d+)$/.exec(msg.x);
+        let setAt = 0;
+        const go = (skip) => {
+            msg.waited = Date.now() - start;
+            this._busy = false;
+            if (skip) {
+                this._stats.pageSkipped = (this._stats.pageSkipped || 0) + 1;
+                this._lastReplayEnd = Date.now();
+                this._report(msg, 'page');
+            } else this._run(msg);
+            this._pump();
+        };
+        const tick = () => {
+            const now = Date.now();
+            if (this._pagesMatch(msg)) {
+                const stat = setAt ? 'pageSet' : 'pageWaited';
+                this._stats[stat] = (this._stats[stat] || 0) + 1;
+                // The new page needs a moment to be drawn before it takes a click.
+                setTimeout(() => go(!this._pagesMatch(msg) && !!want), Pointer.PAGE_SETTLE_MS);
+                return;
+            }
+            if (!setAt && now - start >= Pointer.PAGE_WAIT_MS) {
+                // A key: with the page put back its field would no longer be selected, so it isn't typed.
+                if (Pointer.isKey(msg)) { go(true); return; }
+                if (!want) { this._stats.pageLate = (this._stats.pageLate || 0) + 1; go(false); return; }
+                setAt = now;
+                try { SimVar.SetSimVarValue('L:INI_FMC_PAGE' + want[1], 'number', Number(want[2])); }
+                catch (e) { /* skipped below when it does not change */ }
+            } else if (setAt && now - setAt >= Pointer.PAGE_SET_MS) { go(true); return; }
+            setTimeout(tick, 100);
+        };
+        setTimeout(tick, 100);
+    }
+
     _run(msg) {
         this._busy = true;
+        this._result = 'ok';
+        for (let i = 0; i < this._replayFns.length; i++) {
+            try { this._replayFns[i](msg); } catch (e) { /* a bad consumer must not break replay */ }
+        }
         const done = this._once(() => {
             this._disarm();
             this._busy = false;
             this._lastReplayEnd = Date.now();
+            this._report(msg, this._result);
             this._pump();
         });
-        const expect = msg.k === 'drag' ? this._replayDrag(msg, done) : this._replayPress(msg, done);
+        const expect = Pointer.isKey(msg) ? this._replayKey(msg, done)
+            : Pointer.isText(msg) ? this._replayText(msg, done)
+            : msg.k === 'drag' ? this._replayDrag(msg, done) : this._replayPress(msg, done);
+        if (expect < 0 && this._result === 'ok') this._result = 'missed';
         if (expect < 0) { done(); return; }   // nothing to hit: nothing to wait for
         if (!this._busy) return;              // finished synchronously
         this._arm(expect + Pointer.REPLAY_DEADMAN_MS, done);
@@ -413,6 +847,7 @@ class Pointer {
             this._deadman = null;
             console.warn('[FsCopilot] [Pointer] Replay did not complete - releasing the queue');
             this._stats.stalled++;
+            this._result = 'stalled';
             release();
         }, ms);
     }
@@ -437,30 +872,91 @@ class Pointer {
         const r = this._rect();
         if (!r.width || !r.height) { this._stats.missed++; return -1; }
 
-        const x = Math.round(r.left + msg.nx * r.width);
-        const y = Math.round(r.top + msg.ny * r.height);
+        let x = Math.round(r.left + msg.nx * r.width);
+        let y = Math.round(r.top + msg.ny * r.height);
         const ux = msg.ux == null ? msg.nx : msg.ux;
         const uy = msg.uy == null ? msg.ny : msg.uy;
-        const x2 = Math.round(r.left + ux * r.width);
-        const y2 = Math.round(r.top + uy * r.height);
 
-        const target = this._overlay.hitTest(x, y);
+        let target = this._overlay.hitTest(x, y);
+        let x2 = Math.round(r.left + ux * r.width);
+        let y2 = Math.round(r.top + uy * r.height);
+        const moved = this._retarget(msg, target);
+        if (moved) { target = moved.target; x = moved.x; y = moved.y; x2 = moved.x; y2 = moved.y; }
         if (!target) { this._stats.missed++; return -1; }
 
-        this._fire(target, 'mousedown', x, y, 1, msg.button);
+        if (this._glass) return this._replayGlassPress(msg, target, x, y, x2, y2, done);
 
+        const line = this._line ? this._line.of(msg) : null;
         const finish = () => {
             const upTarget = this._overlay.hitTest(x2, y2) || target;
+            if (line) this._line.clicking(true);
             this._fire(upTarget, 'mouseup', x2, y2, 0, msg.button);
             this._fire(upTarget, 'click', x2, y2, 0, msg.button);
+            if (line) { this._line.clicking(false); this._line.putBack(); }
             this._stats.replayed++;
             done();
         };
 
         // The hold duration is kept, because panels read it (hold-to-reset and similar).
-        if (msg.hold && msg.hold > 40) { setTimeout(finish, msg.hold); return msg.hold; }
-        finish();
-        return 0;
+        const hold = msg.hold && msg.hold > 40 ? msg.hold : 0;
+        this._fire(target, 'mousedown', x, y, 1, msg.button);
+        if (!line) {
+            if (hold) setTimeout(finish, hold); else finish();
+            return hold;
+        }
+        // The field takes the line as the page last drew it, so it's shown a moment before the release.
+        const wait = Math.max(0, hold - Pointer.LINE_MS);
+        const enter = () => { this._line.show(line, x2, y2); setTimeout(finish, Pointer.LINE_MS); };
+        if (wait) setTimeout(enter, wait); else enter();
+        return wait + Pointer.LINE_MS;
+    }
+
+    // The A380 takes a click where it's told, but the simulator passes input only to the display the mouse is on.
+    // So the display is told that a mouse entered, and that it left again, unless this PC's own mouse is on it.
+    _needsEnter() { return this._about ? this._about.hover !== false : /^DU_A380_/.test(this.key); }
+
+    _canvas(el) {
+        for (let e = el, i = 0; e && e.nodeType === 1 && i < 8; e = e.parentElement, i++) {
+            if (/^wasm-sim-canvas$/i.test(e.tagName)) return e;
+        }
+        return el;
+    }
+
+    _enter(target, x, y) {
+        if (!this._needsEnter()) return;
+        this._fire(target, 'mouseover', x, y, 0, 0);
+        this._edge(target, 'mouseenter', x, y);
+    }
+
+    _leave(target, x, y) {
+        if (this._needsEnter() && !this._hover) this._edge(target, 'mouseleave', x, y);
+    }
+
+    // Enter and leave don't bubble, so they go straight to the element that listens for them.
+    _edge(target, type, x, y) {
+        const ev = new MouseEvent(type, {bubbles: false, cancelable: false, view: window, clientX: x, clientY: y});
+        ev.selfEmit = true;
+        this._canvas(target).dispatchEvent(ev);
+    }
+
+    // Hover, press, release, settle: each step gets its own sim frames, or the display can merge a fast burst into
+    // fewer clicks.
+    _replayGlassPress(msg, target, x, y, x2, y2, done) {
+        const hold = Math.max(msg.hold || 0, Pointer.GLASS_HOLD_MS);
+        this._enter(target, x, y);
+        this._fire(target, 'mousemove', x, y, 0, 0);
+        setTimeout(() => {
+            this._fire(target, 'mousedown', x, y, 1, msg.button);
+            setTimeout(() => {
+                const up = this._overlay.hitTest(x2, y2) || target;
+                if (x2 !== x || y2 !== y) this._fire(up, 'mousemove', x2, y2, 1, 0);
+                this._fire(up, 'mouseup', x2, y2, 0, msg.button);
+                this._fire(up, 'click', x2, y2, 0, msg.button);
+                this._stats.replayed++;
+                setTimeout(() => { this._leave(target, x2, y2); done(); }, Pointer.GLASS_STEP_MS);
+            }, hold);
+        }, Pointer.GLASS_STEP_MS);
+        return hold + 2 * Pointer.GLASS_STEP_MS;
     }
 
     /* No click at the end: a pan that ends on another element must not also select it. */
@@ -480,6 +976,8 @@ class Pointer {
         const start = this._overlay.hitTest(first.x, first.y);
         if (!start) { this._stats.missed++; return -1; }
 
+        if (this._glass) this._enter(start, first.x, first.y);
+        if (this._glass) this._fire(start, 'mousemove', first.x, first.y, 0, 0);
         this._fire(start, 'mousedown', first.x, first.y, 1, msg.button);
 
         // Scheduled from the gesture start rather than chained, so timer delays don't add up.
@@ -498,8 +996,11 @@ class Pointer {
                     const target = this._overlay.hitTest(p.x, p.y) || start;
                     if (isLast) {
                         this._fire(target, 'mouseup', p.x, p.y, 0, msg.button);
+                        // A Wasm display is one element, so the browser always clicked here too.
+                        if (this._glass) this._fire(target, 'click', p.x, p.y, 0, msg.button);
                         this._stats.replayed++;
-                        done();
+                        if (this._glass) setTimeout(() => { this._leave(start, p.x, p.y); done(); }, Pointer.GLASS_STEP_MS);
+                        else done();
                     } else {
                         this._fire(target, 'mousemove', p.x, p.y, 1, msg.button);
                     }
@@ -519,9 +1020,28 @@ Pointer.DRAG_MAX_POINTS = 240;  // bounds the message; ~8s of dragging
 Pointer.DRAG_MAX_STEP_MS = 250; // a mid-drag pause replays as a bounded pause
 Pointer.EDGE_TOLERANCE = 0.02;  // rect fraction allowed outside [0,1] when only the point can be tested
 Pointer.GAP_MAX_MS = 1000;      // idle time between gestures is preserved up to this
+Pointer.MAX_EXTRA = 1000;       // the app passes 1024 on
+Pointer.LINE_MS = 80;
 Pointer.REPLAY_DEADMAN_MS = 3000; // past a gesture's expected end, release the queue
 // One gesture fits underneath: a full drag replays in ~8 s, and one that stalls is released
 // by the deadman around 11. Past this the block is a backlog, which nothing bounds.
 Pointer.REPLAY_NOTICE_MS = 12000;
+Pointer.KEY_BUTTON = 240;       // marks a typed key, see captureKey
+Pointer.TEXT_BUTTON = 243;      // marks a key typed into a tablet field, see captureText
+Pointer.TEXT_STEP_MS = 30;
+// Same order as App.Keys in A350Keys: both are the wire format.
+Pointer.KEY_NAMES = ('0 1 2 3 4 5 6 7 8 9 A B C D E F G H I J K L M N O P Q R S T U V W X Y Z ' +
+    'SPACE BACKSPACE CLR ENTER ESC UP DOWN LEFT RIGHT PLUS MINUS SLASH DECIMAL').split(' ');
+Pointer.KEY_CHARS = {SPACE: ' ', PLUS: '+', MINUS: '-', SLASH: '/', DECIMAL: '.'};
+Pointer.PAGE_WAIT_MS = 1000;    // an MFD gets this long to reach the click's page by itself
+Pointer.PAGE_SET_MS = 1500;     // and this long to show it once it was set
+Pointer.KEPT_WAIT_MS = 600;     // a display that keeps its pages the same gets this long to follow
+Pointer.PAGE_SETTLE_MS = 300;   // the page is there: time to draw it
+Pointer.PAGE_NEW_MS = 150;      // a key typed this soon after a page change was typed before it
+Pointer.FIRST_PAGE_KEY = 49;    // A350Keys numbers from here on open a page (ATC, INIT, FPLN...)
+Pointer.MORE_MAX_MS = 12000;    // an app that says more is coming is believed this long
+Pointer.GLASS_STEP_MS = 50;     // hover before a press, and rest after a release
+Pointer.GLASS_HOLD_MS = 60;     // shortest press a Wasm display is given
 Pointer.STATE_DEADMAN_MS = 8000;
+Pointer.BLOCK_MAX_MS = 15000;    // longest a connecting/degraded lock may hold a screen
 Pointer.LOST_LINGER_MS = 10000;  // how long the red warning stands before retracting itself

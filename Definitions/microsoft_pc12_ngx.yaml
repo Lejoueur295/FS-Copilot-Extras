@@ -1,0 +1,534 @@
+# Microsoft / Carenado Pilatus PC-12 NGX.
+# Updated: 2026-12-30
+# How it works:
+#   - switches, knobs, trims and autopilot modes use their real position, so you can't end up opposite
+#   - heading, altitude, speed, baro, courses, frequencies and squawk are shared by value
+#   - screens: mouse, clicks and typing are shared
+#   - yokes, pedals, brakes, throttle, weights and screen settings are in Extras/microsoft_pc12_ngx.yaml
+# Not shared: seats, tablet, hiding the yokes, chocks, covers and tyres
+# Needs our FS Copilot, and the same file on both PCs.
+
+include:
+  - modules/payload.yaml
+
+# screens you can click. Their content is checked by "screens:" in Extras
+pointer:
+  - Epic2Pfd_1
+  - Epic2Pfd_4
+  - Epic2UpperMfd_3
+  - Epic2LowerMfd_2
+  - Epic2Tsc
+
+master:
+
+  # --- THRUST LEVER AND FUEL ---
+  # The avionics keep writing the engine value, so this is the lever itself.
+  # 0 = idle, 1 = full, below 0 = reverse. The A/T moves it on each PC.
+  - get: L:XMLVAR_ThrottlePosition_1, Number
+    set: "`(L:WT_Epic2_Autothrottle_Status, Number) 3 != if{ ${Math.round(value * 16384)} (>K:THROTTLE1_SET) }`"
+  - get: A:FUELSYSTEM TANK LEVEL:1, Percent
+  - get: A:FUELSYSTEM TANK LEVEL:2, Percent
+
+shared:
+
+  # --- GEAR, FLAPS, TRIMS, PARKING BRAKE ---
+  - get: A:GEAR HANDLE POSITION, Bool
+    set: (>K:GEAR_SET)
+  - get: A:FLAPS HANDLE INDEX, Number
+    set: "`${Math.round(value * 16384 / 3)} (>K:FLAPS_SET)`"
+  - get: A:BRAKE PARKING POSITION, Bool
+    set: (>K:PARKING_BRAKE_SET)
+  # the AP moves the elevator trim in the air, so only the pilot in control's counts there
+  - get: A:ELEVATOR TRIM POSITION, Degrees
+    flying: pic
+  - get: A:RUDDER TRIM PCT, Percent
+  - get: A:AILERON TRIM PCT, Percent
+
+  # --- AUTOPILOT PANEL ---
+  # uses the mode itself with the ON and OFF events
+  - get: A:AUTOPILOT MASTER, Bool
+    set: "`(A:AUTOPILOT MASTER, Bool) ${value ? 1 : 0} != if{ 1 (>K:AP_MASTER) }`"
+    pic: true
+  - get: A:AUTOPILOT YAW DAMPER, Bool
+    set: (>K:YAW_DAMPER_SET)
+    pic: true
+  - get: A:AUTOPILOT FLIGHT DIRECTOR ACTIVE:1, Bool
+    set: "`(A:AUTOPILOT FLIGHT DIRECTOR ACTIVE:1, Bool) ${value ? 1 : 0} != if{ 1 (>B:AUTOPILOT_FD_1_MODE_Set) }`"
+    pic: true
+  # 0 = off, 1 = disconnected (until you press disconnect again), 2 = armed, 3 = on
+  - get: L:WT_Epic2_Autothrottle_Status, Number
+    set: "value > 1 ? '(L:WT_Epic2_Autothrottle_Status, Number) 2 < if{ 1 (>K:AUTO_THROTTLE_ARM) }' : value > 0 ? '(L:WT_Epic2_Autothrottle_Status, Number) 1 > if{ 1 (>K:AUTO_THROTTLE_DISCONNECT) }' : '(L:WT_Epic2_Autothrottle_Status, Number) 1 > if{ 1 (>K:AUTO_THROTTLE_ARM) } els{ (L:WT_Epic2_Autothrottle_Status, Number) 1 == if{ 1 (>K:AUTO_THROTTLE_DISCONNECT) } }'"
+    pic: true
+  # Only sent when TO/GA comes on. It keeps showing long after you left it, and pressing
+  # it again starts another go-around, so the check never touches it.
+  - get: L:WT_TOGA_ACTIVE, Bool
+    set: "value == current ? '' : value ? '(L:WT_TOGA_ACTIVE, Bool) ! if{ 1 (>K:AUTO_THROTTLE_TO_GA) }' : '(A:SIM ON GROUND, Bool) (L:WT_TOGA_ACTIVE, Bool) and if{ 1 (>K:AUTO_THROTTLE_TO_GA) }'"
+  - get: A:AUTOPILOT HEADING LOCK, Bool
+    set: "value ? '(>K:AP_HDG_HOLD_ON)' : '(>K:AP_HDG_HOLD_OFF)'"
+    pic: true
+  - get: A:AUTOPILOT NAV1 LOCK, Bool
+    set: "value ? '(>K:AP_NAV1_HOLD_ON)' : '(>K:AP_NAV1_HOLD_OFF)'"
+    pic: true
+  # 1 when APP is armed or active
+  - get: A:AUTOPILOT APPROACH ACTIVE, Bool
+    set: "value ? '(>K:AP_APR_HOLD_ON)' : '(>K:AP_APR_HOLD_OFF)'"
+    pic: true
+  - get: A:AUTOPILOT VERTICAL HOLD, Bool
+    set: "value ? '(>K:AP_PANEL_VS_ON)' : '(>K:AP_PANEL_VS_OFF)'"
+    pic: true
+  - get: A:AUTOPILOT FLIGHT LEVEL CHANGE, Bool
+    set: "value ? '(>K:FLIGHT_LEVEL_CHANGE_ON)' : '(>K:FLIGHT_LEVEL_CHANGE_OFF)'"
+    pic: true
+  - get: A:AUTOPILOT ALTITUDE LOCK, Bool
+    set: "value ? '(>K:AP_PANEL_ALTITUDE_ON)' : '(>K:AP_PANEL_ALTITUDE_OFF)'"
+    pic: true
+  - get: L:XMLVAR_VNAVButtonValue, Bool
+    pic: true
+  # pitch wheel, 1/4 degree per click, negative = nose up. The mode is only read, it's what
+  # you get when everything above is off
+  - get: A:AUTOPILOT PITCH HOLD, Bool
+    set: "value ? '' : ''"
+  - get: A:AUTOPILOT PITCH HOLD REF, Degrees
+    set: "value > current ? '1 (>K:AP_PITCH_REF_INC_DN)' : '1 (>K:AP_PITCH_REF_INC_UP)'"
+    steps: 0.25
+    when: A:AUTOPILOT PITCH HOLD = 1
+    pic: true
+  # half bank, HDG/TRK, speed FMS/MAN, coupled side
+  - get: L:WT_Epic2_Half_Bank_Mode
+  - get: B:INSTRUMENT_HDG_TRK
+    set: (>B:INSTRUMENT_HDG_TRK_Set)
+  - get: L:XMLVAR_HDG_TRK
+  - get: L:XMLVAR_FMS_MAN
+  - get: L:XMLVAR_AUTOPILOT_LR
+  # by value and not clicks. In FMS speed the aircraft moves it, so only the manual speed is shared
+  - get: A:AUTOPILOT HEADING LOCK DIR:1, Degrees
+    set: (>K:HEADING_BUG_SET)
+  - get: A:AUTOPILOT ALTITUDE LOCK VAR:1, Feet
+    set: (>K:AP_ALT_VAR_SET_ENGLISH)
+  - get: A:AUTOPILOT VERTICAL HOLD VAR:1, Feet per minute
+    set: (>K:AP_VS_VAR_SET_ENGLISH)
+  - get: A:AUTOPILOT MANAGED SPEED IN MACH, Bool
+    set: "`${value ? 1 : 0} (>K:AP_MANAGED_SPEED_IN_MACH_SET)`"
+    steps: 1
+    when: L:XMLVAR_FMS_MAN = 1
+  - get: A:AUTOPILOT AIRSPEED HOLD VAR:1, Knots
+    set: "`(A:AUTOPILOT MANAGED SPEED IN MACH, Bool) ! if{ ${Math.round(value)} (>K:AP_SPD_VAR_SET) }`"
+    steps: 1
+    when: L:XMLVAR_FMS_MAN = 1
+  - get: A:AUTOPILOT MACH HOLD VAR:1, Mach
+    set: "`(A:AUTOPILOT MANAGED SPEED IN MACH, Bool) if{ ${Math.round(value * 100)} (>K:AP_MACH_VAR_SET) }`"
+    steps: 0.01
+    when: L:XMLVAR_FMS_MAN = 1
+  - get: H:MINIMUMS_INC
+  - get: H:MINIMUMS_DEC
+  - get: H:MINIMUMS_PRESS
+
+  # --- ALTIMETERS ---
+  # don't write the baro while STD is on, it turns STD off
+  - get: L:XMLVAR_Baro1_ForcedToSTD
+    set: "`(L:XMLVAR_Baro1_ForcedToSTD, Bool) ${value ? 1 : 0} != if{ 1 (>K:BAROMETRIC_STD_PRESSURE) }`"
+  - get: A:KOHLSMAN SETTING MB:1, Millibars
+    set: "`1 ${Math.round(value * 16)} (>K:2:KOHLSMAN_SET)`"
+    steps: 0.4
+    when: L:XMLVAR_Baro1_ForcedToSTD = 0
+  - get: L:XMLVAR_Baro2_ForcedToSTD
+    set: "`(L:XMLVAR_Baro2_ForcedToSTD, Bool) ${value ? 1 : 0} != if{ 2 (>K:BAROMETRIC_STD_PRESSURE) }`"
+  - get: A:KOHLSMAN SETTING MB:2, Millibars
+    set: "`2 ${Math.round(value * 16)} (>K:2:KOHLSMAN_SET)`"
+    steps: 0.4
+    when: L:XMLVAR_Baro2_ForcedToSTD = 0
+  # standby altimeter
+  - get: A:KOHLSMAN SETTING MB:3, Millibars
+    set: "`3 ${Math.round(value * 16)} (>K:2:KOHLSMAN_SET)`"
+
+  # --- RADIOS AND TRANSPONDER ---
+  # by value. The key next to the PFD can swap too, "wait" makes sure it doesn't swap twice
+  - get: A:COM ACTIVE FREQUENCY:1, Hz
+    set: (>K:COM_RADIO_SET_HZ)
+    steps: 5000
+    wait: 1.2
+  - get: A:COM STANDBY FREQUENCY:1, Hz
+    set: (>K:COM_STBY_RADIO_SET_HZ)
+    steps: 5000
+    wait: 1.2
+  - get: A:COM ACTIVE FREQUENCY:2, Hz
+    set: (>K:COM2_RADIO_SET_HZ)
+    steps: 5000
+    wait: 1.2
+  - get: A:COM STANDBY FREQUENCY:2, Hz
+    set: (>K:COM2_STBY_RADIO_SET_HZ)
+    steps: 5000
+    wait: 1.2
+  - get: A:NAV ACTIVE FREQUENCY:1, Hz
+    set: (>K:NAV1_RADIO_SET_HZ)
+    steps: 5000
+    wait: 1.2
+  - get: A:NAV STANDBY FREQUENCY:1, Hz
+    set: (>K:NAV1_STBY_SET_HZ)
+    steps: 5000
+    wait: 1.2
+  - get: A:NAV ACTIVE FREQUENCY:2, Hz
+    set: (>K:NAV2_RADIO_SET_HZ)
+    steps: 5000
+    wait: 1.2
+  - get: A:NAV STANDBY FREQUENCY:2, Hz
+    set: (>K:NAV2_STBY_SET_HZ)
+    steps: 5000
+    wait: 1.2
+  - get: A:ADF ACTIVE FREQUENCY:1, Frequency ADF BCD32
+    set: (>K:ADF_ACTIVE_SET)
+  - get: A:ADF STANDBY FREQUENCY:1, Frequency ADF BCD32
+    set: (>K:ADF_STBY_SET)
+  - get: A:NAV OBS:1, Degrees
+    set: (>K:VOR1_SET)
+  - get: A:NAV OBS:2, Degrees
+    set: (>K:VOR2_SET)
+  - get: A:TRANSPONDER CODE:1, Bco16
+    set: (>K:XPNDR_SET)
+  - get: A:TRANSPONDER STATE:1, Enum
+  # radio volumes (knob on the PFD controllers)
+  - get: A:COM VOLUME:1, Percent
+    set: "`${Math.round(value)} (>K:COM1_VOLUME_SET)`"
+  - get: A:COM VOLUME:2, Percent
+    set: "`${Math.round(value)} (>K:COM2_VOLUME_SET)`"
+  - get: A:NAV VOLUME:1, Percent
+    set: "`${Math.round(value)} (>K:NAV1_VOLUME_SET_EX1)`"
+  - get: A:NAV VOLUME:2, Percent
+    set: "`${Math.round(value)} (>K:NAV2_VOLUME_SET_EX1)`"
+  - get: A:ADF VOLUME:1, Percent
+    set: "`${Math.round(value)} (>K:ADF_VOLUME_SET)`"
+
+  # --- AUDIO PANEL ---
+  - get: B:NAVCOM_AUDIO_TRANSMIT
+    set: (>B:NAVCOM_AUDIO_TRANSMIT_Set)
+  - get: B:NAVCOM_AUDIO_COM1_RECEIVE
+    set: (>B:NAVCOM_AUDIO_COM1_RECEIVE_Set)
+  - get: B:NAVCOM_AUDIO_COM2_RECEIVE
+    set: (>B:NAVCOM_AUDIO_COM2_RECEIVE_Set)
+  - get: B:NAVCOM_AUDIO_NAV1_RECEIVE
+    set: (>B:NAVCOM_AUDIO_NAV1_RECEIVE_Set)
+  - get: B:NAVCOM_AUDIO_NAV2_RECEIVE
+    set: (>B:NAVCOM_AUDIO_NAV2_RECEIVE_Set)
+  - get: B:NAVCOM_AUDIO_DME1_SOUND
+    set: (>B:NAVCOM_AUDIO_DME1_SOUND_Set)
+  - get: B:NAVCOM_AUDIO_ADF1_SOUND
+    set: (>B:NAVCOM_AUDIO_ADF1_SOUND_Set)
+  - get: B:NAVCOM_AUDIO_MARKER1_SOUND
+    set: (>B:NAVCOM_AUDIO_MARKER1_SOUND_Set)
+  - get: B:NAVCOM_AUDIO_MARKER_SENSITIVITY_TEST
+    set: (>B:NAVCOM_AUDIO_MARKER_SENSITIVITY_TEST_Set)
+  - get: B:NAVCOM_AUDIO_AUX
+    set: (>B:NAVCOM_AUDIO_AUX_Set)
+  - get: B:NAVCOM_AUDIO_SPEAKER
+    set: (>B:NAVCOM_AUDIO_SPEAKER_Set)
+  - get: B:NAVCOM_AUDIO_INTERCOM
+    set: (>B:NAVCOM_AUDIO_INTERCOM_Set)
+  - get: B:NAVCOM_AUDIO_ICS
+    set: (>B:NAVCOM_AUDIO_ICS_Set)
+  - get: A:AUDIO PANEL VOLUME, Percent
+    set: "`${Math.round(value)} (>K:AUDIO_PANEL_VOLUME_SET)`"
+
+  # --- DISPLAY KEYS ---
+  # keys next to the screens. Map settings and flight plan are checked by "screens:" in Extras
+  # Left out because their value is already shared: baro, course, radio, volume, VFR, touch controller knobs
+  - get: L:WT_Epic2_MFD_Swap
+  - get: H:PFDCTRL_1_NAV_SEL
+  - get: H:PFDCTRL_1_NAV_PREVIEW
+  - get: H:PFDCTRL_1_BRG1
+  - get: H:PFDCTRL_1_BRG2
+  - get: H:PFDCTRL_1_HSI
+  - get: H:PFDCTRL_1_ET
+  - get: H:PFDCTRL_1_RANGE_INC
+  - get: H:PFDCTRL_1_RANGE_DEC
+  - get: H:PFDCTRL_1_RANGE_PUSH
+  - get: H:PFDCTRL_1_IDENT
+  - get: H:PFDCTRL_1_DME
+  - get: H:PFDCTRL_1_DETAIL
+  - get: H:PFDCTRL_2_NAV_SEL
+  - get: H:PFDCTRL_2_NAV_PREVIEW
+  - get: H:PFDCTRL_2_BRG1
+  - get: H:PFDCTRL_2_BRG2
+  - get: H:PFDCTRL_2_HSI
+  - get: H:PFDCTRL_2_ET
+  - get: H:PFDCTRL_2_RANGE_INC
+  - get: H:PFDCTRL_2_RANGE_DEC
+  - get: H:PFDCTRL_2_RANGE_PUSH
+  - get: H:PFDCTRL_2_IDENT
+  - get: H:PFDCTRL_2_DME
+  - get: H:PFDCTRL_2_DETAIL
+  - get: H:TSC_SOFTKEY_1
+  - get: H:TSC_SOFTKEY_3
+  - get: H:PFD_1_SOFTKEY_1
+  - get: H:PFD_1_SOFTKEY_2
+  - get: H:PFD_1_SOFTKEY_3
+  - get: H:PFD_1_SOFTKEY_4
+  - get: H:PFD_1_SOFTKEY_5
+  - get: H:PFD_1_SOFTKEY_6
+  - get: H:PFD_1_SOFTKEY_7
+  - get: H:PFD_1_SOFTKEY_8
+  - get: H:PFD_1_SOFTKEY_9
+  - get: H:PFD_1_SOFTKEY_10
+  - get: H:PFD_1_SOFTKEY_11
+  - get: H:PFD_1_SOFTKEY_12
+  - get: H:PFD_1_SOFTKEY_13
+  - get: H:PFD_1_SOFTKEY_14
+  - get: H:PFD_1_SOFTKEY_15
+  - get: H:PFD_1_SOFTKEY_16
+  - get: H:PFD_1_SOFTKEY_17
+  - get: H:PFD_1_SOFTKEY_18
+  - get: H:PFD_1_SOFTKEY_19
+  - get: H:PFD_1_SOFTKEY_20
+  - get: H:PFD_1_SOFTKEY_21
+  - get: H:PFD_1_SOFTKEY_22
+  - get: H:PFD_1_SOFTKEY_23
+  - get: H:PFD_1_SOFTKEY_24
+  - get: H:PFD_2_SOFTKEY_1
+  - get: H:PFD_2_SOFTKEY_2
+  - get: H:PFD_2_SOFTKEY_3
+  - get: H:PFD_2_SOFTKEY_4
+  - get: H:PFD_2_SOFTKEY_5
+  - get: H:PFD_2_SOFTKEY_6
+  - get: H:PFD_2_SOFTKEY_7
+  - get: H:PFD_2_SOFTKEY_8
+  - get: H:PFD_2_SOFTKEY_9
+  - get: H:PFD_2_SOFTKEY_10
+  - get: H:PFD_2_SOFTKEY_11
+  - get: H:PFD_2_SOFTKEY_12
+  - get: H:PFD_2_SOFTKEY_13
+  - get: H:PFD_2_SOFTKEY_14
+  - get: H:PFD_2_SOFTKEY_15
+  - get: H:PFD_2_SOFTKEY_16
+  - get: H:PFD_2_SOFTKEY_17
+  - get: H:PFD_2_SOFTKEY_18
+  - get: H:PFD_2_SOFTKEY_19
+  - get: H:PFD_2_SOFTKEY_20
+  - get: H:PFD_2_SOFTKEY_21
+  - get: H:PFD_2_SOFTKEY_22
+  - get: H:PFD_2_SOFTKEY_23
+  - get: H:PFD_2_SOFTKEY_24
+  - get: H:MFD_1_SOFTKEY_1
+  - get: H:MFD_1_SOFTKEY_2
+  - get: H:MFD_1_SOFTKEY_3
+  - get: H:MFD_1_SOFTKEY_4
+  - get: H:MFD_1_SOFTKEY_5
+  - get: H:MFD_1_SOFTKEY_6
+  - get: H:MFD_1_SOFTKEY_7
+  - get: H:MFD_1_SOFTKEY_8
+  - get: H:MFD_1_SOFTKEY_9
+  - get: H:MFD_1_SOFTKEY_10
+  - get: H:MFD_1_SOFTKEY_11
+  - get: H:MFD_1_SOFTKEY_12
+  - get: H:MFD_1_SOFTKEY_13
+  - get: H:MFD_1_SOFTKEY_14
+  - get: H:MFD_1_SOFTKEY_15
+  - get: H:MFD_1_SOFTKEY_16
+  - get: H:MFD_1_SOFTKEY_17
+  - get: H:MFD_1_SOFTKEY_18
+  - get: H:MFD_1_SOFTKEY_19
+  - get: H:MFD_1_SOFTKEY_20
+  - get: H:MFD_1_SOFTKEY_21
+  - get: H:MFD_1_SOFTKEY_22
+  - get: H:MFD_1_SOFTKEY_23
+  - get: H:MFD_1_SOFTKEY_24
+  - get: H:MFD_2_SOFTKEY_1
+  - get: H:MFD_2_SOFTKEY_2
+  - get: H:MFD_2_SOFTKEY_3
+  - get: H:MFD_2_SOFTKEY_4
+  - get: H:MFD_2_SOFTKEY_5
+  - get: H:MFD_2_SOFTKEY_6
+  - get: H:MFD_2_SOFTKEY_7
+  - get: H:MFD_2_SOFTKEY_8
+  - get: H:MFD_2_SOFTKEY_9
+  - get: H:MFD_2_SOFTKEY_10
+  - get: H:MFD_2_SOFTKEY_11
+  - get: H:MFD_2_SOFTKEY_12
+  - get: H:MFD_2_SOFTKEY_13
+  - get: H:MFD_2_SOFTKEY_14
+  - get: H:MFD_2_SOFTKEY_15
+  - get: H:MFD_2_SOFTKEY_16
+  - get: H:MFD_2_SOFTKEY_17
+  - get: H:MFD_2_SOFTKEY_18
+  - get: H:MFD_2_SOFTKEY_19
+  - get: H:MFD_2_SOFTKEY_20
+  - get: H:MFD_2_SOFTKEY_21
+  - get: H:MFD_2_SOFTKEY_22
+  - get: H:MFD_2_SOFTKEY_23
+  - get: H:MFD_2_SOFTKEY_24
+
+  # --- WARNINGS AND TESTS ---
+  - get: L:CARENADO_MASTER_WARNING_PUSH
+    set: (>B:SAFETY_CARENADO_MASTER_WARNING_PUSH_Set)
+  - get: L:CARENADO_MASTER_WARNING_PUSH_2
+    set: (>B:SAFETY_CARENADO_MASTER_WARNING_PUSH_2_Set)
+  - get: L:CARENADO_MASTER_CAUTION_PUSH
+    set: (>B:SAFETY_CARENADO_MASTER_CAUTION_PUSH_Set)
+  - get: L:CARENADO_MASTER_CAUTION_PUSH_2
+    set: (>B:SAFETY_CARENADO_MASTER_CAUTION_PUSH_2_Set)
+  - get: B:LANDING_GEAR_LIGHT_TEST
+    set: (>B:LANDING_GEAR_LIGHT_TEST_Set)
+
+  # --- ELECTRICS, ENGINE, FUEL ---
+  - get: L:ELECTRICAL_SWITCH_MASTER_POWER_COVER
+    set: (>B:INSTRUMENT_ELECTRICAL_SWITCH_MASTER_POWER_COVER_Set)
+  - get: B:INSTRUMENT_ELECTRICAL_SWITCH_MASTER_POWER
+    set: (>B:INSTRUMENT_ELECTRICAL_SWITCH_MASTER_POWER_Set)
+  - get: B:ELECTRICAL_BATTERY_1
+    set: (>B:ELECTRICAL_BATTERY_1_Set)
+  - get: B:ELECTRICAL_BATTERY_2
+    set: (>B:ELECTRICAL_BATTERY_2_Set)
+  - get: B:ELECTRICAL_BATTERY_3
+    set: (>B:ELECTRICAL_BATTERY_3_Set)
+  - get: B:ELECTRICAL_ALTERNATOR_1
+    set: (>B:ELECTRICAL_ALTERNATOR_1_Set)
+  - get: B:ELECTRICAL_ALTERNATOR_2
+    set: (>B:ELECTRICAL_ALTERNATOR_2_Set)
+  - get: B:ELECTRICAL_AVIONICS_BUS_1
+    set: (>B:ELECTRICAL_AVIONICS_BUS_1_Set)
+  - get: B:ELECTRICAL_AVIONICS_BUS_2
+    set: (>B:ELECTRICAL_AVIONICS_BUS_2_Set)
+  - get: L:ELECTRICAL_SWITCH_EXT_POWER
+    set: (>B:INSTRUMENT_ELECTRICAL_SWITCH_EXT_POWER_Set)
+  - get: L:ELECTRICAL_SWITCH_EPS
+    set: (>B:INSTRUMENT_ELECTRICAL_SWITCH_EPS_Set)
+  - get: B:INSTRUMENT_ENGINE_SWITCH_RUN
+    set: (>B:INSTRUMENT_ENGINE_SWITCH_RUN_Set)
+  - get: B:ENGINE_IGNITION_1
+    set: (>B:ENGINE_IGNITION_1_Set)
+  - get: B:ENGINE_STARTER_1
+    set: (>B:ENGINE_STARTER_1_Set)
+  - get: L:CARENADO_SW_PROP_LOW_SPEED
+    set: (>B:INSTRUMENT_CARENADO_SW_PROP_LOW_SPEED_Set)
+  - get: B:FUEL_PUMP_1
+    set: (>B:FUEL_PUMP_1_Set)
+  - get: B:FUEL_PUMP_2
+    set: (>B:FUEL_PUMP_2_Set)
+
+  # --- DE-ICE, AIR, OXYGEN ---
+  - get: B:DEICE_AIRFRAME_1
+    set: (>B:DEICE_AIRFRAME_1_Set)
+  - get: B:DEICE_ENGINE_1
+    set: (>B:DEICE_ENGINE_1_Set)
+  - get: B:DEICE_PITOT_1
+    set: (>B:DEICE_PITOT_1_Set)
+  - get: B:DEICE_PROPELLER_1
+    set: (>B:DEICE_PROPELLER_1_Set)
+  - get: B:DEICE_WINDSHIELD_1
+    set: (>B:DEICE_WINDSHIELD_1_Set)
+  - get: B:DEICE_WINDSHIELD_2
+    set: (>B:DEICE_WINDSHIELD_2_Set)
+  - get: B:INSTRUMENT_CAR_SWITCH_BLEEDAIR_L
+    set: (>B:INSTRUMENT_CAR_SWITCH_BLEEDAIR_L_Set)
+  - get: L:PRESSURIZATION_SWITCH_CABINPRESSDUMP_COVER
+    set: (>B:INSTRUMENT_PRESSURIZATION_SWITCH_CABINPRESSDUMP_COVER_Set)
+  - get: B:PRESSURIZATION_DUMP
+    set: (>B:PRESSURIZATION_DUMP_Set)
+  - get: B:PRESSURIZATION_OXYGEN
+    set: (>B:PRESSURIZATION_OXYGEN_Set)
+
+  # --- EMERGENCY RADIO AND BEACON ---
+  - get: L:COVER_SWITCH_EMER_COM1
+    set: (>B:INSTRUMENT_COVER_SWITCH_EMER_COM1_Set)
+  - get: L:CARENADO_SWITCH_EMER_COM
+    set: (>B:INSTRUMENT_CARENADO_SWITCH_EMER_COM_Set)
+  - get: L:COVER_SWITCH_ELT
+    set: (>B:INSTRUMENT_COVER_SWITCH_ELT_Set)
+  - get: B:SAFETY_ELT_1
+    set: (>B:SAFETY_ELT_1_Set)
+
+  # --- LIGHTS AND SIGNS ---
+  - get: B:LIGHTING_NAV_1
+    set: (>B:LIGHTING_NAV_1_Set)
+  - get: B:LIGHTING_STROBE_1
+    set: (>B:LIGHTING_STROBE_1_Set)
+  - get: B:LIGHTING_BEACON_1
+    set: (>B:LIGHTING_BEACON_1_Set)
+  - get: B:LIGHTING_LOGO_1
+    set: (>B:LIGHTING_LOGO_1_Set)
+  - get: B:LIGHTING_WING_1
+    set: (>B:LIGHTING_WING_1_Set)
+  - get: B:LIGHTING_TAXI_1
+    set: (>B:LIGHTING_TAXI_1_Set)
+  - get: B:LIGHTING_LANDING_1
+    set: (>B:LIGHTING_LANDING_1_Set)
+  - get: B:INSTRUMENT_LIGHTING_SWITCH_RECOG_PULSE
+    set: (>B:INSTRUMENT_LIGHTING_SWITCH_RECOG_PULSE_Set)
+  - get: B:AIRLINER_NO_SMOKING
+    set: (>B:AIRLINER_NO_SMOKING_Set)
+  - get: B:AIRLINER_SEATBELTS
+    set: (>B:AIRLINER_SEATBELTS_Set)
+  # dimmers
+  - get: B:LIGHTING_POTENTIOMETER_7
+    set: (>B:LIGHTING_POTENTIOMETER_7_Set)
+  - get: B:LIGHTING_POTENTIOMETER_8
+    set: (>B:LIGHTING_POTENTIOMETER_8_Set)
+  - get: B:LIGHTING_POTENTIOMETER_9
+    set: (>B:LIGHTING_POTENTIOMETER_9_Set)
+  - get: B:LIGHTING_POTENTIOMETER_10
+    set: (>B:LIGHTING_POTENTIOMETER_10_Set)
+  - get: B:LIGHTING_POTENTIOMETER_15
+    set: (>B:LIGHTING_POTENTIOMETER_15_Set)
+  - get: B:LIGHTING_POTENTIOMETER_20
+    set: (>B:LIGHTING_POTENTIOMETER_20_Set)
+  - get: B:LIGHTING_GLARESHIELD_1
+    set: (>B:LIGHTING_GLARESHIELD_1_Set)
+
+  # --- CABIN AND DOORS ---
+  - get: B:LIGHTING_CABIN_1
+    set: (>B:LIGHTING_CABIN_1_Set)
+  - get: B:LIGHTING_CABIN_2
+    set: (>B:LIGHTING_CABIN_2_Set)
+  - get: B:LIGHTING_CABIN_3
+    set: (>B:LIGHTING_CABIN_3_Set)
+  - get: B:LIGHTING_CABIN_4
+    set: (>B:LIGHTING_CABIN_4_Set)
+  - get: B:LIGHTING_CABIN_5
+    set: (>B:LIGHTING_CABIN_5_Set)
+  - get: B:LIGHTING_CABIN_6
+    set: (>B:LIGHTING_CABIN_6_Set)
+  - get: B:LIGHTING_CABIN_7
+    set: (>B:LIGHTING_CABIN_7_Set)
+  - get: B:LIGHTING_CABIN_8
+    set: (>B:LIGHTING_CABIN_8_Set)
+  - get: B:LIGHTING_CABIN_9
+    set: (>B:LIGHTING_CABIN_9_Set)
+  - get: B:LIGHTING_CABIN_10
+    set: (>B:LIGHTING_CABIN_10_Set)
+  - get: B:LIGHTING_CABIN_11
+    set: (>B:LIGHTING_CABIN_11_Set)
+  # cabin door by its state, cargo door by position
+  - get: A:INTERACTIVE POINT GOAL:0, Percent over 100
+    set: "`${value > 0.5 ? 1 : 0} (>B:SAFETY_CARENADO_EXIT_HAND_1_Set)`"
+  - get: L:XMLVAR_CARGO_DOOR
+    set: (>B:INSTRUMENT_CAR_DOOR_EXIT3_Set)
+  - get: B:CARENADO_IE_LEVER_CARENADO_SUN_VISOR_1
+    set: (>B:CARENADO_IE_LEVER_CARENADO_SUN_VISOR_1_Set)
+  - get: B:CARENADO_IE_LEVER_CARENADO_SUN_VISOR_2
+    set: (>B:CARENADO_IE_LEVER_CARENADO_SUN_VISOR_2_Set)
+  - get: B:INSTRUMENT_CUSTOM_ANIM_ARM_PILOT_1
+    set: (>B:INSTRUMENT_CUSTOM_ANIM_ARM_PILOT_1_Set)
+  - get: B:INSTRUMENT_CUSTOM_ANIM_ARM_COPILOT_1
+    set: (>B:INSTRUMENT_CUSTOM_ANIM_ARM_COPILOT_1_Set)
+  - get: B:INSTRUMENT_TABLEPASSENGER1
+    set: (>B:INSTRUMENT_TABLEPASSENGER1_Set)
+  - get: B:INSTRUMENT_TABLEPASSENGER2
+    set: (>B:INSTRUMENT_TABLEPASSENGER2_Set)
+  - get: B:INSTRUMENT_TABLEPASSENGER3
+    set: (>B:INSTRUMENT_TABLEPASSENGER3_Set)
+  - get: B:INSTRUMENT_CARENADO_CABIN_PERSIANA_1
+    set: (>B:INSTRUMENT_CARENADO_CABIN_PERSIANA_1_Set)
+  - get: B:INSTRUMENT_CARENADO_CABIN_PERSIANA_2
+    set: (>B:INSTRUMENT_CARENADO_CABIN_PERSIANA_2_Set)
+  - get: B:INSTRUMENT_CARENADO_CABIN_PERSIANA_3
+    set: (>B:INSTRUMENT_CARENADO_CABIN_PERSIANA_3_Set)
+  - get: B:INSTRUMENT_CARENADO_CABIN_PERSIANA_4
+    set: (>B:INSTRUMENT_CARENADO_CABIN_PERSIANA_4_Set)
+  - get: B:INSTRUMENT_CARENADO_CABIN_PERSIANA_5
+    set: (>B:INSTRUMENT_CARENADO_CABIN_PERSIANA_5_Set)
+  - get: B:INSTRUMENT_CARENADO_CABIN_PERSIANA_6
+    set: (>B:INSTRUMENT_CARENADO_CABIN_PERSIANA_6_Set)
+  - get: B:INSTRUMENT_CARENADO_CABIN_PERSIANA_7
+    set: (>B:INSTRUMENT_CARENADO_CABIN_PERSIANA_7_Set)
+  - get: B:INSTRUMENT_CARENADO_CABIN_PERSIANA_8
+    set: (>B:INSTRUMENT_CARENADO_CABIN_PERSIANA_8_Set)
+  - get: B:INSTRUMENT_CARENADO_CABIN_PERSIANA_9
+    set: (>B:INSTRUMENT_CARENADO_CABIN_PERSIANA_9_Set)

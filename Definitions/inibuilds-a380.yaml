@@ -1,9 +1,23 @@
 # Original author: https://discord.com/channels/1454265644416765974/1552348470436954192/1552363355400962108
 # Updated: 2026-09-23 18:14:21
+# Changed for our version of FS Copilot. Not tested on 2 PCs yet.
 
 # =====================================================================
 # A380 FSCopilot
 # =====================================================================
+# tablets
+pointer:
+  - iniEfbA380Ext_1
+  - iniEfbA380Ext_2
+  - iniEfbA380Int_1
+  - iniEfbA380Int_2
+  # displays: ND capt, ND F/O, SD, MFD capt, MFD F/O (order from screens.yaml)
+  - DU_A380_1
+  - DU_A380_2
+  - DU_A380_3
+  - DU_A380_4
+  - DU_A380_5
+
 include:
   - modules/FSDT_GSX.yaml
   - modules/HuesZCore.yaml
@@ -11,52 +25,689 @@ include:
   - modules/payload.yaml
   
 master:
-  # --- 刹车踏板轴 ---
-  - get: L:RIGHT_BRAKE_PEDAL_INPUT, Number
-    set: "`${value * 32768 - 16384} (>K:AXIS_RIGHT_BRAKE_SET)`"
-
-  - get: L:LEFT_BRAKE_PEDAL_INPUT, Number
-    set: "`${value * 32768 - 16384} (>K:AXIS_LEFT_BRAKE_SET)`"
-
-  # --- 四发油门轴（A380 专有）---
-  - get: L:INI_AXIS1_VALUE, Number
-    set: "`${value * 16384} (>K:AXIS_THROTTLE1_SET)`"
-
-  - get: L:INI_AXIS2_VALUE, Number
-    set: "`${value * 16384} (>K:AXIS_THROTTLE2_SET)`"
-
-  - get: L:INI_AXIS3_VALUE, Number
-    set: "`${value * 16384} (>K:AXIS_THROTTLE3_SET)`"
-
-  - get: L:INI_AXIS4_VALUE, Number
-    set: "`${value * 16384} (>K:AXIS_THROTTLE4_SET)`"
-
-  # --- 主飞行控制舵面 ---
+  # --- Pitch trim ---
   - get: A:ELEVATOR TRIM PCT, Percent scaler 16k
     set: (>K:ELEVATOR_TRIM_SET)
 
-  - get: L:INI_SIDESTICK1_POSITION_X, Position 16k
-    set: "`${(value * -16384)} (>K:AXIS_AILERONS_SET)`"
-
-  - get: L:INI_SIDESTICK1_POSITION_Y, Position 16k
-    set: "`${(value * -16384)} (>K:AXIS_ELEVATOR_SET)`"
-
-  - get: L:INI_RUDDER_PEDAL_POSITION, Position 16k
-    set: "`${(value * -16384)} (>K:AXIS_RUDDER_SET)`"  
- 
+  # units, align time etc. are in Extras\inibuilds-a380.yaml under "session:"
 shared:
+  # --- Thrust levers: the pilot who moved them last has them ---
+  # Same as the A350, uses the lever angle instead of the pilot's axes
+  # (INI_AXIS1-4_VALUE). Only 2 and 3 have reverse, 1 and 4 stop at 0.
+  # The request goes back to -1 once it's done.
+  - get: L:INI_AUTOTHRUST_TLA:1
+    set: (>L:INI_TLA1_REQUEST)
+  - get: L:INI_AUTOTHRUST_TLA:2
+    set: (>L:INI_TLA2_REQUEST)
+  - get: L:INI_AUTOTHRUST_TLA:3
+    set: (>L:INI_TLA3_REQUEST)
+  - get: L:INI_AUTOTHRUST_TLA:4
+    set: (>L:INI_TLA4_REQUEST)
+
+  # --- Flaps lever ---
+  # The A380 uses the normal FLAPS_SET, not like the A350.
+  # 0, 4096, 8192, 12288, 16384 = 0, 1, 2, 3, FULL
+  # B:AIRLINER_FLAPS doesn't work, always 0
+  - get: A:FLAPS HANDLE PERCENT, position 16k
+    set: (>K:FLAPS_SET)
+
+  # these only exist as B: events
+  - get: B:AIRLINER_FUEL_CROSSFEED_3 # FUEL CROSSFEED 3
+    set: (>B:AIRLINER_FUEL_CROSSFEED_3_Toggle)
+    repair: true
+  - get: B:AIRLINER_FUEL_CROSSFEED_4 # FUEL CROSSFEED 4
+    set: (>B:AIRLINER_FUEL_CROSSFEED_4_Toggle)
+    repair: true
+  - get: B:AIRLINER_PED_ECP_TICK_LEFT
+    set: "value == 1 ? '1 (>B:AIRLINER_PED_ECP_TICK_LEFT_Push)' : '1 (>B:AIRLINER_PED_ECP_TICK_LEFT_Release)'"
+  - get: B:AIRLINER_PED_ECP_TICK_RIGHT
+    set: "value == 1 ? '1 (>B:AIRLINER_PED_ECP_TICK_RIGHT_Push)' : '1 (>B:AIRLINER_PED_ECP_TICK_RIGHT_Release)'"
+  - get: B:AIRLINER_MIP_SIDE_PFD_ND_LEFT
+    set: "value == 1 ? '1 (>B:AIRLINER_MIP_SIDE_PFD_ND_LEFT_Push)' : '1 (>B:AIRLINER_MIP_SIDE_PFD_ND_LEFT_Release)'"
+  - get: B:AIRLINER_MIP_SIDE_PFD_ND_RIGHT
+    set: "value == 1 ? '1 (>B:AIRLINER_MIP_SIDE_PFD_ND_RIGHT_Push)' : '1 (>B:AIRLINER_MIP_SIDE_PFD_ND_RIGHT_Release)'"
+  - get: B:AIRLINER_MIP_SIDE_DU_RECONF_LEFT
+    set: "value == 1 ? '1 (>B:AIRLINER_MIP_SIDE_DU_RECONF_LEFT_Push)' : '1 (>B:AIRLINER_MIP_SIDE_DU_RECONF_LEFT_Release)'"
+  - get: B:AIRLINER_MIP_SIDE_DU_RECONF_RIGHT
+    set: "value == 1 ? '1 (>B:AIRLINER_MIP_SIDE_DU_RECONF_RIGHT_Push)' : '1 (>B:AIRLINER_MIP_SIDE_DU_RECONF_RIGHT_Release)'"
+  - get: L:INI_ATC_MSG # 1 when there's a message, only send when it gets cleared
+    set: "value == 0 ? '0 (>L:INI_ATC_MSG)' : ''"
+  # Rest of the failures. For fires 1 starts it and another 1 puts it out.
+  - get: L:INI_ENG_LEAK
+  - get: L:INI_CABIN_LEAK
+  - get: L:INI_VIB_START
+  - get: L:INI_HOT_AIR_1_FAULT
+  - get: L:INI_HOT_AIR_2_FAULT
+  - get: L:INI_FIRE_ENG_1_FIRE_START
+    set: "value == 1 ? '1 (>L:INI_FIRE_ENG_1_FIRE_START)' : ''"
+  - get: L:INI_FIRE_ENG_2_FIRE_START
+    set: "value == 1 ? '1 (>L:INI_FIRE_ENG_2_FIRE_START)' : ''"
+  - get: L:INI_FIRE_ENG_3_FIRE_START
+    set: "value == 1 ? '1 (>L:INI_FIRE_ENG_3_FIRE_START)' : ''"
+  - get: L:INI_FIRE_ENG_4_FIRE_START
+    set: "value == 1 ? '1 (>L:INI_FIRE_ENG_4_FIRE_START)' : ''"
+  - get: L:INI_FIRE_LEFT_MAIN_AVIONICS
+    set: "value == 1 ? '1 (>L:INI_FIRE_LEFT_MAIN_AVIONICS)' : ''"
+  - get: L:INI_FIRE_RIGHT_MAIN_AVIONICS
+    set: "value == 1 ? '1 (>L:INI_FIRE_RIGHT_MAIN_AVIONICS)' : ''"
+  - get: L:INI_FIRE_LEFT_UPPER_AVIONICS
+    set: "value == 1 ? '1 (>L:INI_FIRE_LEFT_UPPER_AVIONICS)' : ''"
+  - get: L:INI_FIRE_RIGHT_UPPER_AVIONICS
+    set: "value == 1 ? '1 (>L:INI_FIRE_RIGHT_UPPER_AVIONICS)' : ''"
+  - get: L:INI_FIRE_AFT_AVIONICS
+    set: "value == 1 ? '1 (>L:INI_FIRE_AFT_AVIONICS)' : ''"
+  - get: L:INI_FIRE_FWD_CARGO
+    set: "value == 1 ? '1 (>L:INI_FIRE_FWD_CARGO)' : ''"
+  - get: L:INI_FIRE_AFT_BULK_CARGO
+    set: "value == 1 ? '1 (>L:INI_FIRE_AFT_BULK_CARGO)' : ''"
+  - get: L:INI_SURV_SYSTEM_1_FAULT
+  - get: L:INI_SURV_SYSTEM_2_FAULT
+  - get: L:INI_TCAS_SYSTEM_1_FAULT
+  - get: L:INI_TCAS_SYSTEM_2_FAULT
+  - get: L:INI_XPDR_SYSTEM_1_FAULT
+  - get: L:INI_XPDR_SYSTEM_2_FAULT
+  - get: L:INI_WXR_SYSTEM_1_FAULT
+  - get: L:INI_WXR_SYSTEM_2_FAULT
+  - get: L:INI_GPWS_SYSTEM_1_FAULT
+  - get: L:INI_GPWS_SYSTEM_2_FAULT
+  - get: L:INI_TERR_SYSTEM_1_FAULT
+  - get: L:INI_TERR_SYSTEM_2_FAULT
+  - get: L:INI_TAWS_1_FAULT
+  - get: L:INI_TAWS_2_FAULT
+  # --- Failures from the tablet ---
+  - get: L:INI_ADR_1_FAULT
+  - get: L:INI_ADR_2_FAULT
+  - get: L:INI_ADR_3_FAULT
+  - get: L:INI_APU_TR_FAILED
+  - get: L:INI_DC_1_FAILED
+  - get: L:INI_DC_2_FAILED
+  - get: L:INI_DC_APU_BAT_FAILED
+  - get: L:INI_DC_BAT1_FAILED
+  - get: L:INI_DC_BAT2_FAILED
+  - get: L:INI_DC_ESS_BAT_FAILED
+  - get: L:INI_DU_EWD_FAILURE
+  - get: L:INI_DU_MFD_L_FAILURE
+  - get: L:INI_DU_MFD_R_FAILURE
+  - get: L:INI_DU_ND_L_FAILURE
+  - get: L:INI_DU_ND_R_FAILURE
+  - get: L:INI_DU_PFD_L_FAILURE
+  - get: L:INI_DU_PFD_R_FAILURE
+  - get: L:INI_DU_SD_FAILURE
+  - get: L:INI_ENG3_FAIL_REQ
+  - get: L:INI_ENG4_FAIL_REQ
+  - get: L:INI_ESS_TR_FAILED
+  - get: L:INI_FCDC1_FAILED
+  - get: L:INI_FCDC2_FAILED
+  - get: L:INI_FLAP_SYSTEM_1_REQUEST_FAIL
+  - get: L:INI_FLAP_SYSTEM_2_REQUEST_FAIL
+  - get: L:INI_FUEL_PUMP_AFT_INR_LEFT_IS_FAILED
+  - get: L:INI_FUEL_PUMP_AFT_INR_RIGHT_IS_FAILED
+  - get: L:INI_FUEL_PUMP_AFT_MID_LEFT_IS_FAILED
+  - get: L:INI_FUEL_PUMP_AFT_MID_RIGHT_IS_FAILED
+  - get: L:INI_FUEL_PUMP_FWD_INR_LEFT_IS_FAILED
+  - get: L:INI_FUEL_PUMP_FWD_INR_RIGHT_IS_FAILED
+  - get: L:INI_FUEL_PUMP_FWD_MID_LEFT_IS_FAILED
+  - get: L:INI_FUEL_PUMP_FWD_MID_RIGHT_IS_FAILED
+  - get: L:INI_FUEL_PUMP_MAIN_FEED_1_IS_FAILED
+  - get: L:INI_FUEL_PUMP_MAIN_FEED_2_IS_FAILED
+  - get: L:INI_FUEL_PUMP_MAIN_FEED_3_IS_FAILED
+  - get: L:INI_FUEL_PUMP_MAIN_FEED_4_IS_FAILED
+  - get: L:INI_FUEL_PUMP_OUTR_LEFT_IS_FAILED
+  - get: L:INI_FUEL_PUMP_OUTR_RIGHT_IS_FAILED
+  - get: L:INI_FUEL_PUMP_STBY_FEED_1_IS_FAILED
+  - get: L:INI_FUEL_PUMP_STBY_FEED_2_IS_FAILED
+  - get: L:INI_FUEL_PUMP_STBY_FEED_3_IS_FAILED
+  - get: L:INI_FUEL_PUMP_STBY_FEED_4_IS_FAILED
+  - get: L:INI_FUEL_PUMP_TRIM_LEFT_IS_FAILED
+  - get: L:INI_FUEL_PUMP_TRIM_RIGHT_IS_FAILED
+  - get: L:INI_GEN1_FAILED
+  - get: L:INI_GEN2_FAILED
+  - get: L:INI_GEN3_FAILED
+  - get: L:INI_GEN4_APU_B_FAILED
+  - get: L:INI_GEN4_FAILED
+  - get: L:INI_GEN_APU_A_FAILED
+  - get: L:INI_GND_HYD_GREEN_ELEC_PUMP_A_FAILED
+  - get: L:INI_GND_HYD_GREEN_ELEC_PUMP_B_FAILED
+  - get: L:INI_GND_HYD_YELLOW_ELEC_PUMP_A_FAILED
+  - get: L:INI_GND_HYD_YELLOW_ELEC_PUMP_B_FAILED
+  - get: L:INI_HSMU_A_FAILED
+  - get: L:INI_HSMU_B_FAILED
+  - get: L:INI_HYD_ENG1_A_FAILED
+  - get: L:INI_HYD_ENG1_B_FAILED
+  - get: L:INI_HYD_ENG2_A_FAILED
+  - get: L:INI_HYD_ENG2_B_FAILED
+  - get: L:INI_HYD_ENG3_A_FAILED
+  - get: L:INI_HYD_ENG3_B_FAILED
+  - get: L:INI_HYD_ENG4_A_FAILED
+  - get: L:INI_HYD_ENG4_B_FAILED
+  - get: L:INI_IR_1_FAULT
+  - get: L:INI_IR_2_FAULT
+  - get: L:INI_IR_3_FAULT
+  - get: L:INI_LEFT_INR_ELEVATOR_REQUEST_FAIL
+  - get: L:INI_LEFT_OUTR_ELEVATOR_REQUEST_FAIL
+  - get: L:INI_LOWER_RUDDER_REQUEST_FAIL
+  - get: L:INI_L_INR_AILERON_REQUEST_FAIL
+  - get: L:INI_L_MID_AILERON_REQUEST_FAIL
+  - get: L:INI_L_OUTR_AILERON_REQUEST_FAIL
+  - get: L:INI_PACK_1_FAULT
+  - get: L:INI_PACK_2_FAULT
+  - get: L:INI_RIGHT_INR_ELEVATOR_REQUEST_FAIL
+  - get: L:INI_RIGHT_OUTR_ELEVATOR_REQUEST_FAIL
+  - get: L:INI_RMP_1_FAILED
+  - get: L:INI_RMP_2_FAILED
+  - get: L:INI_RMP_3_FAILED
+  - get: L:INI_RUDDER_TRIM_SYTEM_1_REQUEST_FAIL
+  - get: L:INI_RUDDER_TRIM_SYTEM_2_REQUEST_FAIL
+  - get: L:INI_R_INR_AILERON_REQUEST_FAIL
+  - get: L:INI_R_MID_AILERON_REQUEST_FAIL
+  - get: L:INI_R_OUTR_AILERON_REQUEST_FAIL
+  - get: L:INI_SLAT_SYSTEM_1_REQUEST_FAIL
+  - get: L:INI_SLAT_SYSTEM_2_REQUEST_FAIL
+  - get: L:INI_THS_REQUEST_FAIL
+  - get: L:INI_TR1_FAILED
+  - get: L:INI_TR2_FAILED
+  - get: L:INI_UPPER_RUDDER_REQUEST_FAIL
+  # --- Gear, engine masters, fire, evac: copied from the A350, not tested here ---
+  - get: L:INI_GEAR_HANDLE_STATUS
+    set: (>B:AIRLINER_MIP_LG_HANDLE_Set)
+  - get: A:TRANSPONDER CODE:1, Bco16
+    set: (>K:XPNDR_SET)
+  - get: L:INI_IGNITION_KNOB
+  - get: L:INI_MIXTURE_RATIO1_HANDLE
+  - get: L:INI_MIXTURE_RATIO2_HANDLE
+  - get: L:INI_MIXTURE_RATIO3_HANDLE
+  - get: L:INI_MIXTURE_RATIO4_HANDLE
+  - get: L:INI_ENG3_MAN_START
+  - get: L:INI_ENG4_MAN_START
+  - get: L:INI_ACCU_REINFLATE
+  - get: L:INI_GRAVITY_GEAR_COVER
+  - get: L:INI_GRAVITY_GEAR_GUARD_1
+  - get: L:INI_GRAVITY_GEAR_GUARD_2
+  - get: L:INI_GRAVITY_GEAR_HANDLE_STATE
+  - get: L:INI_FIRE_APU_FIRE_PB
+  - get: L:INI_FIRE_APU_AGENT_DISCH
+  - get: L:INI_FIRE_TEST
+  - get: L:INI_FIRE_ENG_1_FIRE_PB
+  - get: L:INI_FIRE_ENG_1_AGENT_1_DISCH
+  - get: L:INI_FIRE_ENG_1_AGENT_2_DISCH
+  - get: L:INI_FIRE_ENG_2_FIRE_PB
+  - get: L:INI_FIRE_ENG_2_AGENT_1_DISCH
+  - get: L:INI_FIRE_ENG_2_AGENT_2_DISCH
+  - get: L:INI_FIRE_ENG_3_FIRE_PB
+  - get: L:INI_FIRE_ENG_3_AGENT_1_DISCH
+  - get: L:INI_FIRE_ENG_3_AGENT_2_DISCH
+  - get: L:INI_FIRE_ENG_4_FIRE_PB
+  - get: L:INI_FIRE_ENG_4_AGENT_1_DISCH
+  - get: L:INI_FIRE_ENG_4_AGENT_2_DISCH
+  - get: L:INI_CARGO_SMOKE_AGENT_TO_FWD
+  - get: L:INI_CARGO_SMOKE_AGENT_TO_AFT
+  - get: L:INI_DITCHING_STATE
+  - get: L:INI_EVAC_STATE
+  - get: L:INI_EVAC_HORN_OFF_BUTTON
+  - get: L:INI_EVAC_SELECTOR_SWITCH
+  - get: L:INI_CREW_SUPPLY
+  - get: L:INI_OXYGEN_MASK_MAN
+  - get: L:INI_ELT_SWITCH
+  - get: L:INI_NORTH_REF_STATE
+  # if one of these stays different, the switches behind it are sent again
+  - get: A:GENERAL ENG COMBUSTION:1, Bool # ENGINE 1 RUNNING
+    repair: true
+    fix: [L:INI_MIXTURE_RATIO1_HANDLE, L:INI_IGNITION_KNOB, L:INI_ENG1_MAN_START]
+  - get: A:GENERAL ENG COMBUSTION:2, Bool # ENGINE 2 RUNNING
+    repair: true
+    fix: [L:INI_MIXTURE_RATIO2_HANDLE, L:INI_IGNITION_KNOB, L:INI_ENG2_MAN_START]
+  - get: A:GENERAL ENG COMBUSTION:3, Bool # ENGINE 3 RUNNING
+    repair: true
+    fix: [L:INI_MIXTURE_RATIO3_HANDLE, L:INI_IGNITION_KNOB, L:INI_ENG3_MAN_START]
+  - get: A:GENERAL ENG COMBUSTION:4, Bool # ENGINE 4 RUNNING
+    repair: true
+    fix: [L:INI_MIXTURE_RATIO4_HANDLE, L:INI_IGNITION_KNOB, L:INI_ENG4_MAN_START]
+  - get: L:INI_APU_RUN # APU RUNNING
+    repair: true
+    fix: [L:INI_APU_MASTER_SWITCH]
+  - get: A:GEAR HANDLE POSITION, Bool # GEAR LEVER
+    repair: true
+    fix: [L:INI_GEAR_HANDLE_STATUS]
+  - get: A:SPOILERS ARMED, Bool # GROUND SPOILERS ARMED
+    repair: true
+    fix: [L:INI_SPOILERS_ARMED]
+  # --- More controls, all tested parked ---
+  # ECAM page, press the keys like on the A350 (writing it doesn't hold)
+  - get: L:INI_ECAM_ACTIVE_PAGE, Number # PAGE PICKED BY HAND
+    repair: true
+    when: L:INI_ECAM_LIGHT = 1
+    set: "(function(b){ return b ? '1 (>L:' + b + ')' : ''; })({1:'PUSH_ECAM_ENG',2:'PUSH_ECAM_HYD',3:'PUSH_ECAM_ELEC_DC',4:'PUSH_ECAM_ELEC_AC',5:'PUSH_ECAM_BLEED',6:'PUSH_ECAM_COND',7:'PUSH_ECAM_PRESS',8:'PUSH_ECAM_FUEL',9:'INI_PUSH_ECAM_APU_RELEASE',10:'PUSH_ECAM_FCTL',11:'PUSH_ECAM_DOOR',12:'PUSH_ECAM_WHEEL',14:'PUSH_ECAM_STS',15:'PUSH_ECAM_CB',16:'PUSH_ECAM_VIDEO'}[value])"
+  - get: L:INI_ECAM_LIGHT, Number # PAGE BUTTON LIT
+    repair: true
+    set: "value == 0 ? '(L:INI_ECAM_LIGHT) (L:INI_ECAM_ACTIVE_PAGE) 1 == and if{ 1 (>L:PUSH_ECAM_ENG) } (L:INI_ECAM_LIGHT) (L:INI_ECAM_ACTIVE_PAGE) 2 == and if{ 1 (>L:PUSH_ECAM_HYD) } (L:INI_ECAM_LIGHT) (L:INI_ECAM_ACTIVE_PAGE) 3 == and if{ 1 (>L:PUSH_ECAM_ELEC_DC) } (L:INI_ECAM_LIGHT) (L:INI_ECAM_ACTIVE_PAGE) 4 == and if{ 1 (>L:PUSH_ECAM_ELEC_AC) } (L:INI_ECAM_LIGHT) (L:INI_ECAM_ACTIVE_PAGE) 5 == and if{ 1 (>L:PUSH_ECAM_BLEED) } (L:INI_ECAM_LIGHT) (L:INI_ECAM_ACTIVE_PAGE) 6 == and if{ 1 (>L:PUSH_ECAM_COND) } (L:INI_ECAM_LIGHT) (L:INI_ECAM_ACTIVE_PAGE) 7 == and if{ 1 (>L:PUSH_ECAM_PRESS) } (L:INI_ECAM_LIGHT) (L:INI_ECAM_ACTIVE_PAGE) 8 == and if{ 1 (>L:PUSH_ECAM_FUEL) } (L:INI_ECAM_LIGHT) (L:INI_ECAM_ACTIVE_PAGE) 9 == and if{ 1 (>L:INI_PUSH_ECAM_APU_RELEASE) } (L:INI_ECAM_LIGHT) (L:INI_ECAM_ACTIVE_PAGE) 10 == and if{ 1 (>L:PUSH_ECAM_FCTL) } (L:INI_ECAM_LIGHT) (L:INI_ECAM_ACTIVE_PAGE) 11 == and if{ 1 (>L:PUSH_ECAM_DOOR) } (L:INI_ECAM_LIGHT) (L:INI_ECAM_ACTIVE_PAGE) 12 == and if{ 1 (>L:PUSH_ECAM_WHEEL) } (L:INI_ECAM_LIGHT) (L:INI_ECAM_ACTIVE_PAGE) 14 == and if{ 1 (>L:PUSH_ECAM_STS) } (L:INI_ECAM_LIGHT) (L:INI_ECAM_ACTIVE_PAGE) 15 == and if{ 1 (>L:PUSH_ECAM_CB) } (L:INI_ECAM_LIGHT) (L:INI_ECAM_ACTIVE_PAGE) 16 == and if{ 1 (>L:PUSH_ECAM_VIDEO) }' : ''"
+  # other ECAM keys
+  - get: L:INI_ECAM_RCL_ALL
+  - get: L:PUSH_ECAM_TOCONFIG
+  - get: L:INI_ECAM_CHECKLIST_LEFT
+  # short pulses, 1 and back
+  - get: L:PUSH_ECAM_MORE
+    set: "value == 1 ? '1 (>L:PUSH_ECAM_MORE)' : ''"
+  - get: L:INI_ECAM_ABN
+    set: "value == 1 ? '1 (>L:INI_ECAM_ABN)' : ''"
+  # ISIS MENU, +, - and RCL LAST use the button itself, the L: pulse is so short that
+  # almost half got missed. Don't add the L: too or it presses twice.
+  - get: B:AIRLINER_MIP_ISIS_MENU_1
+    set: "value == 1 ? '1 (>B:AIRLINER_MIP_ISIS_MENU_1_Push)' : '1 (>B:AIRLINER_MIP_ISIS_MENU_1_Release)'"
+  - get: L:INI_ISIS1_MODE
+    set: "value == 1 ? '1 (>L:INI_ISIS1_MODE)' : ''"
+  - get: B:AIRLINER_MIP_ISIS_MENU_2
+    set: "value == 1 ? '1 (>B:AIRLINER_MIP_ISIS_MENU_2_Push)' : '1 (>B:AIRLINER_MIP_ISIS_MENU_2_Release)'"
+  - get: L:INI_ISIS2_MODE
+    set: "value == 1 ? '1 (>L:INI_ISIS2_MODE)' : ''"
+  - get: L:INI_AUTOLAND_LIGHT_TEST
+  # CLR, RCL LAST, A/THR disconnect
+  - get: L:PUSH_ECAM_CLR
+    set: "value == 1 ? '1 (>L:PUSH_ECAM_CLR)' : ''"
+  - get: B:AIRLINER_PED_ECP_RCL_LAST
+    set: "value == 1 ? '1 (>B:AIRLINER_PED_ECP_RCL_LAST_Push)' : '1 (>B:AIRLINER_PED_ECP_RCL_LAST_Release)'"
+  - get: L:INI_ECAM_CHECKLIST_RIGHT
+    set: "value == 1 ? '1 (>L:INI_ECAM_CHECKLIST_RIGHT)' : ''"
+  - get: L:ATHR_OFF_REQ
+    set: "value == 1 ? '1 (>L:ATHR_OFF_REQ)' : ''"
+  - get: L:RUDDER_TRIM_RESET_REQ
+    set: "value == 1 ? '1 (>L:RUDDER_TRIM_RESET_REQ)' : ''"
+  # ND overlays. WXR and TERR turn each other off
+  - get: L:INI_TERR_ON_CAPT # CAPT TERR
+    set: 1 (>L:INI_EFIS_BSK_3_CPT)
+    repair: true
+  - get: L:INI_WXR_ON # CAPT WXR
+    when: L:INI_TERR_ON_CAPT = 0
+    set: "'(L:INI_TERR_ON_CAPT) 0 == if{ 1 (>L:INI_EFIS_BSK_2_CPT) }'"
+    repair: true
+  - get: L:INI_TCAS_ON_CPT # CAPT TRAF
+    set: 1 (>L:INI_EFIS_BSK_4_CPT)
+    repair: true
+  - get: L:INI_CPT_VOR1_ACTIVE # CAPT VOR 1
+    set: 1 (>L:INI_EFIS_BSK_1_CPT)
+    repair: true
+  - get: L:INI_CPT_VOR2_ACTIVE # CAPT VOR 2
+    set: 1 (>L:INI_EFIS_BSK_5_CPT)
+    repair: true
+  - get: L:INI_TERR_ON_FO # F/O TERR
+    set: 1 (>L:INI_EFIS_BSK_3_FO)
+    repair: true
+  - get: L:INI_WXR2_ON # F/O WXR
+    when: L:INI_TERR_ON_FO = 0
+    set: "'(L:INI_TERR_ON_FO) 0 == if{ 1 (>L:INI_EFIS_BSK_2_FO) }'"
+    repair: true
+  - get: L:INI_TCAS_ON_FO # F/O TRAF
+    set: 1 (>L:INI_EFIS_BSK_4_FO)
+    repair: true
+  - get: L:INI_FO_VOR1_ACTIVE # F/O VOR 1
+    set: 1 (>L:INI_EFIS_BSK_1_FO)
+    repair: true
+  - get: L:INI_FO_VOR2_ACTIVE # F/O VOR 2
+    set: 1 (>L:INI_EFIS_BSK_5_FO)
+    repair: true
+  # buttons that stay in, pressed if they don't match
+  - get: L:INI_ADR1_BUTTON # ADIRS ADR 1
+    set: (>B:AIRLINER_ADIRS_ADR_1_Toggle)
+    repair: true
+  - get: L:INI_ADR2_BUTTON # ADIRS ADR 2
+    set: (>B:AIRLINER_ADIRS_ADR_2_Toggle)
+    repair: true
+  - get: L:INI_ADR3_BUTTON # ADIRS ADR 3
+    set: (>B:AIRLINER_ADIRS_ADR_3_Toggle)
+    repair: true
+  - get: L:INI_BRAKE_FAN_ON # BRK FAN
+    set: (>B:AIRLINER_BRK_FAN_Toggle)
+    repair: true
+  - get: L:INI_ISOL_VALVE_BULK_BUTTON # CARGO AIR BULK ISO VALVES
+    set: (>B:AIRLINER_CARGO_AIR_BULK_ISO_VALVES_Toggle)
+    repair: true
+  - get: L:INI_ISOL_VALVE_FWD_BUTTON # CARGO AIR FWD ISO VALVES
+    set: (>B:AIRLINER_CARGO_AIR_FWD_ISO_VALVES_Toggle)
+    repair: true
+  - get: L:INI_CAB_SMOKE_IFEC # ENTERTAINMENT IFEC
+    set: (>B:AIRLINER_ENTERTAINMENT_IFEC_Toggle)
+    repair: true
+  - get: L:INI_FCU_METRIC_STATE # FCU METER
+    set: (>B:AIRLINER_FCU_METER_Toggle)
+    repair: true
+  - get: L:INI_ANTISKID_SWITCH # MIP LG ANTI SKID
+    set: (>B:AIRLINER_MIP_LG_ANTI_SKID_Toggle)
+    repair: true
+  - get: L:INI_GPWS_GS_STATE # PED SURV GS MODE
+    set: (>B:AIRLINER_PED_SURV_GS_MODE_Toggle)
+    repair: true
+  - get: L:INI_GND_CTL # RCDR GND CTL
+    set: (>B:AIRLINER_RCDR_GND_CTL_Toggle)
+    repair: true
+  - get: L:INI_VENT_AVNCS_EXTRACT # VENT AVNCS EXTRACT
+    set: (>B:AIRLINER_VENT_AVNCS_EXTRACT_Toggle)
+    repair: true
+  - get: L:INI_VENT_CABIN_FANS # VENT CAB FANS
+    set: (>B:AIRLINER_VENT_CAB_FANS_Toggle)
+    repair: true
+  - get: L:INI_VENT_COOLING # VENT COOLG
+    set: (>B:AIRLINER_VENT_COOLG_Toggle)
+    repair: true
+  - get: L:INI_ISIS_LS_ACTIVE # ISIS LS (it's ISIS2_LSD here, ISIS1_LSD does nothing)
+    set: 1 (>L:INI_ISIS2_LSD_COMMAND)
+    repair: true
+  # these can be written directly
+  - get: L:INI_PRIM1_STATUS
+  - get: L:INI_PRIM2_STATUS
+  - get: L:INI_PRIM3_STATUS
+  - get: L:INI_SEC1_STATUS
+  - get: L:INI_SEC2_STATUS
+  - get: L:INI_SEC3_STATUS
+  - get: L:INI_tcas_mode
+  - get: L:INI_tcas_mode_pedestal
+  - get: L:INI_XPDR_SYS
+  - get: L:INI_WXR_SYS
+  - get: L:INI_WXR_GAIN
+  - get: L:INI_AIR_DATA_STATE
+  - get: L:INI_ATT_HDG_STATE
+  - get: L:INI_CKPT_DOOR
+  - get: L:INI_TILLER_DISC
+  - get: L:INI_CPT_CHONO_STATE
+  - get: L:INI_FO_CHONO_STATE
+  - get: L:INI_RMP1_TRANSMIT_CHANNEL
+  - get: L:INI_RMP2_TRANSMIT_CHANNEL
+  - get: L:INI_RMP3_TRANSMIT_CHANNEL
+  - get: L:INI_RMP1_PA_CHANNEL
+  - get: L:INI_RMP2_PA_CHANNEL
+  - get: L:INI_RMP3_PA_CHANNEL
+  - get: L:INI_CALLS_ALL
+  - get: L:INI_CALLS_FWD
+  - get: L:INI_CALLS_MAIN
+  - get: L:INI_CALLS_MAIN_DECK
+  - get: L:INI_CALLS_UPPER_DECK
+  - get: L:INI_CALLS_MECH
+  - get: L:INI_CALLS_PURS
+  # knobs without a working L:, so turn the real one. Autobrake is 0 to 5
+  - get: B:AIRLINER_MIP_LG_ABRK_KNOB
+    set: (>B:AIRLINER_MIP_LG_ABRK_KNOB_Set)
+  - get: B:AIRLINER_FCU_INTEG_BRT
+    set: (>B:AIRLINER_FCU_INTEG_BRT_Set)
+  - get: B:AIRLINER_PED_INTEG_LT
+    set: (>B:AIRLINER_PED_INTEG_LT_Set)
+  - get: B:AIRLINER_PED_MIP_FLOOD_LT
+    set: (>B:AIRLINER_PED_MIP_FLOOD_LT_Set)
+  - get: B:AIRLINER_PED_PED_FLOOD_LT
+    set: (>B:AIRLINER_PED_PED_FLOOD_LT_Set)
+  # Dual input like the A350, FsCopilotExtras adds both pilots together.
+  # So no stick, pedals or toe brakes under master.
+  - get: L:A350K_CPT_PITCH
+  - get: L:A350K_CPT_ROLL
+  - get: L:A350K_CPT_RUDDER
+  - get: L:A350K_CPT_TILLER
+  - get: L:A350K_CPT_LBRAKE
+  - get: L:A350K_CPT_RBRAKE
+  - get: L:A350K_CPT_BEAT
+  - get: L:A350K_FO_PITCH
+  - get: L:A350K_FO_ROLL
+  - get: L:A350K_FO_RUDDER
+  - get: L:A350K_FO_TILLER
+  - get: L:A350K_FO_LBRAKE
+  - get: L:A350K_FO_RBRAKE
+  - get: L:A350K_FO_BEAT
+  - get: L:A350K_PRIO
+  # MCDU keys, FsCopilotExtras presses them on the other PC
+  - get: L:A350K_KEYS_CPT_0
+  - get: L:A350K_KEYS_CPT_1
+  - get: L:A350K_KEYS_CPT_2
+  - get: L:A350K_KEYS_CPT_3
+  - get: L:A350K_KEYS_FO_0
+  - get: L:A350K_KEYS_FO_1
+  - get: L:A350K_KEYS_FO_2
+  - get: L:A350K_KEYS_FO_3
+  # overhead, all tested parked
+  - get: L:INI_SEATBELTS_SWITCH
+  - get: L:INI_EMER_EXIT_SWITCH
+  - get: L:INI_WIPER_SWITCH_LEFT
+  - get: L:INI_WIPER_SWITCH_RIGHT
+  - get: L:INI_ANNLT_SWITCH
+  - get: L:INI_IRS1_STATE
+  - get: L:INI_IRS2_STATE
+  - get: L:INI_IRS3_STATE
+  # FCU and EFIS panels. FD_ON needs a route
+  - get: L:INI_AIRSPEED_DIAL
+  - get: L:INI_HEADING_DIAL
+  - get: L:INI_TRK_DIAL   # heading knob in TRK/FPA
+  - get: L:INI_ALTITUDE_DIAL
+  - get: L:INI_VVI_DIAL
+  - get: L:INI_FPA_DIAL   # V/S knob in TRK/FPA
+  - get: L:INI_MAP_MODE_CAPT_SWITCH
+  - get: L:INI_MAP_RANGE_CAPT_SWITCH
+  - get: L:INI_MAP_MODE_FO_SWITCH
+  - get: L:INI_MAP_RANGE_FO_SWITCH
+  - get: L:INI_LS_CAPTAIN
+  - get: L:INI_LS_FO
+  - get: L:INI_VV_LEFT
+  - get: L:INI_VV_RIGHT
+  - get: L:INI_TAXI_LEFT
+  - get: L:INI_TAXI_RIGHT
+  - get: L:INI_FD_ON
+  # both red buttons on the sticks are AUTOPILOT_OFF_REQ
+  - get: L:INI_AP1_BUTTON
+    set: "value == 1 ? '1 (>L:INI_AP1_BUTTON)' : ''"
+  - get: L:INI_AP2_BUTTON
+    set: "value == 1 ? '1 (>L:INI_AP2_BUTTON)' : ''"
+  - get: L:AUTOPILOT_OFF_REQ
+    set: "value == 1 ? '1 (>L:AUTOPILOT_OFF_REQ)' : ''"
+  # MCDU page keys. Letters, numbers and ENTER go through FsCopilotExtras, see below
+  - get: L:INI_MCDU1_ATC
+    set: "value == 1 ? '1 (>L:INI_MCDU1_ATC)' : ''"
+  - get: L:INI_MCDU1_FPLAN
+    set: "value == 1 ? '1 (>L:INI_MCDU1_FPLAN)' : ''"
+  - get: L:INI_MCDU1_INIT
+    set: "value == 1 ? '1 (>L:INI_MCDU1_INIT)' : ''"
+  - get: L:INI_MCDU1_PERF
+    set: "value == 1 ? '1 (>L:INI_MCDU1_PERF)' : ''"
+  - get: L:INI_MCDU1_RADNAV
+    set: "value == 1 ? '1 (>L:INI_MCDU1_RADNAV)' : ''"
+  - get: L:INI_MCDU2_ATC
+    set: "value == 1 ? '1 (>L:INI_MCDU2_ATC)' : ''"
+  - get: L:INI_MCDU2_FPLAN
+    set: "value == 1 ? '1 (>L:INI_MCDU2_FPLAN)' : ''"
+  - get: L:INI_MCDU2_INIT
+    set: "value == 1 ? '1 (>L:INI_MCDU2_INIT)' : ''"
+  - get: L:INI_MCDU2_PERF
+    set: "value == 1 ? '1 (>L:INI_MCDU2_PERF)' : ''"
+  - get: L:INI_MCDU2_RADNAV
+    set: "value == 1 ? '1 (>L:INI_MCDU2_RADNAV)' : ''"
+  # use the setting and not the button, then the 30 s check can fix it
+  - get: L:INI_Airspeed_is_mach # SPD/MACH
+    set: 1 (>L:INI_SPD_MACH_BUTTON)
+    repair: true
+  - get: L:INI_TRACK_FPA_STATE # HDG-V/S / TRK-FPA
+    set: 1 (>L:INI_FCU_HDG_VS_COMMAND)
+    repair: true
+  - get: L:INI_ALTITUDE_STATE # ALT 100/1000
+    set: 1 (>L:INI_FCU_ALTITUDE_MODE_COMMAND)
+    repair: true
+  # Baro: 0 = QNH, 3 = STD, ISIS 1 = STD.
+  # Careful, it's reversed from the A350: PUSH = STD and PULL = QNH.
+  # The ISIS one is a toggle.
+  - get: L:XMLVAR_Baro1_Mode # CAPT STD/QNH
+    set: "value == 3 ? '1 (>L:INI_1_ALTIMETER_PUSH_COMMAND)' : '1 (>L:INI_1_ALTIMETER_PULL_COMMAND)'"
+    repair: true
+  - get: L:XMLVAR_Baro2_Mode # F/O STD/QNH
+    set: "value == 3 ? '1 (>L:INI_2_ALTIMETER_PUSH_COMMAND)' : '1 (>L:INI_2_ALTIMETER_PULL_COMMAND)'"
+    repair: true
+  - get: L:XMLVAR_Baro3_Mode # ISIS STD
+    set: 1 (>L:INI_ISIS1_BARO_PUSH_COMMAND)
+    repair: true
+
+  # --- Brightness and lights ---
+  - get: B:AIRLINER_MIP_SIDE_PFD_LEFT # CAPT PFD BRIGHTNESS
+    set: (>B:AIRLINER_MIP_SIDE_PFD_LEFT_Set)
+  - get: B:AIRLINER_MIP_SIDE_PFD_RIGHT # F/O PFD BRIGHTNESS
+    set: (>B:AIRLINER_MIP_SIDE_PFD_RIGHT_Set)
+  - get: B:AIRLINER_MIP_SIDE_ND_INR_LEFT # CAPT ND BRIGHTNESS, INNER
+    set: (>B:AIRLINER_MIP_SIDE_ND_INR_LEFT_Set)
+  - get: B:AIRLINER_MIP_SIDE_ND_OUTR_LEFT # CAPT ND BRIGHTNESS, OUTER
+    set: (>B:AIRLINER_MIP_SIDE_ND_OUTR_LEFT_Set)
+  - get: B:AIRLINER_MIP_SIDE_ND_INR_RIGHT # F/O ND BRIGHTNESS, INNER
+    set: (>B:AIRLINER_MIP_SIDE_ND_INR_RIGHT_Set)
+  - get: B:AIRLINER_MIP_SIDE_ND_OUTR_RIGHT # F/O ND BRIGHTNESS, OUTER
+    set: (>B:AIRLINER_MIP_SIDE_ND_OUTR_RIGHT_Set)
+  - get: B:AIRLINER_MIP_SIDE_MFD_LEFT # CAPT MFD BRIGHTNESS
+    set: (>B:AIRLINER_MIP_SIDE_MFD_LEFT_Set)
+  - get: B:AIRLINER_MIP_SIDE_MFD_RIGHT # F/O MFD BRIGHTNESS
+    set: (>B:AIRLINER_MIP_SIDE_MFD_RIGHT_Set)
+  - get: B:AIRLINER_MIP_SIDE_OIT_LEFT # CAPT OIT BRIGHTNESS
+    set: (>B:AIRLINER_MIP_SIDE_OIT_LEFT_Set)
+  - get: B:AIRLINER_MIP_SIDE_OIT_RIGHT # F/O OIT BRIGHTNESS
+    set: (>B:AIRLINER_MIP_SIDE_OIT_RIGHT_Set)
+  - get: B:AIRLINER_PED_ECP_EWD # E/WD BRIGHTNESS
+    set: (>B:AIRLINER_PED_ECP_EWD_Set)
+  - get: B:AIRLINER_PED_ECP_SD # SD BRIGHTNESS
+    set: (>B:AIRLINER_PED_ECP_SD_Set)
+  - get: B:AIRLINER_FCU_DISPLAY_BRT # FCU DISPLAY BRIGHTNESS
+    set: (>B:AIRLINER_FCU_DISPLAY_BRT_Set)
+  - get: B:AIRLINER_KBD_SWITCH_1 # CAPT KEYBOARD ON/OFF (when off you can't type in the MFD)
+    set: (>B:AIRLINER_KBD_SWITCH_1_Set)
+  - get: B:AIRLINER_KBD_SWITCH_2 # F/O KEYBOARD ON/OFF
+    set: (>B:AIRLINER_KBD_SWITCH_2_Set)
+  - get: B:AIRLINER_MIP_INDIV_OIT_SIDE_LEFT # CAPT OIT SIDE
+    set: (>B:AIRLINER_MIP_INDIV_OIT_SIDE_LEFT_Set)
+  - get: B:AIRLINER_MIP_INDIV_OIT_SIDE_RIGHT # F/O OIT SIDE
+    set: (>B:AIRLINER_MIP_INDIV_OIT_SIDE_RIGHT_Set)
+  - get: B:AIRLINER_MIP_INDIV_CONSOLE_FLOOD_LT_LEFT # CAPT CONSOLE LIGHT
+    set: (>B:AIRLINER_MIP_INDIV_CONSOLE_FLOOD_LT_LEFT_Set)
+  - get: B:AIRLINER_MIP_INDIV_CONSOLE_FLOOD_LT_RIGHT # F/O CONSOLE LIGHT
+    set: (>B:AIRLINER_MIP_INDIV_CONSOLE_FLOOD_LT_RIGHT_Set)
+  - get: B:AIRLINER_MIP_INDIV_FOOT_WARMER_LEFT # CAPT FOOT WARMER
+    set: (>B:AIRLINER_MIP_INDIV_FOOT_WARMER_LEFT_Set)
+  - get: B:AIRLINER_MIP_INDIV_FOOT_WARMER_RIGHT # F/O FOOT WARMER
+    set: (>B:AIRLINER_MIP_INDIV_FOOT_WARMER_RIGHT_Set)
+  - get: B:AIRLINER_GLARESHIELD_LOUD_SPEAKER_LEFT # CAPT LOUDSPEAKER
+    set: (>B:AIRLINER_GLARESHIELD_LOUD_SPEAKER_LEFT_Set)
+  - get: B:AIRLINER_GLARESHIELD_LOUD_SPEAKER_RIGHT # F/O LOUDSPEAKER
+    set: (>B:AIRLINER_GLARESHIELD_LOUD_SPEAKER_RIGHT_Set)
+  - get: B:AIRLINER_EFB_HIDE_L # CAPT TABLET HIDDEN
+    set: (>B:AIRLINER_EFB_HIDE_L_Set)
+  - get: B:AIRLINER_EFB_HIDE_R # F/O TABLET HIDDEN
+    set: (>B:AIRLINER_EFB_HIDE_R_Set)
+  - get: B:AIRLINER_OVH_RD_LT_MIDDLE # OBSERVER READING LIGHT
+    set: (>B:AIRLINER_OVH_RD_LT_MIDDLE_Set)
+  - get: B:AIRLINER_LT_3RD_OIS # OBSERVER OIS LIGHT
+    set: (>B:AIRLINER_LT_3RD_OIS_Set)
+  - get: B:AIRLINER_LT_SIDE_L # SIDE LIGHT LEFT
+    set: (>B:AIRLINER_LT_SIDE_L_Set)
+  - get: B:AIRLINER_LT_SIDE_R # SIDE LIGHT RIGHT
+    set: (>B:AIRLINER_LT_SIDE_R_Set)
+  - get: B:AIRLINER_LT_SW_SIDE_L_03 # SIDE LIGHT SWITCH 3
+    set: (>B:AIRLINER_LT_SW_SIDE_L_03_Set)
+  - get: B:AIRLINER_PED_AMBIENT_LT # AMBIENT LIGHT
+    set: (>B:AIRLINER_PED_AMBIENT_LT_Set)
+  - get: B:AIRLINER_WAYLIGHT # WAY LIGHT
+    set: (>B:AIRLINER_WAYLIGHT_Set)
+  # controls that were missing
+  - get: B:AIRLINER_CALLS_EMER
+    set: (>B:AIRLINER_CALLS_EMER_Set)
+  - get: B:AIRLINER_MAINT_CKPT_DOOR_LCKG_SYS
+    set: (>B:AIRLINER_MAINT_CKPT_DOOR_LCKG_SYS_Set)
+  - get: B:AIRLINER_MAINT_GND_HF_DATALINK
+    set: (>B:AIRLINER_MAINT_GND_HF_DATALINK_Set)
+  - get: B:AIRLINER_MAINT_OXYGEN_RESET
+    set: (>B:AIRLINER_MAINT_OXYGEN_RESET_Set)
+  - get: B:AIRLINER_MAINT_REMOTE_CB
+    set: (>B:AIRLINER_MAINT_REMOTE_CB_Set)
+  - get: B:AIRLINER_MAINT_SVCE_INT_OVRD
+    set: (>B:AIRLINER_MAINT_SVCE_INT_OVRD_Set)
+  - get: B:AIRLINER_ADIRS_IR_1
+    set: (>B:AIRLINER_ADIRS_IR_1_Set)
+  - get: B:AIRLINER_ADIRS_IR_2
+    set: (>B:AIRLINER_ADIRS_IR_2_Set)
+  - get: B:AIRLINER_ADIRS_IR_3
+    set: (>B:AIRLINER_ADIRS_IR_3_Set)
+  - get: B:AIRLINER_RMP_BRT_1
+    set: (>B:AIRLINER_RMP_BRT_1_Set)
+  - get: B:AIRLINER_RMP_BRT_2
+    set: (>B:AIRLINER_RMP_BRT_2_Set)
+  - get: B:AIRLINER_RMP_BRT_3
+    set: (>B:AIRLINER_RMP_BRT_3_Set)
+  - get: B:AIRLINER_COCKPIT_DOOR_HANDLE_OUTTER_CS
+    set: (>B:AIRLINER_COCKPIT_DOOR_HANDLE_OUTTER_CS_Set)
+  # same, but couldn't check what they do while parked
+  - get: B:AIRLINER_CARGO_SMOKE_TEST
+    set: (>B:AIRLINER_CARGO_SMOKE_TEST_Set)
+  - get: B:AIRLINER_ELEC_AC_ESS_FEED
+    set: (>B:AIRLINER_ELEC_AC_ESS_FEED_Set)
+  - get: B:AIRLINER_ENTERTAINMENT_CWS
+    set: (>B:AIRLINER_ENTERTAINMENT_CWS_Set)
+  - get: B:AIRLINER_ENTERTAINMENT_NSS_MASTER_SW
+    set: (>B:AIRLINER_ENTERTAINMENT_NSS_MASTER_SW_Set)
+  - get: B:AIRLINER_MAINT_GND_CONN
+    set: (>B:AIRLINER_MAINT_GND_CONN_Set)
+  - get: B:AIRLINER_MAINT_OVHT_COND_FAN_RESET
+    set: (>B:AIRLINER_MAINT_OVHT_COND_FAN_RESET_Set)
+  - get: B:AIRLINER_MAINT_VENT_AVNCS_GND_COOL
+    set: (>B:AIRLINER_MAINT_VENT_AVNCS_GND_COOL_Set)
+  - get: B:AIRLINER_WINDOW_EFB_LT_CPT
+    set: (>B:AIRLINER_WINDOW_EFB_LT_CPT_Set)
+  - get: B:AIRLINER_WINDOW_EFB_LT_FO
+    set: (>B:AIRLINER_WINDOW_EFB_LT_FO_Set)
+  - get: B:AIRLINER_COCKPIT_DOOR_LOCK
+    set: (>B:AIRLINER_COCKPIT_DOOR_LOCK_Set)
+  - get: B:AIRLINER_RMP_RAD_NAV_1
+    set: (>B:AIRLINER_RMP_RAD_NAV_1_Set)
+  - get: B:AIRLINER_RMP_RAD_NAV_2
+    set: (>B:AIRLINER_RMP_RAD_NAV_2_Set)
+  - get: B:AIRLINER_RMP_RAD_NAV_3
+    set: (>B:AIRLINER_RMP_RAD_NAV_3_Set)
+  - get: B:AIRLINER_AIR_CABIN_AIR_EXTRACT
+    set: (>B:AIRLINER_AIR_CABIN_AIR_EXTRACT_Set)
+  - get: L:INI_COVERS_ENABLED # ENGINE, PITOT AND APU COVERS
+  # more buttons
+  - get: B:AIRLINER_CVR_ERASE
+    set: "value == 1 ? '1 (>B:AIRLINER_CVR_ERASE_Push)' : '1 (>B:AIRLINER_CVR_ERASE_Release)'"
+  - get: B:AIRLINER_CVR_TEST
+    set: "value == 1 ? '1 (>B:AIRLINER_CVR_TEST_Push)' : '1 (>B:AIRLINER_CVR_TEST_Release)'"
+  - get: B:AIRLINER_PED_ACMS_TRIGGER
+    set: "value == 1 ? '1 (>B:AIRLINER_PED_ACMS_TRIGGER_Push)' : '1 (>B:AIRLINER_PED_ACMS_TRIGGER_Release)'"
+  - get: B:AIRLINER_PED_ECP_EMER_CANC
+    set: "value == 1 ? '1 (>B:AIRLINER_PED_ECP_EMER_CANC_Push)' : '1 (>B:AIRLINER_PED_ECP_EMER_CANC_Release)'"
+  - get: B:AIRLINER_PED_DFDR_EVENT
+    set: "value == 1 ? '1 (>B:AIRLINER_PED_DFDR_EVENT_Push)' : '1 (>B:AIRLINER_PED_DFDR_EVENT_Release)'"
+  # press and release. No value to check for TRUE/MAG
+  - get: B:AIRLINER_FCU_TRUE_MAG # TRUE / MAG
+    set: "value == 1 ? '1 (>B:AIRLINER_FCU_TRUE_MAG_Push)' : '1 (>B:AIRLINER_FCU_TRUE_MAG_Release)'"
+  - get: L:INI_AUTOBRAKE_ARMED_CMD # AUTOBRAKE RTO BUTTON
+    set: "value == 1 ? '1 (>L:INI_AUTOBRAKE_ARMED_CMD)' : ''"
+
+  # --- Autopilot modes, checked every 30 s ---
+  # Same as the A350. pic: they can change by themselves (AP disconnect),
+  # so the pilot in control wins. Only tested LOC, the rest needs a flight.
+  - get: L:INI_ap1_on, Bool # AP1
+    set: 1 (>L:INI_AP1_BUTTON)
+    repair: true
+    pic: true
+  - get: L:INI_ap2_on, Bool # AP2
+    set: 1 (>L:INI_AP2_BUTTON)
+    repair: true
+    pic: true
+  - get: L:INI_ATHR_LIGHT, Bool # A/THR
+    set: 1 (>L:AP8_BUTTON)
+    repair: true
+    pic: true
+  - get: L:INI_MCU_LOC_LIGHT, Bool # LOC
+    set: 1 (>L:AP6_BUTTON)
+    repair: true
+    pic: true
+  - get: L:INI_MCU_LAND_LIGHT, Bool # APPR
+    set: 1 (>L:AP7_BUTTON)
+    repair: true
+    pic: true
+  - get: L:XMLVAR_Baro_Selector_HPA_1 # captain hPa/inHg
+    set: 1 (>L:INI_CPT_BARO_UNIT_CMD)
+    repair: true
+  - get: L:XMLVAR_Baro_Selector_HPA_2 # first officer hPa/inHg
+    set: 1 (>L:INI_FO_BARO_UNIT_CMD)
+    repair: true
   # =====================================================================
-  # 1. 瞬时按钮
+  # 1. MOMENTARY BUTTONS
   # =====================================================================
-  # --- 遮光板 / FCU / AP ---
-  - get: L:INI_1_ALTIMETER_PUSH_COMMAND
-    set: "value == 1 ? '1 (>L:INI_1_ALTIMETER_PUSH_COMMAND)' : ''"
-  - get: L:INI_1_ALTIMETER_PULL_COMMAND
-    set: "value == 1 ? '1 (>L:INI_1_ALTIMETER_PULL_COMMAND)' : ''"
-  - get: L:INI_2_ALTIMETER_PUSH_COMMAND
-    set: "value == 1 ? '1 (>L:INI_2_ALTIMETER_PUSH_COMMAND)' : ''"
-  - get: L:INI_2_ALTIMETER_PULL_COMMAND
-    set: "value == 1 ? '1 (>L:INI_2_ALTIMETER_PULL_COMMAND)' : ''"
+  # --- Glareshield / FCU / autopilot ---
   - get: L:AP6_BUTTON
     set: "value == 1 ? '1 (>L:AP6_BUTTON)' : ''"
   - get: L:AP7_BUTTON
@@ -67,8 +718,6 @@ shared:
     set: "value == 1 ? '1 (>L:AP9_BUTTON)' : ''"
   - get: L:INI_FCU_LEVEL_OFF_COMMAND
     set: "value == 1 ? '1 (>L:INI_FCU_LEVEL_OFF_COMMAND)' : ''"
-  - get: L:INI_SPD_MACH_BUTTON
-    set: "value == 1 ? '1 (>L:INI_SPD_MACH_BUTTON)' : ''"
   - get: L:INI_FCU_MANAGED_SPEED_BUTTON
     set: "value == 1 ? '1 (>L:INI_FCU_MANAGED_SPEED_BUTTON)' : ''"
   - get: L:INI_FCU_SELECTED_SPEED_BUTTON
@@ -83,50 +732,48 @@ shared:
     set: "value == 1 ? '1 (>L:INI_FCU_ALTITUDE_PULL_COMMAND)' : ''"
   - get: L:INI_FCU_PUSH_COMMAND
     set: "value == 1 ? '1 (>L:INI_FCU_PUSH_COMMAND)' : ''"
-  - get: L:INI_FCU_ALTITUDE_MODE_COMMAND
-    set: "value == 1 ? '1 (>L:INI_FCU_ALTITUDE_MODE_COMMAND)' : ''"
-  - get: L:INI_FCU_HDG_VS_COMMAND
-    set: "value == 1 ? '1 (>L:INI_FCU_HDG_VS_COMMAND)' : ''"
 
-  # --- 主警告 / 主警戒 ---
+  # --- Master warning / master caution ---
   - get: L:INI_MASTER_CAUTION_COMMAND
     set: "value == 1 ? '1 (>L:INI_MASTER_CAUTION_COMMAND)' : ''"
   - get: L:INI_MASTER_WARNING_COMMAND
     set: "value == 1 ? '1 (>L:INI_MASTER_WARNING_COMMAND)' : ''"
 
   # --- ISIS ---
-  - get: L:INI_ISIS1_LSD_COMMAND
-    set: "value == 1 ? '1 (>L:INI_ISIS1_LSD_COMMAND)' : ''"
   - get: L:INI_ISIS2_LSD_COMMAND
     set: "value == 1 ? '1 (>L:INI_ISIS2_LSD_COMMAND)' : ''"
   - get: L:INI_ISIS1_BARO_MINUS_COMMAND
     set: "value == 1 ? '1 (>L:INI_ISIS1_BARO_MINUS_COMMAND)' : ''"
   - get: L:INI_ISIS1_BARO_PLUS_COMMAND
     set: "value == 1 ? '1 (>L:INI_ISIS1_BARO_PLUS_COMMAND)' : ''"
-  - get: L:INI_ISIS1_BARO_PUSH_COMMAND
-    set: "value == 1 ? '1 (>L:INI_ISIS1_BARO_PUSH_COMMAND)' : ''"
-  - get: L:INI_ISIS1_MINUS_COMMAND
-    set: "value == 1 ? '1 (>L:INI_ISIS1_MINUS_COMMAND)' : ''"
-  - get: L:INI_ISIS1_PLUS_COMMAND
-    set: "value == 1 ? '1 (>L:INI_ISIS1_PLUS_COMMAND)' : ''"
+  - get: B:AIRLINER_MIP_ISIS_MINUS_1
+    set: "value == 1 ? '1 (>B:AIRLINER_MIP_ISIS_MINUS_1_Push)' : '1 (>B:AIRLINER_MIP_ISIS_MINUS_1_Release)'"
+  - get: B:AIRLINER_MIP_ISIS_PLUS_1
+    set: "value == 1 ? '1 (>B:AIRLINER_MIP_ISIS_PLUS_1_Push)' : '1 (>B:AIRLINER_MIP_ISIS_PLUS_1_Release)'"
   - get: L:INI_ISIS2_BARO_MINUS_COMMAND
     set: "value == 1 ? '1 (>L:INI_ISIS2_BARO_MINUS_COMMAND)' : ''"
   - get: L:INI_ISIS2_BARO_PLUS_COMMAND
     set: "value == 1 ? '1 (>L:INI_ISIS2_BARO_PLUS_COMMAND)' : ''"
   - get: L:INI_ISIS2_BARO_PUSH_COMMAND
     set: "value == 1 ? '1 (>L:INI_ISIS2_BARO_PUSH_COMMAND)' : ''"
-  - get: L:INI_ISIS2_MINUS_COMMAND
-    set: "value == 1 ? '1 (>L:INI_ISIS2_MINUS_COMMAND)' : ''"
-  - get: L:INI_ISIS2_PLUS_COMMAND
-    set: "value == 1 ? '1 (>L:INI_ISIS2_PLUS_COMMAND)' : ''"
+  - get: B:AIRLINER_MIP_ISIS_MINUS_2
+    set: "value == 1 ? '1 (>B:AIRLINER_MIP_ISIS_MINUS_2_Push)' : '1 (>B:AIRLINER_MIP_ISIS_MINUS_2_Release)'"
+  - get: B:AIRLINER_MIP_ISIS_PLUS_2
+    set: "value == 1 ? '1 (>B:AIRLINER_MIP_ISIS_PLUS_2_Push)' : '1 (>B:AIRLINER_MIP_ISIS_PLUS_2_Release)'"
 
-  # --- 时钟 / 计时 ---
+  # --- Clock / chrono ---
+  # clock ET and MODE knobs, 0 to 2.
+  # SET springs back so it's not shared
+  - get: B:AIRLINER_MIP_CLOCK_ET_KNOB # ET: RUN / STP / RST
+    set: (>B:AIRLINER_MIP_CLOCK_ET_KNOB_Set)
+  - get: B:AIRLINER_MIP_CLOCK_MODE_KNOB # DATE / TIME MODE
+    set: (>B:AIRLINER_MIP_CLOCK_MODE_KNOB_Set)
   - get: L:INI_CHR_RESET_COMMAND
     set: "value == 1 ? '1 (>L:INI_CHR_RESET_COMMAND)' : ''"
   - get: L:INI_CHR_START_COMMAND
     set: "value == 1 ? '1 (>L:INI_CHR_START_COMMAND)' : ''"
 
-  # --- 气压 / 座舱压力 ---
+  # --- Baro / cabin pressure ---
   - get: L:INI_BARO1_DEC_COMMAND
     set: "value == 1 ? '1 (>L:INI_BARO1_DEC_COMMAND)' : ''"
   - get: L:INI_BARO1_INC_COMMAND
@@ -135,10 +782,6 @@ shared:
     set: "value == 1 ? '1 (>L:INI_BARO2_DEC_COMMAND)' : ''"
   - get: L:INI_BARO2_INC_COMMAND
     set: "value == 1 ? '1 (>L:INI_BARO2_INC_COMMAND)' : ''"
-  - get: L:INI_CPT_BARO_UNIT_CMD
-    set: "value == 1 ? '1 (>L:INI_CPT_BARO_UNIT_CMD)' : ''"
-  - get: L:INI_FO_BARO_UNIT_CMD
-    set: "value == 1 ? '1 (>L:INI_FO_BARO_UNIT_CMD)' : ''"
   - get: L:INI_CABIN_PRESS_ALTITUDE_TARGET_DEC
     set: "value == 1 ? '1 (>L:INI_CABIN_PRESS_ALTITUDE_TARGET_DEC)' : ''"
   - get: L:INI_CABIN_PRESS_ALTITUDE_TARGET_INC
@@ -148,25 +791,24 @@ shared:
   - get: L:INI_CABIN_PRESS_VS_TARGET_INC
     set: "value == 1 ? '1 (>L:INI_CABIN_PRESS_VS_TARGET_INC)' : ''"
 
-  # --- EFIS FO 按钮 ---
-  - get: L:INI_EFIS_FO_ARPT_BUTTON
-    set: "value == 1 ? '1 (>L:INI_EFIS_FO_ARPT_BUTTON)' : ''"
-  - get: L:INI_EFIS_FO_CSTR_BUTTON
-    set: "value == 1 ? '1 (>L:INI_EFIS_FO_CSTR_BUTTON)' : ''"
-  - get: L:INI_EFIS_FO_FIXES_BUTTON
-    set: "value == 1 ? '1 (>L:INI_EFIS_FO_FIXES_BUTTON)' : ''"
-  - get: L:INI_EFIS_FO_NDB_BUTTON
-    set: "value == 1 ? '1 (>L:INI_EFIS_FO_NDB_BUTTON)' : ''"
-  - get: L:INI_EFIS_FO_VOR_BUTTON
-    set: "value == 1 ? '1 (>L:INI_EFIS_FO_VOR_BUTTON)' : ''"
+  # --- EFIS F/O buttons ---
 
-  # --- GPU ---
-  - get: L:INI_GPU1_CMD
-    set: "value == 1 ? '1 (>L:INI_GPU1_CMD)' : ''"
-  - get: L:INI_GPU2_CMD
-    set: "value == 1 ? '1 (>L:INI_GPU2_CMD)' : ''"
+  # EXT power 1-4 by their state.
+  # Don't use L:INI_GPU1/2_CMD, it presses twice.
+  # L:INI_GPUn_SWITCH never changes.
+  # GPU from the tablet. The click is already shared, this is
+  # just in case it gets lost. Not tested on 2 PCs.
+  - get: L:INI_GPU_AVAIL # GPU CONNECTED
+  - get: B:AIRLINER_ELEC_EXT_1 # EXT 1
+    set: (>B:AIRLINER_ELEC_EXT_1_Set)
+  - get: B:AIRLINER_ELEC_EXT_2 # EXT 2
+    set: (>B:AIRLINER_ELEC_EXT_2_Set)
+  - get: B:AIRLINER_ELEC_EXT_3 # EXT 3
+    set: (>B:AIRLINER_ELEC_EXT_3_Set)
+  - get: B:AIRLINER_ELEC_EXT_4 # EXT 4
+    set: (>B:AIRLINER_ELEC_EXT_4_Set)
 
-  # --- ECAM 轮 ---
+  # --- ECAM wheel ---
   - get: L:INI_ECAM_WHEEL_L_PLUS_COMMAND
     set: "value == 1 ? '1 (>L:INI_ECAM_WHEEL_L_PLUS_COMMAND)' : ''"
   - get: L:INI_ECAM_WHEEL_L_MINUS_COMMAND
@@ -176,7 +818,7 @@ shared:
   - get: L:INI_ECAM_WHEEL_R_MINUS_COMMAND
     set: "value == 1 ? '1 (>L:INI_ECAM_WHEEL_R_MINUS_COMMAND)' : ''"
 
-  # --- ECP 视频 ---
+  # --- ECP video ---
   - get: L:INI_ECP_VIDEO_CAM_DEC
     set: "value == 1 ? '1 (>L:INI_ECP_VIDEO_CAM_DEC)' : ''"
   - get: L:INI_ECP_VIDEO_CAM_INC
@@ -186,7 +828,7 @@ shared:
   - get: L:INI_ECP_VIDEO_SYS_INC
     set: "value == 1 ? '1 (>L:INI_ECP_VIDEO_SYS_INC)' : ''"
 
-  # --- 气象雷达 WXR1 ---
+  # --- Weather radar WXR 1 ---
   - get: L:INI_WXR1_AZIM_DN
     set: "value == 1 ? '1 (>L:INI_WXR1_AZIM_DN)' : ''"
   - get: L:INI_WXR1_AZIM_PULL
@@ -212,7 +854,7 @@ shared:
   - get: L:INI_WXR1_GAIN_UP
     set: "value == 1 ? '1 (>L:INI_WXR1_GAIN_UP)' : ''"
 
-  # --- 气象雷达 WXR2 ---
+  # --- Weather radar WXR 2 ---
   - get: L:INI_WXR2_AZIM_DN
     set: "value == 1 ? '1 (>L:INI_WXR2_AZIM_DN)' : ''"
   - get: L:INI_WXR2_AZIM_PULL
@@ -238,7 +880,7 @@ shared:
   - get: L:INI_WXR2_GAIN_UP
     set: "value == 1 ? '1 (>L:INI_WXR2_GAIN_UP)' : ''"
 
-  # --- MCDU1 功能键 ---
+  # --- MCDU 1 function keys ---
   - get: L:INI_MCDU1_SEC
     set: "value == 1 ? '1 (>L:INI_MCDU1_SEC)' : ''"
   - get: L:INI_MCDU1_SURV
@@ -261,20 +903,10 @@ shared:
     set: "value == 1 ? '1 (>L:INI_MCDU1_CL_MENU)' : ''"
   - get: L:INI_MCDU1_KBD
     set: "value == 1 ? '1 (>L:INI_MCDU1_KBD)' : ''"
-  - get: L:INI_MCDU1_ESC
-    set: "value == 1 ? '1 (>L:INI_MCDU1_ESC)' : ''"
-  - get: L:INI_MCDU1_ENTER
-    set: "value == 1 ? '1 (>L:INI_MCDU1_ENTER)' : ''"
-  - get: L:INI_MCDU1_BACKSPACE
-    set: "value == 1 ? '1 (>L:INI_MCDU1_BACKSPACE)' : ''"
-  - get: L:INI_MCDU1_SPACE
-    set: "value == 1 ? '1 (>L:INI_MCDU1_SPACE)' : ''"
   - get: L:INI_MCDU1_SCROLL_UP
     set: "value == 1 ? '1 (>L:INI_MCDU1_SCROLL_UP)' : ''"
   - get: L:INI_MCDU1_SCROLL_DOWN
     set: "value == 1 ? '1 (>L:INI_MCDU1_SCROLL_DOWN)' : ''"
-  - get: L:INI_MCDU1_UP
-    set: "value == 1 ? '1 (>L:INI_MCDU1_UP)' : ''"
   - get: L:INI_MCDU1_LEFT
     set: "value == 1 ? '1 (>L:INI_MCDU1_LEFT)' : ''"
   - get: L:INI_MCDU1_RIGHT
@@ -293,16 +925,12 @@ shared:
     set: "value == 1 ? '1 (>L:INI_MCDU1_FUEL)' : ''"
   - get: L:INI_MCDU1_DIR
     set: "value == 1 ? '1 (>L:INI_MCDU1_DIR)' : ''"
-  - get: L:INI_MCDU1_MINUS
-    set: "value == 1 ? '1 (>L:INI_MCDU1_MINUS)' : ''"
-  - get: L:INI_MCDU1_DOT
-    set: "value == 1 ? '1 (>L:INI_MCDU1_DOT)' : ''"
   - get: L:INI_MCDU1_NAV_LEFT
     set: "value == 1 ? '1 (>L:INI_MCDU1_NAV_LEFT)' : ''"
   - get: L:INI_MCDU1_NAV_RIGHT
     set: "value == 1 ? '1 (>L:INI_MCDU1_NAV_RIGHT)' : ''"
 
-  # --- MCDU2 功能键 ---
+  # --- MCDU 2 function keys ---
   - get: L:INI_MCDU2_SEC
     set: "value == 1 ? '1 (>L:INI_MCDU2_SEC)' : ''"
   - get: L:INI_MCDU2_SURV
@@ -325,20 +953,10 @@ shared:
     set: "value == 1 ? '1 (>L:INI_MCDU2_CL_MENU)' : ''"
   - get: L:INI_MCDU2_KBD
     set: "value == 1 ? '1 (>L:INI_MCDU2_KBD)' : ''"
-  - get: L:INI_MCDU2_ESC
-    set: "value == 1 ? '1 (>L:INI_MCDU2_ESC)' : ''"
-  - get: L:INI_MCDU2_ENTER
-    set: "value == 1 ? '1 (>L:INI_MCDU2_ENTER)' : ''"
-  - get: L:INI_MCDU2_BACKSPACE
-    set: "value == 1 ? '1 (>L:INI_MCDU2_BACKSPACE)' : ''"
-  - get: L:INI_MCDU2_SPACE
-    set: "value == 1 ? '1 (>L:INI_MCDU2_SPACE)' : ''"
   - get: L:INI_MCDU2_SCROLL_UP
     set: "value == 1 ? '1 (>L:INI_MCDU2_SCROLL_UP)' : ''"
   - get: L:INI_MCDU2_SCROLL_DOWN
     set: "value == 1 ? '1 (>L:INI_MCDU2_SCROLL_DOWN)' : ''"
-  - get: L:INI_MCDU2_UP
-    set: "value == 1 ? '1 (>L:INI_MCDU2_UP)' : ''"
   - get: L:INI_MCDU2_LEFT
     set: "value == 1 ? '1 (>L:INI_MCDU2_LEFT)' : ''"
   - get: L:INI_MCDU2_RIGHT
@@ -357,16 +975,12 @@ shared:
     set: "value == 1 ? '1 (>L:INI_MCDU2_FUEL)' : ''"
   - get: L:INI_MCDU2_DIR
     set: "value == 1 ? '1 (>L:INI_MCDU2_DIR)' : ''"
-  - get: L:INI_MCDU2_MINUS
-    set: "value == 1 ? '1 (>L:INI_MCDU2_MINUS)' : ''"
-  - get: L:INI_MCDU2_DOT
-    set: "value == 1 ? '1 (>L:INI_MCDU2_DOT)' : ''"
   - get: L:INI_MCDU2_NAV_LEFT
     set: "value == 1 ? '1 (>L:INI_MCDU2_NAV_LEFT)' : ''"
   - get: L:INI_MCDU2_NAV_RIGHT
     set: "value == 1 ? '1 (>L:INI_MCDU2_NAV_RIGHT)' : ''"
 
-  # --- RMP CPT 键 ---
+  # --- Radio panel CAPT keys ---
   - get: L:RMP_CPT_NUM_1_KEY
     set: "value == 1 ? '1 (>L:RMP_CPT_NUM_1_KEY)' : ''"
   - get: L:RMP_CPT_NUM_2_KEY
@@ -432,7 +1046,7 @@ shared:
   - get: L:RMP_CPT_NUM_PERIOD_KEY
     set: "value == 1 ? '1 (>L:RMP_CPT_NUM_PERIOD_KEY)' : ''"
 
-  # --- RMP FO 键 ---
+  # --- Radio panel F/O keys ---
   - get: L:RMP_FO_NUM_1_KEY
     set: "value == 1 ? '1 (>L:RMP_FO_NUM_1_KEY)' : ''"
   - get: L:RMP_FO_NUM_2_KEY
@@ -498,7 +1112,7 @@ shared:
   - get: L:RMP_FO_NUM_PERIOD_KEY
     set: "value == 1 ? '1 (>L:RMP_FO_NUM_PERIOD_KEY)' : ''"
 
-  # --- RMP OVHD 键 ---
+  # --- Radio panel overhead keys ---
   - get: L:RMP_OVHD_NUM_1_KEY
     set: "value == 1 ? '1 (>L:RMP_OVHD_NUM_1_KEY)' : ''"
   - get: L:RMP_OVHD_NUM_2_KEY
@@ -565,22 +1179,24 @@ shared:
     set: "value == 1 ? '1 (>L:RMP_OVHD_NUM_PERIOD_KEY)' : ''"
 
   # =====================================================================
-  # 2. NumSet 转换
+  # 2. VALUES SET BY EVENT
   # =====================================================================
   - get: L:INI_SPOILERS_ARMED, Number
     set: (>K:SPOILERS_ARM_SET)
   - get: L:INI_SPOILERS_HANDLE_POSITION, Number
     set: "`${value * 16384} (>K:SPOILERS_SET)`"
   - get: A:KOHLSMAN SETTING MB:1, Millibars
-    set: "`1 ${value * 16} (>K:KOHLSMAN_SET)`"
+    set: "`1 ${value * 16} (>K:2:KOHLSMAN_SET)`"
   - get: A:KOHLSMAN SETTING MB:2, Millibars
-    set: "`2 ${value * 16} (>K:KOHLSMAN_SET)`"
+    set: "`2 ${value * 16} (>K:2:KOHLSMAN_SET)`"
   - get: A:KOHLSMAN SETTING MB:3, Millibars
-    set: "`3 ${value * 16} (>K:KOHLSMAN_SET)`"
+    set: "`3 ${value * 16} (>K:2:KOHLSMAN_SET)`"
+  # speedbrake uses the normal SPOILERS_SET and SPOILERS_ARM_SET, not the
+  # INI.SPOILERS ones from the A350. A:SPOILERS ARMED is always 0
+  # use PARKING_BRAKE_SET and not PARKING_BRAKES, that one is a toggle
+  # and you can end up opposite
   - get: A:BRAKE PARKING POSITION, Bool
-    set: (>K:PARKING_BRAKES)
-  - get: A:FLAPS HANDLE PERCENT, position 16k
-    set: (>K:FLAPS_SET)
+    set: (>K:PARKING_BRAKE_SET)
   - get: A:COM ACTIVE FREQUENCY:1, Hz
     set: (>K:COM_RADIO_SET_HZ)
   - get: A:COM ACTIVE FREQUENCY:2, Hz
@@ -595,7 +1211,7 @@ shared:
     set: (>K:COM3_STBY_RADIO_SET_HZ)
 
   # =====================================================================
-  # 3. ToggleSwitch 转换（interactive point）
+  # 3. TOGGLES (INTERACTIVE POINTS: DOORS)
   # =====================================================================
   - get: A:INTERACTIVE POINT GOAL:0, Bool
     set: "1 (>K:TOGGLE_AIRCRAFT_EXIT_FAST)"
@@ -635,11 +1251,18 @@ shared:
     set: "18 (>K:TOGGLE_AIRCRAFT_EXIT_FAST)"
   - get: A:INTERACTIVE POINT GOAL:18, Bool
     set: "19 (>K:TOGGLE_AIRCRAFT_EXIT_FAST)"
+  # service panels outside
+  - get: L:INI_CARGO_FWD_UP_Panel_Door
+  - get: L:INI_CARGO_FWD_DOWN_Panel_Door
+  - get: L:INI_CARGO_AFT_UP_Panel_Door
+  - get: L:INI_CARGO_AFT_DOWN_Panel_Door
+  - get: L:INI_Refuel_Door
+  - get: L:INI_Waste_Water_Door
 
   # =====================================================================
-  # 4. CustomCalculator 转换（门 armed + covers）
+  # 4. COMMANDS (DOOR ARMING AND COVERS)
   # =====================================================================
-  # --- 客舱门 armed ---
+  # --- Cabin doors armed ---
   - get: L:INI_DOOR0_ARMED
     set: "1 (>L:INI_DOOR0_ARMED_TOGGLE_CMD)"
   - get: L:INI_DOOR1_ARMED
@@ -679,7 +1302,7 @@ shared:
   - get: L:INI_DOOR18_ARMED
     set: "1 (>L:INI_DOOR18_ARMED_TOGGLE_CMD)"
 
-  # --- 各种 cover（0/1 状态回写 _Set 事件）---
+  # --- Covers (0/1 written back with the _Set event) ---
   - get: B:AIRLINER_AIR_CABIN_AIR_EXTRACT_COVER
     set: "value == 0 ? '0 (>B:AIRLINER_AIR_CABIN_AIR_EXTRACT_COVER_Set)' : '1 (>B:AIRLINER_AIR_CABIN_AIR_EXTRACT_COVER_Set)'"
   - get: B:AIRLINER_AIR_RAM_AIR_COVER
@@ -800,9 +1423,9 @@ shared:
     set: "value == 0 ? '0 (>B:AIRLINER_RMP_RAD_NAV_3_COVER_Set)' : '1 (>B:AIRLINER_RMP_RAD_NAV_3_COVER_Set)'"
 
   # =====================================================================
-  # 5. A380 专有持续变量
+  # 5. A380 STATE VALUES
   # =====================================================================
-  # --- RMP 接收 / 音量 ---
+  # --- Radio panels: receive / volume ---
   - get: L:INI_RMP1_1_RECEIVE_SEL
   - get: L:INI_RMP1_2_RECEIVE_SEL
   - get: L:INI_RMP1_3_RECEIVE_SEL
@@ -876,7 +1499,7 @@ shared:
   - get: L:INI_RMP_RAD_NAV_MODE_2
   - get: L:INI_RMP_RAD_NAV_MODE_3
 
-  # --- 温度旋钮 / 滑动桌板亮度 / 阅读灯 ---
+  # --- Temperature knobs / sliding table / reading lights ---
   - get: L:INI_TEMP_KNOB1
   - get: L:INI_TEMP_KNOB2
   - get: L:INI_TEMP_KNOB3
@@ -886,7 +1509,7 @@ shared:
   - get: L:INI_READING_LT_LEFT
   - get: L:INI_READING_LT_RIGHT
 
-  # --- 灯光开关 ---
+  # --- Light switches ---
   - get: L:INI_LIGHTS_STROBE
   - get: L:INI_LIGHTS_BEACON
   - get: L:INI_LIGHTS_NAV
@@ -907,7 +1530,7 @@ shared:
   - get: L:INI_AVIONICS_LIGHT_SWITCH
   - get: L:INI_COAT_LIGHT_SWITCH
 
-  # --- 电池 / 电气 ---
+  # --- Batteries / electrical ---
   - get: L:INI_BATTERY_1_SWITCH
   - get: L:INI_BATTERY_2_SWITCH
   - get: L:INI_BATTERY_ESS_SWITCH
@@ -930,12 +1553,8 @@ shared:
   - get: L:INI_GEN_EXT2_SWITCH
   - get: L:INI_GEN_EXT3_SWITCH
   - get: L:INI_GEN_EXT4_SWITCH
-  - get: L:INI_GPU1_SWITCH
-  - get: L:INI_GPU2_SWITCH
-  - get: L:INI_GPU3_SWITCH
-  - get: L:INI_GPU4_SWITCH
 
-  # --- 液压 ---
+  # ── Hydraulics ──────────────────────────────────────────────────────────────
   - get: L:INI_HYD_SUPPLY_ENG_1_GREEN
   - get: L:INI_HYD_SUPPLY_ENG_2_GREEN
   - get: L:INI_HYD_SUPPLY_ENG_3_YELLOW
@@ -964,7 +1583,7 @@ shared:
   - get: L:INI_HYD_PUMP_DISC_ENG_3
   - get: L:INI_HYD_PUMP_DISC_ENG_4
 
-  # --- 燃油泵 / 燃油传输 ---
+  # --- Fuel pumps / transfer ---
   - get: L:INI_FUEL_PUMP_AFT_INR_LEFT
   - get: L:INI_FUEL_PUMP_AFT_INR_RIGHT
   - get: L:INI_FUEL_PUMP_AFT_MID_LEFT
@@ -1002,7 +1621,7 @@ shared:
   - get: L:INI_FUEL_JETTISON_ON
   - get: L:INI_TRIM_TANK_SELECTOR
 
-  # --- 引气 / 空调 ---
+  # --- Bleed / air conditioning ---
   - get: L:INI_AIR_BLEED_APU
   - get: L:INI_AIR_BLEED_ENG1
   - get: L:INI_AIR_BLEED_ENG2
@@ -1028,7 +1647,7 @@ shared:
   - get: L:INI_BULK_HOT_AIR_STATE
   - get: L:INI_CARGO_AIR_COND_HEATER
 
-  # --- 防冰 / 探头加温 ---
+  # --- Anti-ice / probe heat ---
   - get: L:INI_WING_ANTI_ICE
   - get: L:INI_WING_ANTI_ICE1_STATE
   - get: L:INI_ENG1_ANTI_ICE
@@ -1040,11 +1659,10 @@ shared:
   - get: L:INI_PROBE_HEAT
   - get: L:INI_PROBE_WINDOW_HEAT1_STATE
 
-  # --- APU / 发动机 ---
+  # --- APU / engines ---
+  # positions only! with the _CMD ones too, the APU starts and stops again
   - get: L:INI_APU_MASTER_SWITCH
   - get: L:INI_APU_START_BUTTON
-  - get: L:INI_APU_MASTER_SWITCH_CMD
-  - get: L:INI_APU_START_BUTTON_CMD
   - get: L:INI_ENG1_MAN_START
   - get: L:INI_ENG2_MAN_START
   - get: L:INI_ENG1_IGNITER_A
@@ -1058,12 +1676,11 @@ shared:
   - get: L:INI_FADEC3_GND_POWER_STATE
   - get: L:INI_FADEC4_GND_POWER_STATE
 
-  # --- 客舱 / 水 / 废水 / 厕所 / 窗帘 / FAP ---
+  # --- Cabin / water / waste / lavatories / blinds / FAP ---
   - get: L:INI_POTABLE_WATER
   - get: L:INI_WATER_SUPPLY_STATE
   - get: L:INI_WATER_REFILLING_STATE
   - get: L:INI_WASTE_WATER_DOOR
-  - get: L:INI_Waste_Water_Door
   - get: L:INI_WATER_REQUESTED_REFILLING_LEVEL
   - get: L:INI_CABIN_LIGHT_AUTO
   - get: L:INI_CABIN_LIGHTS_BLUE_POT
@@ -1107,8 +1724,7 @@ shared:
   - get: L:INI_FAP_POT_98
   - get: L:INI_FAP_POT_99
 
-  # --- 门 / 滑梯 / 地面服务面板 ---
-  - get: L:INI_REALISTIC_DOOR_ARMING
+  # --- Doors / slides / ground service panels ---
   - get: L:INI_SLIDES_REQ
   - get: L:INI_SLIDE_1L
   - get: L:INI_SLIDE_1R
@@ -1136,11 +1752,10 @@ shared:
   - get: L:INI_REFUEL_DOOR
   - get: L:INI_WING_L_REFUEL_PANEL
   - get: L:INI_WING_R_REFUEL_PANEL
-  - get: L:INI_CHOCKS_ENABLED
   - get: L:INI_JETWAY_REQUESTED
   - get: L:INI_REQ_BOARDING
 
-  # --- 加油面板 ---
+  # --- Refuel panel ---
   - get: L:INI_REFUEL_PANEL_APU_EMER
   - get: L:INI_REFUEL_PANEL_FEED_1
   - get: L:INI_REFUEL_PANEL_FEED_2
@@ -1158,7 +1773,8 @@ shared:
   - get: L:INI_REFUEL_PANEL_SHUTOFF_TEST
   - get: L:INI_REFUEL_PANEL_TRIM
 
-  # --- EFB / OIS / FMS / 显示 ---
+  # --- EFB / OIS / FMS / displays ---
+  # not shared: FX, refresh rate and Navigraph charts (own account)
   - get: L:INI_EFB1_STATE
   - get: L:INI_EFB2_STATE
   - get: L:INI_EFB1_POWERED
@@ -1167,24 +1783,37 @@ shared:
   - get: L:EFB2_BRIGHTNESS_ACT
   - get: L:INI_EFB_LEFT_STATE
   - get: L:INI_EFB_RIGHT_STATE
-  - get: L:INI_EFB_IS_HIDDEN_LEFT
-  - get: L:INI_EFB_IS_HIDDEN_RIGHT
   - get: L:INI_OIS_COMPUTER_CPT
   - get: L:INI_OIS_COMPUTER_FO
   - get: L:INI_OIS_GATELINK
   - get: L:INI_OIS_TO_ANVCS
   - get: L:INI_FMS_SELECTOR
   - get: L:INI_FMC_RESET
-  - get: L:INI_FMC_PAGE1
-  - get: L:INI_FMC_PAGE2
+  # entry: if it's still different, the last one typed goes to the other PC.
+  # Cruise Mach is 0.45 and not 45
+  - get: L:INI_CLIMB_MODE2_SPEED, Number # PERF CLB preselected speed
+    entry: true
+  - get: L:INI_CRUISE_MODE2_SPEED, Number # PERF CRZ preselected speed or Mach
+    entry: true
+  # watch: log only
+  - get: L:INI_VAPP_SPEED, Number
+    watch: true
+  - get: L:INI_transition_altitude, Number
+    watch: true
+  - get: L:INI_transition_level, Number
+    watch: true
+  - get: L:INI_CLIMB_MODE, Number
+    watch: true
+  - get: L:INI_CRUISE_MODE, Number
+    watch: true
+  - get: L:INI_DESCENT_MODE, Number
+    watch: true
+  - get: L:INI_FMC_PAGE1, Number
+    follow: true
+  - get: L:INI_FMC_PAGE2, Number
+    follow: true
   - get: L:INI_ILS_AUTOTUNE_ACTIVE
-  - get: L:INI_EXPERIMENTAL_FDIR
-  - get: L:INI_CPT_CURSOR_SCREEN
-  - get: L:INI_FO_CURSOR_SCREEN
-  - get: L:INI_MCDU_OPTION
-  - get: L:INI_NAVDATA_OPTION
-  - get: L:INI_USE_NAVIGRAPH_CHARTS
-  - get: L:INI_DISPLAY_REFRESH_RATE_OPTION
+  # INI_CPT/FO_CURSOR_SCREEN left out like on the A350, each PC has its own cursor
   - get: L:INI_VSD_PLAN_MODE
   - get: L:INI_SHOW_CONSTRAINTS
   - get: L:INI_SHOW_CONSTRAINTS2
@@ -1197,42 +1826,22 @@ shared:
   - get: L:INI_SHOW_AIRPORTS
   - get: L:INI_SHOW_AIRPORTS2
 
-  # --- 其他 A380 专有 ---
-  - get: L:INIB_AUTO_TILLER_DISCONNECT
-  - get: L:INI_AUTO_GPU_DISCONNECT
+  # --- Other A380 values ---
   - get: L:INI_RESET_BRAKE_TEMPS
   - get: L:INI_RESET_HYD_RSV
-  - get: L:INI_AUTO_TIME_COMPRESSION_ENABLED
-  - get: L:INI_AUTO_TIME_COMPRESSION_RATE
-  - get: L:INI_GSX_AUTO_SELECT_HANDLER
-  - get: L:INI_GSX_CHOCKS_AUTO
-  - get: L:INI_GSX_GPU_AUTO
-  - get: L:INI_GSX_JETWAYS_AUTO
-  - get: L:INI_GSX_REFUELING_AUTO
-  - get: L:INI_GSX_WATER_AUTO
-  - get: L:INI_GSX_BOARDING_REFUEL
-  - get: L:INI_GSX_SERVICE_NOTIF
-  - get: L:INI_OPTION_FO_ISIS
-  - get: L:INI_OPTION_BRAKE_FANS
-  - get: L:INI_FX_PERF_MODE
   - get: L:INI_BIRDSTRIKE
   - get: L:INI_ASU_AVAIL
   - get: L:INI_ACU_AVAIL
   - get: L:INI_APU_Service
-  - get: L:INI_OPTION_SATCOM
-  - get: L:INI_OPTION_ADF
-  - get: L:INI_DIRT_LEVEL
   - get: L:SNOW_VISIBILITY
   - get: L:SNOW_HEAVY_VISIBILITY
   - get: L:INI_TERRAIN_EXISTS
   - get: L:INI_START_TURNAROUND
   - get: L:INI_POTENTIOMETER_92
-  - get: L:INI_CPDLC_SOURCE
   - get: L:INI_SMOKE_L_AVIONICS
   - get: L:INI_SMOKE_R_AVIONICS
   - get: L:INI_SMOKE_L2
   - get: L:INI_SMOKE_L3
-  - get: L:INI_FMC_KEY_INPUT
   - get: L:INI_FAIL_RESET_ALL
   - get: L:INI_PAX_BUSSINESS
   - get: L:INI_PAX_ECONOMY_1
@@ -1242,36 +1851,6 @@ shared:
   - get: L:INI_CARGO_BULK_BAGGAGE_KG
   - get: L:INI_PAX_NUMBER
   - get: L:INI_IS_FIRST_LOAD
-  - get: L:INI_IS_METRIC
-  - get: L:INI_5_CALLOUT_OPTION
-  - get: L:INI_10_CALLOUT_OPTION
-  - get: L:INI_20_CALLOUT_OPTION
-  - get: L:INI_30_CALLOUT_OPTION
-  - get: L:INI_40_CALLOUT_OPTION
-  - get: L:INI_50_CALLOUT_OPTION
-  - get: L:INI_60_CALLOUT_OPTION
-  - get: L:INI_70_CALLOUT_OPTION
-  - get: L:INI_80_CALLOUT_OPTION
-  - get: L:INI_90_CALLOUT_OPTION
-  - get: L:INI_100_CALLOUT_OPTION
-  - get: L:INI_200_CALLOUT_OPTION
-  - get: L:INI_300_CALLOUT_OPTION
-  - get: L:INI_400_CALLOUT_OPTION
-  - get: L:INI_500_CALLOUT_OPTION
-  - get: L:INI_1000_CALLOUT_OPTION
-  - get: L:INI_2000_CALLOUT_OPTION
-  - get: L:INI_2500_CALLOUT_OPTION
-  - get: L:INI_PRINTER_AUTOPRINT_FPLAN_INIT
-  - get: L:INI_AUTO_DEROTATE
-  - get: L:INI_PRINTER_AUTOPRINT_TODATA
-  - get: L:INI_PRINTER_AUTOPRINT_WIND
-  - get: L:INI_ACCEL_HEIGHT_OPTIONS
-  - get: L:INI_IRS_ALIGNMENT_TIME
-  - get: L:INI_LINKED_INSTRUMENTS
-  - get: L:INI_NSW_SETTING
-  - get: L:INI_AUTO_STEP_CLIMB_ENABLED
-  - get: L:INI_AUTO_INSERT_STEP_CLIMBS
-  - get: L:INI_ANF_AUTO_ZOOM
   - get: L:INI_AFK_MODE
   - get: L:INI_GPS_JAMMING
   - get: L:INI_ENG1_FAIL_REQ

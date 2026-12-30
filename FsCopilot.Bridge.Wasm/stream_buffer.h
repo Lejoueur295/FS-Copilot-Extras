@@ -10,14 +10,30 @@ template <typename T> struct timed_sample
 template <typename T> class stream_buffer
 {
   public:
+    /// Another aircraft: its own sample spacing, and nothing left of the last one.
+    /// keep_playing: a frame that takes in a waiting sample still plays a position (Fenix bridge 1.2).
+    void reset(const double min_interval, const bool keep_playing)
+    {
+        keep_playing_ = keep_playing;
+        min_interval_ = min_interval;
+        buf_.clear();
+        has_pending_ = false;
+        last_time_   = 0;
+    }
+
+    /// This PC starts to follow: what is left from the last time it followed is not where the aircraft is now.
+    void clear() { reset(min_interval_, keep_playing_); }
+
     void push(double t_local, const T& v)
     {
-        if (t_local - last_time_ < 0.2)
+        if (t_local - last_time_ < min_interval_)
         {
             pending_ = {t_local, v};
             has_pending_ = true;
             return;
         }
+        if (keep_playing_)
+            has_pending_ = false;
         last_time_ = t_local;
         prune(t_local);
         buf_.push_back({t_local, v});
@@ -25,7 +41,7 @@ template <typename T> class stream_buffer
 
     template <typename LerpFn> bool interpolate(double t_render, T& out, LerpFn lerp_fn)
     {
-        const auto n = buf_.size();
+        auto n = buf_.size();
         // if (n < 2)
         //     return false;
 
@@ -36,7 +52,11 @@ template <typename T> class stream_buffer
             if (pending_.t_local >= buf_[n - 1].t_local)
             {
                 buf_.push_back(pending_);
-                return false;
+                if (!keep_playing_)
+                    return false;
+                prune(pending_.t_local);
+                last_time_ = pending_.t_local;
+                n = buf_.size();
             }
             has_pending_ = false;
         }
@@ -76,10 +96,22 @@ template <typename T> class stream_buffer
         return true;
     }
 
+    /// The two newest samples, for carrying motion on past the newest one.
+    bool last_two(const timed_sample<T>*& a, const timed_sample<T>*& b) const
+    {
+        const auto n = buf_.size();
+        if (n < 2) return false;
+        a = &buf_[n - 2];
+        b = &buf_[n - 1];
+        return true;
+    }
+
   private:
     std::deque<timed_sample<T>> buf_;
 
     static constexpr double k_max_age_sec = 3.0;
+    double min_interval_ = 0.2;
+    bool keep_playing_ = false;
     double last_time_ = 0;
     timed_sample<T> pending_{};
     bool has_pending_ = false;

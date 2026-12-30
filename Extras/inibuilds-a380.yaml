@@ -1,0 +1,155 @@
+# iniBuilds A380 (see README.txt)
+name: A380
+aircraft: inibuilds-a380
+
+switches:
+  - name: Sync audio panels (ACP)
+    about: Off, each pilot keeps their own.
+    variables: [L:INI_RMP1_TRANSMIT_CHANNEL, L:INI_RMP2_TRANSMIT_CHANNEL, L:INI_RMP3_TRANSMIT_CHANNEL,
+                L:INI_RMP1_PA_CHANNEL, L:INI_RMP2_PA_CHANNEL, L:INI_RMP3_PA_CHANNEL, L:INI_RMP_INT_RAD_1,
+                L:INI_RMP_INT_RAD_2, L:INI_RMP_INT_RAD_3, L:INI_RMP1_1_RECEIVE_SEL, L:INI_RMP1_1_VOLUME,
+                L:INI_RMP1_2_RECEIVE_SEL, L:INI_RMP1_2_VOLUME, L:INI_RMP1_3_RECEIVE_SEL, L:INI_RMP1_3_VOLUME,
+                L:INI_RMP1_4_RECEIVE_SEL, L:INI_RMP1_4_VOLUME, L:INI_RMP1_5_RECEIVE_SEL, L:INI_RMP1_5_VOLUME,
+                L:INI_RMP1_6_RECEIVE_SEL, L:INI_RMP1_6_VOLUME, L:INI_RMP1_7_RECEIVE_SEL, L:INI_RMP1_7_VOLUME,
+                L:INI_RMP1_8_RECEIVE_SEL, L:INI_RMP1_8_VOLUME, L:INI_RMP1_9_RECEIVE_SEL, L:INI_RMP1_9_VOLUME,
+                L:INI_RMP1_10_RECEIVE_SEL, L:INI_RMP1_10_VOLUME, L:INI_RMP1_11_RECEIVE_SEL, L:INI_RMP1_11_VOLUME,
+                L:INI_RMP2_1_RECEIVE_SEL, L:INI_RMP2_1_VOLUME, L:INI_RMP2_2_RECEIVE_SEL, L:INI_RMP2_2_VOLUME,
+                L:INI_RMP2_3_RECEIVE_SEL, L:INI_RMP2_3_VOLUME, L:INI_RMP2_4_RECEIVE_SEL, L:INI_RMP2_4_VOLUME,
+                L:INI_RMP2_5_RECEIVE_SEL, L:INI_RMP2_5_VOLUME, L:INI_RMP2_6_RECEIVE_SEL, L:INI_RMP2_6_VOLUME,
+                L:INI_RMP2_7_RECEIVE_SEL, L:INI_RMP2_7_VOLUME, L:INI_RMP2_8_RECEIVE_SEL, L:INI_RMP2_8_VOLUME,
+                L:INI_RMP2_9_RECEIVE_SEL, L:INI_RMP2_9_VOLUME, L:INI_RMP2_10_RECEIVE_SEL, L:INI_RMP2_10_VOLUME,
+                L:INI_RMP2_11_RECEIVE_SEL, L:INI_RMP2_11_VOLUME, L:INI_RMP3_1_RECEIVE_SEL, L:INI_RMP3_1_VOLUME,
+                L:INI_RMP3_2_RECEIVE_SEL, L:INI_RMP3_2_VOLUME, L:INI_RMP3_3_RECEIVE_SEL, L:INI_RMP3_3_VOLUME,
+                L:INI_RMP3_4_RECEIVE_SEL, L:INI_RMP3_4_VOLUME, L:INI_RMP3_5_RECEIVE_SEL, L:INI_RMP3_5_VOLUME,
+                L:INI_RMP3_6_RECEIVE_SEL, L:INI_RMP3_6_VOLUME, L:INI_RMP3_7_RECEIVE_SEL, L:INI_RMP3_7_VOLUME,
+                L:INI_RMP3_8_RECEIVE_SEL, L:INI_RMP3_8_VOLUME, L:INI_RMP3_9_RECEIVE_SEL, L:INI_RMP3_9_VOLUME,
+                L:INI_RMP3_10_RECEIVE_SEL, L:INI_RMP3_10_VOLUME, L:INI_RMP3_11_RECEIVE_SEL, L:INI_RMP3_11_VOLUME]
+
+weights: yes
+position: yes
+
+# 0 = idle, 25 = CLB, 45 = TOGA, below 0 = reverse
+levers: ["L:INI_AUTOTHRUST_TLA:1", "L:INI_AUTOTHRUST_TLA:2", "L:INI_AUTOTHRUST_TLA:3", "L:INI_AUTOTHRUST_TLA:4"]
+lever_travel: 45
+
+controls:
+  callouts: yes
+  seat: L:INI_PREFERRED_SEAT
+  priority_button:
+    both: L:AUTOPILOT_OFF_REQ   # same signal for both buttons
+    signal: press
+  priority_lights:
+    captain_red: L:INI_CPT_PRIORITY_UPPER_LIGHT
+    captain_green: L:INI_CPT_PRIORITY_LOWER_LIGHT
+    first_officer_red: L:INI_FO_PRIORITY_UPPER_LIGHT
+    first_officer_green: L:INI_FO_PRIORITY_LOWER_LIGHT
+  drawn_sticks:
+    captain_roll: L:INI_SIDESTICK1_POSITION_X_ANIMATION
+    captain_pitch: L:INI_SIDESTICK1_POSITION_Y_ANIMATION
+    first_officer_roll: L:INI_SIDESTICK2_POSITION_X_ANIMATION
+    first_officer_pitch: L:INI_SIDESTICK2_POSITION_Y_ANIMATION
+
+typing:
+  key: L:INI_MCDU{side}_{key}
+  field: L:INI_FMC{side}_KEY_INPUT
+  names:
+    DECIMAL: DOT
+
+# You both get the pilot in control's settings during the session, then yours come back.
+# Volumes, seat, brightness and accounts stay your own.
+session:
+  # the box in both tablets, found by the text next to it (it has no id)
+  simbrief:
+    screens: [iniEfbA380Ext_1, iniEfbA380Ext_2]
+    label: SimBrief User ID
+  settings:
+    # --- Airframe and equipment ---
+    - L:INI_OPTION_ISIS                           # ISIS
+    - L:INI_OPTION_FO_ISIS                        # F/O ISIS
+    - L:INI_OPTION_EIS1_PVI                       # PVI
+    - L:INI_OPTION_ICE_DETECTORS                  # ICE DETECTORS
+    - L:INI_OPTION_ADF                            # ADF
+    - L:INI_OPTION_SATCOM                         # SATCOM
+    - L:INI_OPTION_CANOE                          # CANOE (FLAP TRACK FAIRINGS)
+    - L:INI_OPTION_BRAKE_FANS                     # BRAKE FANS
+    - L:INI_OPTION_MAINTENANCE                    # MAINTENANCE
+    - L:INI_MAINT_SETTING                         # MAINTENANCE SETTING
+
+    # --- Systems and automation ---
+    - L:INI_IRS_ALIGNMENT_TIME                    # IRS ALIGN TIME
+    - L:INI_LINKED_INSTRUMENTS                    # LINKED INSTRUMENTS
+    - L:INI_ACCEL_HEIGHT_OPTIONS                  # THR RED / ACC ALT
+    - L:INI_NSW_SETTING                           # RUDDER CONTROLS TILLER
+    - L:INIB_AUTO_TILLER_DISCONNECT               # AUTO TILLER
+    - L:INI_AUTO_DEROTATE                         # AUTO DEROTATE
+    - L:INI_AUTO_GPU_DISCONNECT                   # AUTO GPU DISCONNECT
+    - L:INI_CHOCKS_ENABLED                        # CHOCKS
+    - L:INI_REALISTIC_DOOR_ARMING                 # REALISTIC DOOR ARMING
+    - L:INI_AUTO_INSERT_STEP_CLIMBS               # AUTO INSERT STEP CLIMBS
+    - L:INI_AUTO_STEP_CLIMB_ENABLED               # AUTO STEP CLIMB
+    - L:INI_AUTO_IMPORT_WINDS                     # AUTO IMPORT WINDS
+    - L:INI_OPTION_COMPANY_FPLN_DELAY_INSTANT     # COMPANY F-PLN INSTANT
+    - L:INI_IS_METRIC                             # KG / LB
+    # not SayIntentions, it needs your own key
+    - variable: L:INI_CPDLC_SOURCE                # CPDLC: 0 = Hoppie, 1 = SayIntentions, 2 = BeyondATC
+      except: 1
+
+    # --- Flight management and simulation ---
+    - L:INI_EXPERIMENTAL_FDIR                     # EXPERIMENTAL FLIGHT DIRECTOR
+    - L:INI_NAVDATA_OPTION                        # NAV DATA
+    - L:INI_MCDU_OPTION                           # MCDU
+    - L:INI_ANF_AUTO_ZOOM                         # ANF AUTO ZOOM
+    - L:INI_PAUSE_AT_TOD_ENABLED                  # PAUSE AT T/D
+    - L:INI_PAUSE_AT_TOD_DISTANCE                 # PAUSE AT T/D DISTANCE
+    - L:INI_AUTO_TIME_COMPRESSION_ENABLED         # AUTO TIME COMPRESSION
+    - L:INI_AUTO_TIME_COMPRESSION_RATE            # AUTO TIME COMPRESSION RATE
+    - L:INI_OPTION_MAINTENANCE_PERSISTENCE        # MAINTENANCE PERSISTENCE
+    - L:INI_OPTION_SIM_RATE_POPUP                 # SIM RATE POPUP
+
+    # --- GSX ---
+    - L:INI_GSX_INTEG_ENABLED                     # GSX INTEGRATION
+    - L:INI_GSX_AUTO_SELECT_HANDLER               # AUTO SELECT HANDLER
+    - L:INI_GSX_AUTO_IMPORT_FP                    # AUTO IMPORT F-PLN
+    - L:INI_GSX_SERVICE_NOTIF                     # SERVICE NOTIFICATIONS
+    - L:INI_GSX_GPU_AUTO                          # AUTO GPU
+    - L:INI_GSX_CHOCKS_AUTO                       # AUTO CHOCKS
+    - L:INI_GSX_JETWAYS_AUTO                      # AUTO JETWAYS
+    - L:INI_GSX_REFUELING_AUTO                    # AUTO REFUEL
+    - L:INI_GSX_BOARDING_REFUEL                   # BOARD WHILE REFUELLING
+    - L:INI_GSX_CATERING_AUTO                     # AUTO CATERING
+    - L:INI_GSX_WATER_AUTO                        # AUTO WATER
+    - L:INI_GSX_LAVATORY_AUTO                     # AUTO LAVATORY
+    - L:INI_GSX_PUSHBACK_AUTO                     # AUTO PUSHBACK
+    - L:INI_GSX_DEBOARDING_AUTO                   # AUTO DEBOARDING
+    - L:INI_GSX_DEICING_AUTO                      # AUTO DE-ICING
+
+    # --- RAAS, callouts and printer ---
+    - L:INI_RAAS_VISUAL_ALERTS_ENABLED            # RAAS VISUAL ALERTS
+    - L:INI_RAAS_ON_RUNWAY_ENABLED                # RAAS ON RUNWAY
+    - L:INI_RAAS_APPROACHING_ENABLED              # RAAS APPROACHING
+    - L:INI_RAAS_ON_TAXIWAY_ENABLED               # RAAS ON TAXIWAY
+    - L:INI_5_CALLOUT_OPTION                      # 5 FT CALLOUT
+    - L:INI_10_CALLOUT_OPTION                     # 10 FT CALLOUT
+    - L:INI_20_CALLOUT_OPTION                     # 20 FT CALLOUT
+    - L:INI_30_CALLOUT_OPTION                     # 30 FT CALLOUT
+    - L:INI_40_CALLOUT_OPTION                     # 40 FT CALLOUT
+    - L:INI_50_CALLOUT_OPTION                     # 50 FT CALLOUT
+    - L:INI_60_CALLOUT_OPTION                     # 60 FT CALLOUT
+    - L:INI_70_CALLOUT_OPTION                     # 70 FT CALLOUT
+    - L:INI_80_CALLOUT_OPTION                     # 80 FT CALLOUT
+    - L:INI_90_CALLOUT_OPTION                     # 90 FT CALLOUT
+    - L:INI_100_CALLOUT_OPTION                    # 100 FT CALLOUT
+    - L:INI_200_CALLOUT_OPTION                    # 200 FT CALLOUT
+    - L:INI_300_CALLOUT_OPTION                    # 300 FT CALLOUT
+    - L:INI_400_CALLOUT_OPTION                    # 400 FT CALLOUT
+    - L:INI_500_CALLOUT_OPTION                    # 500 FT CALLOUT
+    - L:INI_1000_CALLOUT_OPTION                   # 1000 FT CALLOUT
+    - L:INI_2000_CALLOUT_OPTION                   # 2000 FT CALLOUT
+    - L:INI_2500_CALLOUT_OPTION                   # 2500 FT CALLOUT
+    - L:INI_PRINTER_AUTOPRINT_FPLAN_INIT          # AUTO PRINT F-PLN
+    - L:INI_PRINTER_AUTOPRINT_TODATA              # AUTO PRINT T.O. DATA
+    - L:INI_PRINTER_AUTOPRINT_WIND                # AUTO PRINT WIND
+
+    # --- Wear (session only) ---
+    # only dirt, there's no tyre or brake wear on the A380
+    - L:INI_DIRT_LEVEL                            # DIRT

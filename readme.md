@@ -1,41 +1,76 @@
-> ⚠️ **Disclaimer: this is an unofficial build that merges several forks.**
-> It is not FS Copilot as its author, Yury Scherbakov, publishes it. It combines
-> [upstream FS Copilot](https://github.com/yury-sch/FsCopilot) 1.2.1 with work from eight other
-> developers' forks: xray447, SamiSaleh98, Johnsmz13, xiprox, LocatedInSpace, degroat-c, ragerin and
-> GrainLin-0507. It also adds fixes and screen-reader access of its own. None of those authors made,
-> reviewed or support this combination.
+> ⚠️ **This is an unofficial version of FS Copilot.** It is not FS Copilot as its author, Yury Scherbakov, publishes it.
+> It is based on [francescotissera1211's build](https://github.com/francescotissera1211/FsCopilot) 1.5.0, which merges several forks of
+> [the original](https://github.com/yury-sch/FsCopilot), and adds deeper support for nine aircraft families.
+> None of those authors made, reviewed or support this version.
 >
-> - **Who did what, how it was merged and why:** see [CREDITS.md](CREDITS.md).
-> - **Problems with this build:** report them [here](../../issues), not to upstream or to the fork
->   authors.
-> - **Downloads:** [Releases](../../releases).
-> - **Licence:** MIT, as upstream is, with every author's copyright and commits kept.
+> - **Who did what:** [CREDITS.md](CREDITS.md)
+> - **Problems with this version:** [report them here](../../issues), not to the original authors.
+> - **Downloads:** [Releases](../../releases)
+> - **Licence:** MIT, like the original.
 
-[![Discord](https://img.shields.io/discord/1454265644416765974?label=Discord&logo=discord&color=5865F2)](https://discord.gg/HyKMRp47ka)
-[![Support on Boosty](https://img.shields.io/badge/Support-Boosty-orange)](https://boosty.to/fscopilot)
+# 🛫 FS Copilot, extended for airliners, business jets and the C-17
 
-☝️ FS Copilot's own Discord and Boosty, run by its author for the original app. This combined build isn't supported there.
+**FS Copilot** lets several pilots fly the same aircraft together in **Microsoft Flight Simulator 2024**. This version
+goes further for the aircraft below: flying together, flight computers, displays, tablets and weights are shared too.
+The app sees which aircraft is loaded and switches on what it needs. Every other aircraft works with its normal profile.
 
-> 🌐 Visit the official website — [FS Copilot — Shared Cockpit for MSFS 2024](https://fscopilot.com)
+**Version 1.5.1**, made on top of 1.5.0. Tested with automatic tests, two copies of the app on one PC, and in the simulator.
+It still needs more flights by two pilots on two PCs. The A380 was checked the least.
 
-# 🛫 FS Copilot
+## Supported aircraft
 
-**FS Copilot** is a companion app for **Microsoft Flight Simulator 2024** that lets multiple pilots control the same aircraft together — in real time.
-Fly as a real crew. 👨‍✈️👩‍✈️
+| | Flying together | Flight computers | Displays and tablets | One SimBrief ID for both |
+| --- | --- | --- | --- | --- |
+| Fenix A319 / A320 / A321 V3 | Sidesticks with dual input and priority | ✅ checked and corrected | ✅ tablets, also in a browser on the same PC | ✅ |
+| iniBuilds A350 | Sidesticks with dual input and priority | ✅ checked and corrected | ✅ | ✅ |
+| iniBuilds A380 | Sidesticks with dual input and priority | ✅ checked and corrected | ✅ | ✅ |
+| iniBuilds A340-300 | Sidesticks with dual input and priority | ✅ checked and corrected | ✅ tablets | ✅ |
+| PMDG 777-200ER / 200LR / 300ER / F | Yokes joined together | ✅ by its keys | ✅ tablets and checklist | ✅ |
+| Synaptic A220 | Sidesticks with dual input and priority | ✅ | ✅ | ✅ |
+| Microsoft C-17 | Sticks joined together | ✅ | ✅ by its buttons | |
+| Microsoft PC-12 NGX | Yokes joined together | ✅ checked and corrected | ✅ | |
+| Microsoft PC-24 | Yokes joined together | ✅ checked and corrected | ✅ | |
 
-![FS Copilot](https://raw.githubusercontent.com/yury-sch/FsCopilot/refs/heads/main/preview.png)
+## What this version adds
 
-## 🔀 This fork: everything in one build
+- **Both pilots on the controls,** the way the real aircraft does it: joined yokes and pedals, or sidesticks with priority.
+- **Throttles:** the last pilot who moves them decides the position.
+- **Displays:** clicks, typing and the other pilot's mouse are shared.
+- **Quiet corrections:** values that ended up different are put right. The last pilot who changed something wins.
+- **Weights:** fuel and payload no longer fight each other while boarding.
+- **Your own settings stay yours:** aircraft options and the SimBrief ID match during a session, and your own come back after.
+- **Audio panels:** share them or keep your own, with one switch.
+- **Weather, time and pause sync** can each be switched off.
+- **GSX:** one pilot's choices count for both, at the same gate. Optionally each aircraft on its own tug.
+- **Hoppie CPDLC** for both pilots with one logon, on every aircraft (optional).
+- **Connection:** a test picks the best route, and a lost connection pauses the sim only in flight.
 
-FS Copilot's public forks each added something, and none of it reached upstream. This fork merges all of them on top of upstream 1.2.1. It keeps every fork author's commits, fixes what didn't work together, and ships every aircraft profile it could find. Every fork branch with work of its own is archived here under `forks/<owner>/<branch>`, in case the original goes away. [CREDITS.md](CREDITS.md) says who made each part, how it was merged, what was left out and why.
+## For profile creators
 
-### Download and install
+What a normal profile can't do goes in one text file per aircraft in the `Extras` folder: joined controls, throttles, shared
+displays (HTML or WASM), settings for the session, weights and more. It works for any aircraft of any maker. Start with
+[Extras/README.txt](Extras/README.txt) and [Extras/New aircraft.txt](Extras/New%20aircraft.txt).
 
-1. Download `FsCopilot-v<version>-win-x64.zip` from this repository's [Releases](../../releases). Unzip it anywhere, for example next to your other add-ons. Releases up to 1.4.3 were named `FsCopilot_v<version>.zip`.
-2. Run `FsCopilot.exe`.
-3. The first window is **Connection settings**. Everything is filled in for you, including your peer ID: 8 random letters made on first run and kept from then on. Press **Enter** or choose **Save settings and connect**. See [Settings](#settings).
-4. On first run the **Setup** window offers **Install**. It copies the `fscopilot-bridge` package into your MSFS Community folder. If it finds YourControls there, it moves YourControls to the Recycle Bin, because the two conflict. Then choose **Continue**.
-5. Upgrading: close FS Copilot and run the new build. When Setup asks, choose **Install**, which replaces the bridge in your Community folder. This matters from 1.5.0 on: the bridge gained a weather module.
+`FsCopilotExtras.exe` is a helper next to the app. FS Copilot starts it by itself.
+
+## Known problems
+
+- PMDG 777: only the 300ER and the F were tried in the simulator. The other two use the same lines.
+- C-17, PC-12 and PC-24: rudder and aileron trim only sync in whole percents.
+- C-17: holding CLR on the FMC is not shared.
+
+## Download and install
+
+1. Close the simulator and any other FS Copilot.
+2. Download the zip from [Releases](../../releases) and **unzip it first**. Don't start the app from inside the zip.
+3. Run `FsCopilot.exe` and press **Save settings and connect**. It installs its bridge in your Community folder.
+4. Start the simulator and load the aircraft. After an update of the app, restart the simulator once.
+
+Both pilots need the same version, and the same files in `Definitions` and `Extras`.
+
+---
+
+*The rest of this page is from francescotissera1211's build and explains the parts this version kept.*
 
 ### Who you can fly with
 
@@ -86,7 +121,7 @@ Everything works over IP direct, as over any other link: cockpit sync, pointer s
 
 To remove the firewall rule later, open Command Prompt as administrator in the FS Copilot folder and run `FsCopilot.exe --uninstall-firewall`. You can also delete the rule named **FS Copilot Direct** in Windows Defender Firewall's advanced settings.
 
-### Features added by this fork
+### Features added by francescotissera1211's build
 
 **Connection settings window** (xray447, extended here). In it you choose:
 - the server;
@@ -99,7 +134,7 @@ To remove the firewall rule later, open Command Prompt as administrator in the F
 - **Time:** the pilot whose session it is (the one the others joined) sets the zulu date and time. A joiner's sim is moved to it at load-in (to within 5 seconds) and corrected whenever it drifts more than 30 seconds. If MSFS keeps refusing the change, the sync log says to check that the flight doesn't use live or real time.
 - **Pause:** pausing, including the Esc menu, pauses every pilot, and unpausing resumes everyone.
 - **Sim rate:** held at 1x while you are connected.
-- **Lost link:** if the link to the other pilot is lost, your sim pauses so you can reconnect. If the other pilot leaves on purpose, it doesn't pause.
+- **Lost link:** if the link to the other pilot is lost, your sim pauses so you can reconnect, but only in flight. On the ground, after ending the flight, or when the other pilot leaves on purpose, it doesn't pause.
 
 **Weather sync** (ragerin): the host's weather preset is selected for everyone, and live weather is matched to live weather. Only presets can be synced, because the full weather data isn't available to instruments. It needs the bridge from 1.5.0 or later, which carries the new `weather.js`. If the bridge doesn't answer, the sync log says so and weather is left alone.
 
@@ -282,18 +317,21 @@ In short; [CREDITS.md](CREDITS.md) has the who, what, how and why for each.
 | [ragerin](https://github.com/ragerin/FsCopilot) `claude/environment-sync` | Time, pause and sim rate sync, weather preset sync, aircraft state sync, full sync at load-in, sync log, the GitHub Actions build |
 | [GrainLin-0507](https://github.com/GrainLin-0507/FsCopilot-IP-direct-connect) `main` | IP direct mode with address exchange, the firewall helper, the major.minor bridge version check |
 | Profile authors | Every profile in `Definitions/`; each file's header credits its author |
-| This fork | The merges, the accessibility work, the v1 relay fallback and relay packet budget fix, connection type and ground-vehicle settings, IP direct in Connection settings, the schema digest, module aliases, bundled profiles, tests, update check pointed at this repository |
+| [francescotissera1211](https://github.com/francescotissera1211/FsCopilot) | The merges, the accessibility work, the v1 relay fallback and relay packet budget fix, connection type and ground-vehicle settings, IP direct in Connection settings, the schema digest, module aliases, bundled profiles, tests, update check pointed at this repository |
 
 [3617luke](https://github.com/3617luke/FsCopilot) holds two of Yury's commits that upstream already has. The forks by harrycollin, art-drobanov, coisasgamer4, kpolkowski, grzegorzkibitz, demendet and lLeolau, and code-dev1324's FsCopilot-V2, have no changes of their own.
 
-**Updates:** the app's update check reads this repository's releases.
+**Updates:** the app does not look for updates yet.
 
 ### Building and testing
 
 ```bash
 dotnet test tests/FsCopilot.Tests/FsCopilot.Tests.csproj -c Release
 dotnet publish FsCopilot/FsCopilot.csproj -c Release -r win-x64 -o publish
+dotnet publish FsCopilotExtras/FsCopilotExtras.csproj -c Release -r win-x64 -o publish
 ```
+
+The project folder must not have a comma in its path.
 
 `tests/` checks what can be checked without a simulator. That covers:
 - address parsing for IP direct;
@@ -304,7 +342,7 @@ dotnet publish FsCopilot/FsCopilot.csproj -c Release -r win-x64 -o publish
 - the spoken text of the text echo, the onboard list and the sync log;
 - that every bundled profile loads.
 
-The GitHub Actions workflow (from ragerin) runs the tests and builds the app. It also takes the bridge's WASM module from upstream's 1.2.1 release, adds this repository's bridge scripts, and checks the module's version. A `v*` tag publishes a release. On a fork, enable Actions in the repository settings first.
+The GitHub Actions workflow (from ragerin) runs the tests, builds the app and the helper, and checks the bridge and the `Extras` files. The built bridge is in `FsCopilot.Bridge/Packages`, because its WASM module needs the MSFS SDK (source in `FsCopilot.Bridge.Wasm`). After changing a script in `PackageSources`, copy it to `Packages` and correct its size in `layout.json`. A `v*` tag publishes a release.
 
 
 ## 💡 How It Works
@@ -383,6 +421,6 @@ Several good concepts and approaches originated there and helped shape the early
 **FS Copilot** is created by aviation and MSFS enthusiast **Yury Sсherbakov.**
 Born from the idea that flying together should be as easy as sitting next to your co-pilot.
 
-This combined build is put together by [francescotissera1211](https://github.com/francescotissera1211) from the work of the people in [CREDITS.md](CREDITS.md).
+The build this version starts from is put together by [francescotissera1211](https://github.com/francescotissera1211) from the work of the people in [CREDITS.md](CREDITS.md).
 
 > “Fly together. Control together.” ✈️

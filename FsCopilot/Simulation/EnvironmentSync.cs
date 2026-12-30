@@ -31,6 +31,7 @@ public class EnvironmentSync : IDisposable
 
     private readonly SimClient _sim;
     private readonly INetwork _net;
+    private readonly Settings _settings;
     private readonly CompositeDisposable _d = new();
     private readonly ReplaySubject<SyncLogEntry> _log = new(50);
     private readonly Lock _lock = new();
@@ -38,6 +39,8 @@ public class EnvironmentSync : IDisposable
     private volatile bool _isHost = true;
     private volatile bool _leaving;
     private volatile bool _hasAircraft;
+    private volatile bool _onGround = true;   // until the sim says otherwise
+    private volatile bool _flightEnded;
     private volatile int _peerCount;
     private DateTime _peerLeftAt = DateTime.MinValue;
 
@@ -74,10 +77,11 @@ public class EnvironmentSync : IDisposable
     /// </summary>
     public IObservable<Unit> SessionReady => _sessionReady;
 
-    public EnvironmentSync(SimClient sim, INetwork net)
+    public EnvironmentSync(SimClient sim, INetwork net, Settings? settings = null)
     {
         _sim = sim;
         _net = net;
+        _settings = settings ?? new Settings();
 
         net.RegisterPacket<TimeState, TimeState.Codec>();
         net.RegisterPacket<TimeRequest, TimeRequest.Codec>();
@@ -91,6 +95,11 @@ public class EnvironmentSync : IDisposable
             _hasAircraft = false;
             _zuluSeconds = _dayOfYear = _year = null;
         }));
+
+        _d.Add(sim.Stream("A:SIM ON GROUND", "Bool").Subscribe(v => _onGround = Convert.ToDouble(v) >= 0.5));
+        // SimStop: the flight was ended (or the menu is open, and the sim is stopped already).
+        _d.Add(sim.SystemEvent("SimStop").Subscribe(_ => _flightEnded = true));
+        _d.Add(sim.SystemEvent("SimStart").Subscribe(_ => _flightEnded = false));
 
         _d.Add(sim.Aircraft.Subscribe(_ =>
         {
@@ -131,7 +140,7 @@ public class EnvironmentSync : IDisposable
             if (_isHost)
             {
                 BroadcastTime();
-                if (_paused) SendPause(true, PauseReason.Pause);
+                if (_paused && _settings.PauseShare) SendPause(true, PauseReason.Pause);
             }
             else
             {
@@ -172,6 +181,21 @@ public class EnvironmentSync : IDisposable
         _leaving = false;
     }
 
+    // The pilot turned time sharing on or off. On: matched at once, as after joining.
+    public void TimeSwitched()
+    {
+        lock (_lock)
+        {
+            _pendingCorrection?.Dispose();
+            _pendingCorrection = null;
+            _consecutiveCorrections = 0;
+            _initialTimePending = _settings.TimeShare && !_isHost;
+        }
+        if (!_settings.TimeShare || _peerCount == 0) return;
+        if (_isHost) BroadcastTime();
+        else RequestSync("switched on");
+    }
+
     /// <summary>Called when the join attempt failed or the user pressed Leave.</summary>
     public void Leave()
     {
@@ -184,6 +208,11 @@ public class EnvironmentSync : IDisposable
             _consecutiveCorrections = 0;
         }
     }
+
+    // A lost connection pauses the sim in flight only: on the ground, or after ending the flight, nothing flies
+    // away.
+    internal static bool PausesWhenLost(bool hasAircraft, bool onGround, bool flightEnded, bool paused) =>
+        hasAircraft && !onGround && !flightEnded && !paused;
 
     private void OnPeersChanged(int prev, int curr)
     {
@@ -212,7 +241,7 @@ public class EnvironmentSync : IDisposable
                 return;
             }
 
-            if (_hasAircraft && !_paused)
+            if (PausesWhenLost(_hasAircraft, _onGround, _flightEnded, _paused))
             {
                 ApplyPause(true);
                 Write(SyncLevel.Error, "Connection lost - sim paused so you can reconnect");
@@ -243,13 +272,14 @@ public class EnvironmentSync : IDisposable
 
     private void BroadcastTime()
     {
-        if (!_hasAircraft || !TryGetLocalTime(out var now)) return;
+        if (!_settings.TimeShare || !_hasAircraft || !TryGetLocalTime(out var now)) return;
         try { _net.SendAll(new TimeState(now.Ticks, _paused)); }
         catch (Exception e) { Serilog.Log.Error(e, "[EnvSync] Failed to send time state"); }
     }
 
     private void RequestSync(string reason)
     {
+        if (!_settings.TimeShare) return;
         Serilog.Log.Information("[EnvSync] Requesting time sync ({Reason})", reason);
         try { _net.SendAll(new TimeRequest(0)); }
         catch (Exception e) { Serilog.Log.Error(e, "[EnvSync] Failed to send time request"); }
@@ -257,7 +287,7 @@ public class EnvironmentSync : IDisposable
 
     private void OnTimeState(TimeState state)
     {
-        if (!_hasAircraft || !TryGetLocalTime(out var local)) return;
+        if (!_settings.TimeShare || !_hasAircraft || !TryGetLocalTime(out var local)) return;
 
         var host = new DateTime(state.ZuluTicks, DateTimeKind.Utc);
         var drift = host - local;
@@ -392,7 +422,7 @@ public class EnvironmentSync : IDisposable
             }
         }
 
-        if (!changed || _peerCount == 0) return;
+        if (!changed || _peerCount == 0 || !_settings.PauseShare) return;
         if (DateTime.UtcNow - _aircraftLoadedAt < LoadSettle)
         {
             Serilog.Log.Information("[EnvSync] Not syncing pause change during aircraft load ({Reason})", reason);
@@ -415,6 +445,7 @@ public class EnvironmentSync : IDisposable
 
     private void OnRemotePause(PauseState state)
     {
+        if (!_settings.PauseShare) return;
         lock (_lock)
         {
             // Apply even if we believe we're already in that state: our view of the local pause flags can be

@@ -36,6 +36,7 @@ public class MasterSwitch : IDisposable
             {
                 var newMaster = setMaster.Peer == _peerId;
                 if (newMaster != IsMaster) _master.OnNext(newMaster);
+                if (!newMaster) _tookAlone = false;
                 _holder.OnNext(setMaster.Peer);
             }));
 
@@ -46,15 +47,30 @@ public class MasterSwitch : IDisposable
             .DistinctUntilChanged()
             .Buffer(2, 1)
             .Where(pair => pair.Count == 2 && pair[1] > pair[0] && IsMaster)
-            .Subscribe(_ => net.SendAll(new SetMaster(_peerId))));
+            // Took over only because the link was lost: the pilot who had control never lost it and says so first.
+            // Said by both at once, each gave it to the other: nobody had it and both aircraft froze.
+            .SelectMany(_ => _tookAlone ? Observable.Timer(ClaimLater) : Observable.Return(0L))
+            .Where(_ => IsMaster)
+            .Subscribe(_ => { _tookAlone = false; net.SendAll(new SetMaster(_peerId)); }));
+        _d.Add(net.Peers.Subscribe(p => _connected = p.Count(x => x.Connected)));
         
-        _d.Add(_master
-            .Subscribe(isMaster => sim.SetControl(isMaster ? BehaviorControl.Master : BehaviorControl.Slave)));
+        // Whether this sim flies the aircraft or follows is PositionAuthority's now: the position can come from a
+        // PC other than the pilot in control's.
         
         _d.Add(_master.DistinctUntilChanged()
             .Where(isMaster => isMaster)
             .Subscribe(_ => net.SendAll(new SetMaster(_peerId))));
         
+        // Fenix: the other pilot left for good, so this one has the controls (its levers and its sidestick page
+        // only work for the pilot in control). A lost connection changes nothing.
+        var fenix = false;
+        var others = 0;
+        _d.Add(sim.Aircraft.Subscribe(a => fenix = FenixAirbusSupport.IsSupportedAircraft(a)));
+        _d.Add(net.Peers.Subscribe(p => others = p.Count(x => x.Connected)));
+        _d.Add(net.PeerLeft.Delay(TimeSpan.FromMilliseconds(500))
+            .Where(_ => fenix && others == 0 && !IsMaster)
+            .Subscribe(_ => TakeControl()));
+
         _d.Add(sim.Stream("K:TOGGLE_LAUNCH_BAR_SWITCH", string.Empty)
             .Do(_ => Log.Information("Launch bar toggle detected"))
             .Subscribe(_ => TakeControl()));
@@ -67,8 +83,13 @@ public class MasterSwitch : IDisposable
         // }));
     }
 
+    private static readonly TimeSpan ClaimLater = TimeSpan.FromSeconds(2);
+    private volatile bool _tookAlone;
+    private volatile int _connected;
+
     public void TakeControl()
     {
+        if (!IsMaster) _tookAlone = _connected == 0;
         _master.OnNext(true);
         _holder.OnNext(_peerId);
     }
@@ -76,6 +97,7 @@ public class MasterSwitch : IDisposable
     //todo Temp solution. We should use ClientConnected event from Peer2Peer class 
     public void Join()
     {
+        _tookAlone = false;
         _master.OnNext(false);
         _holder.OnNext(null);
     }

@@ -1,0 +1,71 @@
+# Microsoft / Carenado PC-12 NGX (see README.txt)
+name: PC-12 NGX
+aircraft: microsoft_pc12_ngx
+
+switches:
+  - name: Sync audio panels (ACP)
+    about: Off, each pilot keeps their own.
+    variables: [B:NAVCOM_AUDIO_*, A:AUDIO PANEL VOLUME, A:COM VOLUME*, A:NAV VOLUME*, A:ADF VOLUME*]
+
+weights: yes
+position: yes
+
+controls:
+  linked: yes                   # yokes and pedals are linked
+
+# 0 = idle, below 0 = reverse. Last one to move them has them
+levers: ["L:XMLVAR_ThrottlePosition_1"]
+levers_driven: "L:WT_Epic2_Autothrottle_Status = 3"
+
+screens:
+  mouse: [Epic2Tsc, Epic2UpperMfd_3, Epic2LowerMfd_2, Epic2Pfd_1, Epic2Pfd_4]
+  # the SimBrief list uses the login of whoever opens it, only one of you has to load the plan
+  private: [.navigraph-simbrief-fpln-list]
+  # keeps the same tab open if a click gets lost
+  tabs:
+    - screen: Epic2Tsc
+      buttons: ".tsc-window-menu .touch-button"
+      lit: touch-button-active
+    - screen: Epic2UpperMfd_3
+      buttons: ".flight-plan-config-top-bar .fpln-tab-icon-button"
+      lit: touch-button-active
+    - screen: Epic2UpperMfd_3
+      buttons: ".epic-tabby-tabs .touch-button-tab"
+      lit: touch-button-active
+  # Screen settings, checked 1 s after a click and every 15 s. Last one to touch them wins.
+  # _1 = left PFD, _4 = right PFD, _3 = upper MFD, _2 = lower MFD
+  avionics:
+    screen: Epic2UpperMfd_3
+    settings: [adfMode, aircraftOnChartsEnabled_2, aircraftOnChartsEnabled_3, airportEnabled_2, airportEnabled_3,
+                alternateEnabled_2, alternateEnabled_3, comSpacing_1, comSpacing_2, decisionAltitudeFeet,
+                decisionHeightFeet, dme1HoldOn, dme2HoldOn, dmePairSwapped, fltNumber, hiAltAirwaysEnabled_2,
+                hiAltAirwaysEnabled_3, intersectionEnabled_2, intersectionEnabled_3, lightningEnabled_1,
+                lightningEnabled_4, loAltAirwaysEnabled_2, loAltAirwaysEnabled_3, mapDisplayMode_2, mapDisplayMode_3,
+                mapRange_2, mapRange_3, mapWaypointsDisplay_2, mapWaypointsDisplay_3, minimumsMode, missedAppEnabled_2,
+                missedAppEnabled_3, navMode_1, navMode_2, ndbEnabled_2, ndbEnabled_3, perfMode, pilotEnteredEnabled_2,
+                pilotEnteredEnabled_3, syntheticVisionEnabled_1, syntheticVisionEnabled_4, tcasTrendVectorEnabled_2,
+                tcasTrendVectorEnabled_3, tcasVerticalRange, terrWxContrast_2, terrWxContrast_3, terrWxState_1,
+                terrWxState_2, terrWxState_3, terrWxState_4, tfcEnabled_2, tfcEnabled_3, trafficAdsbEnabled,
+                trafficAlternativeMode, trafficAltitudeRelative, trafficEnabled_1, trafficEnabled_2, trafficEnabled_3,
+                trafficEnabled_4, trafficOperatingMode, trafficShowAbove, trafficShowBelow, trafficShowOther,
+                upperMfdDisplayPage_2, upperMfdDisplayPage_3, vorEnabled_2, vorEnabled_3, vsdEnabled_2, vsdEnabled_3,
+                waterHighlightsEnabled_2, waterHighlightsEnabled_3, weatherMode_2, weatherMode_3, xpdrSelectMode]
+    own_settings: [altMetric, baroCorrectionUnit, baroSynchEnabled, basicOperatingWeightLbs_2, basicOperatingWeightLbs_3,
+                    boundariesEnabled_2, boundariesEnabled_3, citiesEnabled_2, citiesEnabled_3, constraintsEnabled_2,
+                    constraintsEnabled_3, cruiseSpeedKts_2, cruiseSpeedKts_3, cruiseSpeedMach_2, cruiseSpeedMach_3,
+                    flightDirectorMode, fpsEnabled, headingFormat, hsiDisplayFormat_1, hsiDisplayFormat_4, hsiRange_1,
+                    hsiRange_4, majorRoadwaysEnabled_2, majorRoadwaysEnabled_3, minorRoadwaysEnabled_2,
+                    minorRoadwaysEnabled_3, passengerWeightLbs_2, passengerWeightLbs_3, popupKeyboardEnabled,
+                    popupKeyboardLayout, railwaysEnabled_2, railwaysEnabled_3, saTerrainEnabled_2, saTerrainEnabled_3,
+                    specialAirspacesEnabled_2, specialAirspacesEnabled_3, terminalAirspacesEnabled_2,
+                    terminalAirspacesEnabled_3, terrainEnabled_2, terrainEnabled_3, thrustDirectorEnabled, vfrCode,
+                    vfrRefPointsEnabled_2, vfrRefPointsEnabled_3, windFormat]
+    flight_plans: [0]
+    edited_plan: {plan: 1, while: L:FMC_EXEC_ACTIVE}
+    values:
+      - event: update_fms_speed_definition        # V speeds
+        by: [type, label]
+        value: speed
+      - event: performancePlanChanged_wt.epic2.perf     # passengers, cargo, cruise speed and altitude...
+        by: [planIndex, key]
+        value: serializedPlan

@@ -60,6 +60,11 @@ public class AircraftStateSync : IDisposable
                 CoverNames.TryGetValue(i, out var n) ? n : $"cover {i}", i));
         _items = items.ToArray();
 
+        _d.Add(sim.Aircraft.Subscribe(a => 
+        {
+            _fenix = FenixAirbusSupport.IsSupportedAircraft(a);
+            _weightsElsewhere = WeightSync.Handles(a);
+        }));
         foreach (var item in _items)
             _d.Add(sim.Stream(item.Name, item.Units).Subscribe(v => OnLocalValue(item, v)));
 
@@ -83,7 +88,10 @@ public class AircraftStateSync : IDisposable
 
     public void Dispose() => _d.Dispose();
 
-    private bool InProfile(Item item) => _coordinator.ProfileVariables.Contains(item.Name);
+    // The Fenix profile has all of these that Fenix understands, the sim's own covers and flap lever aren't its.
+    private volatile bool _fenix;
+    private volatile bool _weightsElsewhere;
+    private bool InProfile(Item item) => _fenix || _weightsElsewhere && WeightSync.IsWeight(item.Name) || _coordinator.ProfileVariables.Contains(item.Name);
 
     private void OnLocalValue(Item item, object raw)
     {

@@ -270,7 +270,9 @@ __pycache__/
 .stfolder
 
 FsCopilot.Bridge/_PackageInt
-FsCopilot.Bridge/Packages
+# The built bridge package is kept: its .wasm needs the MSFS SDK, and the app ships it as it is here.
+FsCopilot.Bridge/Packages/*
+!FsCopilot.Bridge/Packages/fscopilot-bridge
 # The wasm binary is a build artifact (copied here by FsCopilotWasm.vcxproj PostBuildEvent),
 # but the directory itself must exist for the package builder (asset group "modules") and for
 # the post build copy step, so it is kept in the repository with a placeholder.

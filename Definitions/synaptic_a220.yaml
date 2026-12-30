@@ -1,7 +1,14 @@
 # Synaptic Simulations A220-300.
 # Authors: AlexdAviator, xip
-# Version: 0.0.1
-# Updated: 2026-09-09
+# Version: 0.0.1 + our changes (aircraft 1.0.14):
+#   - releasing a button pressed it again on the other PC (FD, chrono, nav source, reversion...)
+#   - baro, heading, speed, altitude, V/S and FPA go by value now: the other PC turns its knob
+#     until it matches. Sharing clicks didn't work, the A220 skips some if you turn fast
+#   - throttles use the real angle, so your calibration doesn't matter and reverse works
+#   - added tuning knobs, DSK knobs, standby instrument, pedal disconnect, both tablets, receive buttons
+#   - sticks, pedals, tiller, brakes and weights are in Extras/synaptic-a220.yaml
+# Needs our FS Copilot, and the same file on both PCs.
+# Updated: 2026-12-29
 
 include:
   - modules/payload.yaml
@@ -12,29 +19,60 @@ include:
 
 pointer:
   - DisplayUnits
+  - efbA220_1
+  - efbA220_2
 
 master:
+  # units, align time etc. are in Extras\synaptic-a220.yaml under "session:"
+
   # ═══ THRUST LEVERS ════════════════════════════════════════════════════════
 
-  - get: L:A22X Throttle L Raw
-    set: "`${Math.round(value * 16383)} (>K:THROTTLE1_SET)`"
-  - get: L:A22X Throttle R Raw
-    set: "`${Math.round(value * 16383)} (>K:THROTTLE2_SET)`"
-  - get: L:A22X Horizontal Stabilizer
+  # Real lever angle, 0.216 = idle, 1 = full, less than idle = reverse. Don't use
+  # L:A22X Throttle L Raw, it depends on your calibration and has no reverse
+  - get: L:A22X Throttle 1 TLA, Number
+    set: |
+      (() => {
+        const go = "16383 * (>K:THROTTLE1_SET)";
+        if (value < 0.2) {
+          const x = Math.min(1, Math.max(0, value / 0.1288));
+          return (current < 0.2 ? "" : "(L:A22X Throttle Type) if{ (>K:SET_THROTTLE1_REVERSE_THRUST_ON) } ") +
+            `(L:A22X Throttle Type) if{ ${(1 - x).toFixed(4)} } els{ (L:A22X Throttle L Rev Idle) ${Math.min(x, 0.98).toFixed(4)} * } ${go}`;
+        }
+        const f = Math.min(1, Math.max(0, (value - 0.216) / 0.784)).toFixed(4);
+        return (current < 0.2 ? "(>K:SET_THROTTLE1_REVERSE_THRUST_OFF) " : "") +
+          `(L:A22X Throttle Type) if{ ${f} } els{ (L:A22X Throttle L Idle) 1 (L:A22X Throttle L Idle) - ${f} * + } ${go}`;
+      })()
+  - get: L:A22X Throttle 2 TLA, Number
+    set: |
+      (() => {
+        const go = "16383 * (>K:THROTTLE2_SET)";
+        if (value < 0.2) {
+          const x = Math.min(1, Math.max(0, value / 0.1288));
+          return (current < 0.2 ? "" : "(L:A22X Throttle Type) if{ (>K:SET_THROTTLE2_REVERSE_THRUST_ON) } ") +
+            `(L:A22X Throttle Type) if{ ${(1 - x).toFixed(4)} } els{ (L:A22X Throttle R Rev Idle) ${Math.min(x, 0.98).toFixed(4)} * } ${go}`;
+        }
+        const f = Math.min(1, Math.max(0, (value - 0.216) / 0.784)).toFixed(4);
+        return (current < 0.2 ? "(>K:SET_THROTTLE2_REVERSE_THRUST_OFF) " : "") +
+          `(L:A22X Throttle Type) if{ ${f} } els{ (L:A22X Throttle R Idle) 1 (L:A22X Throttle R Idle) - ${f} * + } ${go}`;
+      })()
 
-  - get: A:RUDDER TRIM PCT, Percent
 
-  # ── Sidestick and pedal animation ─────────────────────────────────────────
-  - get: L:A22X L Sidestick X
-  - get: L:A22X L Sidestick Y
-  - get: L:A22X R Sidestick X
-  - get: L:A22X R Sidestick Y
-
-  # ── Wheel braking ─────────────────────────────────────────────────────────
-  - get: A:BRAKE LEFT POSITION, Position
-  - get: A:BRAKE RIGHT POSITION, Position
+  # sticks, pedals, tiller and brakes are in Extras/synaptic-a220.yaml
 
 shared:
+  # --- TRIM ---
+
+  # Elevator trim only takes clicks, and only on the ground. In the air the
+  # aircraft trims itself
+  - get: A:SIM ON GROUND, Bool
+    watch: true
+  - get: A:ELEVATOR TRIM POSITION, Degrees
+    steps: 0.02
+    when: A:SIM ON GROUND = 1
+    set: "value > current ? '(>K:ELEV_TRIM_UP)' : '(>K:ELEV_TRIM_DN)'"
+  - get: A:RUDDER TRIM PCT, Percent over 100
+    set: "`${Number(value).toFixed(5)} (>A:RUDDER TRIM PCT, Percent over 100)`"
+
   # ═══ GLARESHIELD ══════════════════════════════════════════════════════════
 
   - get: L:A22X L Outboard Brightness
@@ -43,22 +81,28 @@ shared:
   - get: L:A22X R Outboard Brightness
 
   # ── Master Caution ────────────────────────────────────────────────────────
-  - get: L:A22X Master Caution Warning
-    set: "(>B:AIRLINER_FCU_MASTER_CAUTION_1_Set)"
+  - get: L:A22X Master Caution Warning, Number
+    set: "value ? '1 (>B:AIRLINER_FCU_MASTER_CAUTION_1_Set)' : ''"
 
   # ── Chrono ────────────────────────────────────────────────────────────────
   - get: L:A22X L Chrono, Number
-    set: (>B:AIRLINER_FCU_CHRONO_1_Set)
+    set: "value ? '1 (>B:AIRLINER_FCU_CHRONO_1_Set)' : ''"
   - get: L:A22X R Chrono, Number
-    set: (>B:AIRLINER_FCU_CHRONO_2_Set)
+    set: "value ? '1 (>B:AIRLINER_FCU_CHRONO_2_Set)' : ''"
 
   # ── Sidestick Priority ────────────────────────────────────────────────────
   - get: B:AIRLINER_FCU_SIDESTICK_PRIORITY_1_COVER
     set: (>B:AIRLINER_FCU_SIDESTICK_PRIORITY_1_COVER_Set)
   - get: B:AIRLINER_FCU_SIDESTICK_PRIORITY_2_COVER
     set: (>B:AIRLINER_FCU_SIDESTICK_PRIORITY_2_COVER_Set)
-  - get: L:A22X L Sidestick Priority
-  - get: L:A22X R Sidestick Priority
+
+  # --- Standby instrument ---
+  - get: H:A220_ISI_MENU
+  - get: H:A220_ISI_UP
+  - get: H:A220_ISI_DOWN
+
+  # Page keys (MAP, FMS, CNS, CHKL, SYN, DATA, INBD, range, TERR, TFC) are left out, pressing twice
+  # goes to the next page. The page itself is shared in Extras/synaptic-a220.yaml under screens:
 
   # ── CPDLC ─────────────────────────────────────────────────────────────────
   - get: H:A220_FCU_CPDLC_ACPT
@@ -75,68 +119,42 @@ shared:
   # ── RANGE ─────────────────────────────────────────────────────────────────
 
   # JS-only state in DisplayUnits; the H: events are all there is.
-  - get: H:A220_CTP_RANGE_1_INC
-  - get: H:A220_CTP_RANGE_1_DEC
-  - get: H:A220_CTP_RANGE_2_INC
-  - get: H:A220_CTP_RANGE_2_DEC
 
   - get: H:A220_CTP_WXR_1
-    set: (>B:AIRLINER_CTP_WX_1_Set)
   - get: H:A220_CTP_WXR_2
-    set: (>B:AIRLINER_CTP_WX_2_Set)
 
   # ── INDB DSPLY ────────────────────────────────────────────────────────────
 
-  - get: H:A220_CTP_INDB_L_1
     set: (>B:AIRLINER_CTP_INDB_L_1_Set)
-  - get: H:A220_CTP_INDB_L_2
     set: (>B:AIRLINER_CTP_INDB_L_2_Set)
 
-  - get: H:A220_CTP_INDB_R_1
     set: (>B:AIRLINER_CTP_INDB_R_1_Set)
-  - get: H:A220_CTP_INDB_R_2
     set: (>B:AIRLINER_CTP_INDB_R_2_Set)
 
   # ── Buttons ───────────────────────────────────────────────────────────────
 
-  - get: H:A220_CTP_MAP_1
     set: (>B:AIRLINER_CTP_MAP_1_Set)
-  - get: H:A220_CTP_MAP_2
-    set: (>B:AIRLINER_CTP_MAP_1_Set)
+    set: (>B:AIRLINER_CTP_MAP_2_Set)
 
-  - get: H:A220_CTP_FMS_1
     set: (>B:AIRLINER_CTP_FMS_1_Set)
-  - get: H:A220_CTP_FMS_2
     set: (>B:AIRLINER_CTP_FMS_2_Set)
 
-  - get: H:A220_CTP_CNS_1
     set: (>B:AIRLINER_CTP_CNS_1_Set)
-  - get: H:A220_CTP_CNS_2
     set: (>B:AIRLINER_CTP_CNS_2_Set)
 
-  - get: H:A220_CTP_CHKL_1
     set: (>B:AIRLINER_CTP_CHKL_1_Set)
-  - get: H:A220_CTP_CHKL_2
     set: (>B:AIRLINER_CTP_CHKL_2_Set)
 
-  - get: H:A220_CTP_SYN_1
     set: (>B:AIRLINER_CTP_SYN_1_Set)
-  - get: H:A220_CTP_SYN_2
     set: (>B:AIRLINER_CTP_SYN_2_Set)
 
-  - get: H:A220_CTP_DATA_1
     set: (>B:AIRLINER_CTP_DATA_1_Set)
-  - get: H:A220_CTP_DATA_2
     set: (>B:AIRLINER_CTP_DATA_2_Set)
 
-  - get: H:A220_CTP_TERR_1
     set: (>B:AIRLINER_CTP_TERR_1_Set)
-  - get: H:A220_CTP_TERR_2
     set: (>B:AIRLINER_CTP_TERR_2_Set)
 
-  - get: H:A220_CTP_TFC_1
     set: (>B:AIRLINER_CTP_TFC_1_Set)
-  - get: H:A220_CTP_TFC_2
     set: (>B:AIRLINER_CTP_TFC_2_Set)
 
   - get: H:A220_CTP_WX_1
@@ -144,35 +162,44 @@ shared:
   - get: H:A220_CTP_WX_2
     set: (>B:AIRLINER_CTP_WX_2_Set)
 
-  - get: L:A22X L Nav Source
-    set: (>B:AIRLINER_CTP_NAV_1_Set)
-  - get: L:A22X R Nav Source
-    set: (>B:AIRLINER_CTP_NAV_2_Set)
+  - get: L:A22X L Nav Source, Number
+    set: "value ? '1 (>B:AIRLINER_CTP_NAV_1_Set)' : ''"
+  - get: L:A22X R Nav Source, Number
+    set: "value ? '1 (>B:AIRLINER_CTP_NAV_2_Set)' : ''"
 
   # ── Altimeters ────────────────────────────────────────────────────────────
-  # With v1.0.9, Synaptic started writing to the KOHLSMAN vars, but is still
-  # not reading from them.
+  # You can read the KOHLSMAN vars but writing them does nothing, so turn the knob by the difference
+  # (0.01 inHg or 1 hPa per click). In STD the first click only leaves STD
 
   - get: A:KOHLSMAN SETTING MB:1, Millibars
-    set: "`1 ${value * 16} (>K:2:KOHLSMAN_SET)`"
+    steps: 0.3
+    when: A:KOHLSMAN SETTING STD:1 = 0
+    set: |
+      (() => { const d = value - current; return Math.abs(d) < 0.17 ? "" : `(L:A22X L Altimeter HPA) if{ ${Math.round(d)} } els{ ${Math.round(d / 0.338639)} } (>L:A22X L Altimeter Set)`; })()
   - get: A:KOHLSMAN SETTING STD:1, Bool
-    set: "value ? '1 (>K:BAROMETRIC_STD_PRESSURE)' : ''"
+    set: "['1 (>L:A22X L Altimeter Set)', '1 (>L:A22X L Altimeter STD)'][Number(value)]"
 
   - get: A:KOHLSMAN SETTING MB:2, Millibars
-    set: "`2 ${value * 16} (>K:2:KOHLSMAN_SET)`"
+    steps: 0.3
+    when: A:KOHLSMAN SETTING STD:2 = 0
+    set: |
+      (() => { const d = value - current; return Math.abs(d) < 0.17 ? "" : `(L:A22X R Altimeter HPA) if{ ${Math.round(d)} } els{ ${Math.round(d / 0.338639)} } (>L:A22X R Altimeter Set)`; })()
   - get: A:KOHLSMAN SETTING STD:2, Bool
-    set: "value ? '2 (>K:BAROMETRIC_STD_PRESSURE)' : ''"
+    set: "['1 (>L:A22X R Altimeter Set)', '1 (>L:A22X R Altimeter STD)'][Number(value)]"
 
   - get: A:KOHLSMAN SETTING MB:3, Millibars
-    set: "`3 ${value * 16} (>K:2:KOHLSMAN_SET)`"
+    steps: 0.3
+    when: A:KOHLSMAN SETTING STD:3 = 0
+    set: |
+      (() => { const d = value - current; return Math.abs(d) < 0.33 ? "" : `${d > 0 ? Math.max(1, Math.floor(d)) : Math.min(-1, Math.ceil(d))} (>L:A22X ISI Altimeter Set)`; })()
   - get: A:KOHLSMAN SETTING STD:3, Bool
-    set: "value ? '3 (>K:BAROMETRIC_STD_PRESSURE)' : ''"
+    set: "['1 (>L:A22X ISI Altimeter Set)', '1 (>L:A22X ISI Altimeter STD)'][Number(value)]"
 
   - get: L:A22X L Altimeter HPA, Number
   - get: L:A22X R Altimeter HPA, Number
 
   # ═══ CONTROL TUNING PANEL ═════════════════════════════════════════════════
-  # Minimums and CRS in the TUNE MENU not synced.
+  # minimums and course can't be read, so only the knobs are shared
 
   - get: L:A22X L CTP Brightness
   - get: L:A22X R CTP Brightness
@@ -207,15 +234,24 @@ shared:
   - get: H:A220_CTP_RSK3_2
     set: (>B:AIRLINER_CTP_RSK3_2_Set)
 
+  - get: H:A220_CTP_TUNE_LARGE_1_INC
+  - get: H:A220_CTP_TUNE_LARGE_1_DEC
+  - get: H:A220_CTP_TUNE_LARGE_2_INC
+  - get: H:A220_CTP_TUNE_LARGE_2_DEC
+  - get: H:A220_CTP_TUNE_SMALL_1_INC
+  - get: H:A220_CTP_TUNE_SMALL_1_DEC
+  - get: H:A220_CTP_TUNE_SMALL_2_INC
+  - get: H:A220_CTP_TUNE_SMALL_2_DEC
+
   - get: H:A220_CTP_TUNE_1
     set: (>B:AIRLINER_CTP_TUNE_1_Set)
   - get: H:A220_CTP_TUNE_2
     set: (>B:AIRLINER_CTP_TUNE_2_Set)
 
   - get: L:A22X L CTP Crosstune, Number
-    set: (>B:AIRLINER_CTP_ACROSS_1_Set)
+    set: "value ? '1 (>B:AIRLINER_CTP_ACROSS_1_Set)' : ''"
   - get: L:A22X R CTP Crosstune, Number
-    set: (>B:AIRLINER_CTP_ACROSS_2_Set)
+    set: "value ? '1 (>B:AIRLINER_CTP_ACROSS_2_Set)' : ''"
 
   # ── Frequencies & Transponder ─────────────────────────────────────────────
   - get: A:COM ACTIVE FREQUENCY:1, Hz
@@ -244,17 +280,23 @@ shared:
 
   - get: L:A22X FCP Brightness
 
-  - get: L:A22X L Flight Director
-    set: "`${!!value !== !!current ? '1 (>B:AIRLINER_FCU_FD_1_Set)' : ''}`"
-  - get: L:A22X R Flight Director
-    set: "`${!!value !== !!current ? '1 (>B:AIRLINER_FCU_FD_2_Set)' : ''}`"
+  - get: L:A22X L Flight Director, Number
+    set: "value ? '1 (>B:AIRLINER_FCU_FD_1_Set)' : ''"
+  - get: L:A22X R Flight Director, Number
+    set: "value ? '1 (>B:AIRLINER_FCU_FD_2_Set)' : ''"
 
-  - get: L:A22X AP Master
-    set: "value != current ? '(>B:AIRLINER_FCU_AP_Set)' : ''"
-  - get: L:A22X AT Master
-    set: "value != current ? '(>B:AIRLINER_FCU_AT_Set)' : ''"
+  # Pressed until it matches. "wait:" gives it time to change by itself first, one PC can
+  # capture the altitude or course a bit later, and pressing one mode turns the others off.
+  # NAV doesn't turn itself off, HDG does.
+  - get: L:A22X AP Master, Number
+    steps: 1
+    set: "!!value !== !!current ? '1 (>B:AIRLINER_FCU_AP_Set)' : ''"
+  - get: L:A22X AT Master, Number
+    steps: 1
+    set: "!!value !== !!current ? '1 (>B:AIRLINER_FCU_AT_Set)' : ''"
 
-  - get: L:A22X FG Source
+  - get: L:A22X FG Source, Number
+    steps: 1
     set: "value != current ? '1 (>L:A22X FG Source Transfer)' : ''"
 
   - get: B:AIRLINER_FCU_EDM_COVER
@@ -265,71 +307,95 @@ shared:
   # ── Speed ─────────────────────────────────────────────────────────────────
   - get: L:A22X FG Speed Mode
 
-  - get: K:AP_SPD_VAR_INC
-  - get: K:AP_SPD_VAR_DEC
-  - get: K:AP_MANAGED_SPEED_IN_MACH_TOGGLE # TODO: Switch to non-toggle?
+  # in FMS speed (0) the aircraft moves it, so only the manual speed is shared
+  - get: A:AUTOPILOT MANAGED SPEED IN MACH, Bool
+    steps: 1
+    set: "Number(value) !== Number(current) ? '(>K:AP_MANAGED_SPEED_IN_MACH_TOGGLE)' : ''"
+  - get: A:AUTOPILOT AIRSPEED HOLD VAR, Knots
+    steps: 1
+    when: L:A22X FG Speed Mode = 1
+    set: "value > current ? '(A:AUTOPILOT MANAGED SPEED IN MACH, Bool) ! if{ (>K:AP_SPD_VAR_INC) }' : '(A:AUTOPILOT MANAGED SPEED IN MACH, Bool) ! if{ (>K:AP_SPD_VAR_DEC) }'"
+  - get: A:AUTOPILOT MACH HOLD VAR, Mach
+    steps: 0.01
+    when: A:AUTOPILOT MANAGED SPEED IN MACH = 1
+    set: "value > current ? '(L:A22X FG Speed Mode) if{ (>K:AP_SPD_VAR_INC) }' : '(L:A22X FG Speed Mode) if{ (>K:AP_SPD_VAR_DEC) }'"
 
   # ── Heading / Nav / Approach ──────────────────────────────────────────────
 
-  - get: L:A22X FG Heading
-    set: "value != current ? '(>B:AIRLINER_FCU_HDG_Set)' : ''"
+  - get: L:A22X FG Heading, Number
+    steps: 1
+    set: "value && !current ? '1 (>B:AIRLINER_FCU_HDG_Set)' : ''"
 
-  # HEADING KNOB
-  # Not possible to implement a direct value sync. Not possible to repeat an inc/dec
-  # based on delta between peers either as Synaptic collapses the sequence into a
-  # single change. Falling back to syncing inc/dev events...
-  # - get: A:AUTOPILOT HEADING LOCK DIR, Degrees
-  #   set: >
-  #     (() => {
-  #       let delta = value - current;
-  #       if (delta > 180) delta -= 360;
-  #       if (delta < -180) delta += 360;
-  #       const steps = Math.round(delta);
-  #       if (steps === 0) return '';
-  #       const event = steps > 0 ? '(>K:HEADING_BUG_INC)' : '(>K:HEADING_BUG_DEC)';
-  #       return Array(Math.abs(steps)).fill(event).join(' ');
-  #     })()
-  - get: K:HEADING_BUG_INC
-  - get: K:HEADING_BUG_DEC
-  - get: K:HEADING_BUG_SET # PUSH SYNC
+  # shortest way round, one click at a time (pushing it for sync moves the value too)
+  - get: A:AUTOPILOT HEADING LOCK DIR, Degrees
+    steps: 1
+    set: "(value - current + 540) % 360 > 180 ? '(>K:HEADING_BUG_INC)' : '(>K:HEADING_BUG_DEC)'"
 
-  - get: L:A22X FG LNAV
-    set: "value != current ? '(>B:AIRLINER_FCU_NAV_Set)' : ''"
+  - get: L:A22X FG LNAV, Number
+    steps: 1
+    wait: 0.8
+    set: "!!value === !!current ? '' : value ? '1 (>B:AIRLINER_FCU_NAV_Set)' : '1 (>B:AIRLINER_FCU_HDG_Set)'"
 
-  - get: L:A22X FG Approach
-    set: "value != current ? '(>B:AIRLINER_FCU_APPR_Set)' : ''"
+  - get: L:A22X FG Approach, Number
+    steps: 1
+    wait: 0.4
+    set: "!!value !== !!current ? '1 (>B:AIRLINER_FCU_APPR_Set)' : ''"
 
-  - get: L:A22X FG Half Bank
-    set: (>B:AIRLINER_FCU_BANK_Set)
+  - get: L:A22X FG Half Bank, Number
+    steps: 1
+    set: "!!value !== !!current ? '1 (>B:AIRLINER_FCU_BANK_Set)' : ''"
 
   # ── Altitude ──────────────────────────────────────────────────────────────
 
-  - get: L:A22X FG Flight Level
-    set: "value != current ? '(>B:AIRLINER_FCU_FLC_Set)' : ''"
+  - get: L:A22X FG Flight Level, Number
+    steps: 1
+    set: "value && !current ? '1 (>B:AIRLINER_FCU_FLC_Set)' : ''"
 
-  - get: L:A22X FG Altitude
-    set: "value != current ? '(>B:AIRLINER_FCU_ALT_Set)' : ''"
+  - get: L:A22X FG Altitude, Number
+    steps: 1
+    wait: 3
+    set: "value && !current ? '1 (>B:AIRLINER_FCU_ALT_Set)' : ''"
 
-  - get: L:A22X FG VNAV
-    set: "value != current ? '1 (>B:AIRLINER_FCU_VNAV_Set)' : ''"
+  - get: L:A22X FG VNAV, Number
+    steps: 1
+    wait: 0.6
+    set: "!!value !== !!current ? '1 (>B:AIRLINER_FCU_VNAV_Set)' : ''"
 
   - get: L:A22X FG Altitude Unit
-  - get: L:A22X FG Altitude Fine
-    set: "`${!!value !== !!current ? '1 (>B:AIRLINER_FCU_ALT_PUSH_PUSH_Set)' : ''}`"
+  - get: L:A22X FG Altitude Fine, Number
+    steps: 1
+    set: "!!value !== !!current ? '1 (>B:AIRLINER_FCU_ALT_PUSH_PUSH_Set)' : ''"
 
-  - get: K:AP_ALT_VAR_INC
-  - get: K:AP_ALT_VAR_DEC
+  # 1000 per click, 100 with the knob pushed (FINE). 1000 clicks always land on a full thousand
+  - get: A:AUTOPILOT ALTITUDE LOCK VAR, Feet
+    steps: 100
+    set: |
+      (() => {
+        const click = `(>K:AP_ALT_VAR_${value > current ? "INC" : "DEC"})`;
+        return Math.round(value) % 1000 === 0 || Math.abs(value - current) >= 1000 ? click
+          : `(L:A22X FG Altitude Fine) (L:A22X FG Altitude Unit) or if{ ${click} }`;
+      })()
 
   # ── Vertical Speed ────────────────────────────────────────────────────────
 
-  - get: L:A22X FG Vertical Speed
-    set: "value != current ? '(>B:AIRLINER_FCU_VS_Set)' : ''"
+  - get: L:A22X FG Vertical Speed, Number
+    steps: 1
+    set: "value && !current ? '1 (>B:AIRLINER_FCU_VS_Set)' : ''"
 
-  - get: L:A22X FG Flight Path Angle
-    set: "value != current ? '(>B:AIRLINER_FCU_FPA_Set)' : ''"
+  - get: L:A22X FG Flight Path Angle, Number
+    steps: 1
+    wait: 0.6
+    set: "value && !current ? '1 (>B:AIRLINER_FCU_FPA_Set)' : ''"
 
-  - get: K:AP_VS_VAR_INC
-  - get: K:AP_VS_VAR_DEC
+  # INC = nose down here. Only while the mode is on, the aircraft picks the first value
+  - get: A:AUTOPILOT VERTICAL HOLD VAR, Feet per minute
+    steps: 100
+    when: L:A22X FG Vertical Speed = 1
+    set: "value > current ? '(>K:AP_VS_VAR_DEC)' : '(>K:AP_VS_VAR_INC)'"
+  - get: L:A22X Selected FPA, Number
+    steps: 0.001745
+    when: L:A22X FG Flight Path Angle = 1
+    set: "value > current ? '(>K:AP_VS_VAR_DEC)' : '(>K:AP_VS_VAR_INC)'"
 
   # ═══ OVERHEAD ═════════════════════════════════════════════════════════════
 
@@ -343,6 +409,7 @@ shared:
 
   # ── PROBE HEAT ────────────────────────────────────────────────────────────
   - get: L:A22X Probe Heat, Number
+    set: "value ? '1 (>B:AIRLINER_OVH_PROBE_HEAT_Set)' : ''"
 
   # ── WINDOW HEAT ───────────────────────────────────────────────────────────
   - get: L:A22X L Side Window Heat Off, Number
@@ -363,13 +430,13 @@ shared:
 
   # ── CVR ───────────────────────────────────────────────────────────────────
   - get: L:A22X CVR Test, Number
-    set: (>B:AIRLINER_OVH_CVR_TEST_Set)
+    set: "value ? '1 (>B:AIRLINER_OVH_CVR_TEST_Set)' : ''"
   - get: L:A22X CVR Erase, Number
-    set: (>B:AIRLINER_OVH_CVR_ERASE_Set)
+    set: "value ? '1 (>B:AIRLINER_OVH_CVR_ERASE_Set)' : ''"
 
   # ── SERV INT & MECH CALL ──────────────────────────────────────────────────
   - get: L:A22X Mech Call, Number
-    set: (>B:AIRLINER_OVH_MECH_CALL_Set)
+    set: "value ? '1 (>B:AIRLINER_OVH_MECH_CALL_Set)' : ''"
   - get: L:A22X Service Intercom, Number
 
   # ── Engine Fire & Bottles ─────────────────────────────────────────────────
@@ -381,10 +448,10 @@ shared:
     set: (>B:AIRLINER_OVH_FIRE_R_COVER_Set)
 
   - get: L:A22X L Eng Fire, Number
-    set: (>B:AIRLINER_OVH_FIRE_L_Set)
+    set: "value ? '1 (>B:AIRLINER_OVH_FIRE_L_Set)' : ''"
   - get: L:A22X APU Fire, Number
   - get: L:A22X R Eng Fire, Number
-    set: (>B:AIRLINER_OVH_FIRE_R_Set)
+    set: "value ? '1 (>B:AIRLINER_OVH_FIRE_R_Set)' : ''"
 
   - get: L:A22X L Eng Fire Bottle 1, Number
   - get: L:A22X L Eng Fire Bottle 2, Number
@@ -557,7 +624,7 @@ shared:
   - get: L:A22X Overhead Integral Lights, Number
   - get: L:A22X CB Integral Lights, Number
   - get: L:A22X Compass Lights, Number
-    set: (>B:AIRLINER_OVH_COMPASS_LX_Set)
+    set: "value ? '1 (>B:AIRLINER_OVH_COMPASS_LX_Set)' : ''"
 
   - get: L:A22X L Map Lights, Number
   - get: L:A22X R Map Lights, Number
@@ -616,210 +683,21 @@ shared:
   - get: L:A22X Flight Plan Execute, Number
   - get: L:A22X Flight Plan Modified, Number
 
-  # ── Letters ───────────────────────────────────────────────────────────────
-  - get: H:A220_KBD_A_1
-    set: (>B:AIRLINER_KBD_A_1_Set)
-  - get: H:A220_KBD_A_2
-    set: (>B:AIRLINER_KBD_A_2_Set)
-  - get: H:A220_KBD_B_1
-    set: (>B:AIRLINER_KBD_B_1_Set)
-  - get: H:A220_KBD_B_2
-    set: (>B:AIRLINER_KBD_B_2_Set)
-  - get: H:A220_KBD_C_1
-    set: (>B:AIRLINER_KBD_C_1_Set)
-  - get: H:A220_KBD_C_2
-    set: (>B:AIRLINER_KBD_C_2_Set)
-  - get: H:A220_KBD_D_1
-    set: (>B:AIRLINER_KBD_D_1_Set)
-  - get: H:A220_KBD_D_2
-    set: (>B:AIRLINER_KBD_D_2_Set)
-  - get: H:A220_KBD_E_1
-    set: (>B:AIRLINER_KBD_E_1_Set)
-  - get: H:A220_KBD_E_2
-    set: (>B:AIRLINER_KBD_E_2_Set)
-  - get: H:A220_KBD_F_1
-    set: (>B:AIRLINER_KBD_F_1_Set)
-  - get: H:A220_KBD_F_2
-    set: (>B:AIRLINER_KBD_F_2_Set)
-  - get: H:A220_KBD_G_1
-    set: (>B:AIRLINER_KBD_G_1_Set)
-  - get: H:A220_KBD_G_2
-    set: (>B:AIRLINER_KBD_G_2_Set)
-  - get: H:A220_KBD_H_1
-    set: (>B:AIRLINER_KBD_H_1_Set)
-  - get: H:A220_KBD_H_2
-    set: (>B:AIRLINER_KBD_H_2_Set)
-  - get: H:A220_KBD_I_1
-    set: (>B:AIRLINER_KBD_I_1_Set)
-  - get: H:A220_KBD_I_2
-    set: (>B:AIRLINER_KBD_I_2_Set)
-  - get: H:A220_KBD_J_1
-    set: (>B:AIRLINER_KBD_J_1_Set)
-  - get: H:A220_KBD_J_2
-    set: (>B:AIRLINER_KBD_J_2_Set)
-  - get: H:A220_KBD_K_1
-    set: (>B:AIRLINER_KBD_K_1_Set)
-  - get: H:A220_KBD_K_2
-    set: (>B:AIRLINER_KBD_K_2_Set)
-  - get: H:A220_KBD_L_1
-    set: (>B:AIRLINER_KBD_L_1_Set)
-  - get: H:A220_KBD_L_2
-    set: (>B:AIRLINER_KBD_L_2_Set)
-  - get: H:A220_KBD_M_1
-    set: (>B:AIRLINER_KBD_M_1_Set)
-  - get: H:A220_KBD_M_2
-    set: (>B:AIRLINER_KBD_M_2_Set)
-  - get: H:A220_KBD_N_1
-    set: (>B:AIRLINER_KBD_N_1_Set)
-  - get: H:A220_KBD_N_2
-    set: (>B:AIRLINER_KBD_N_2_Set)
-  - get: H:A220_KBD_O_1
-    set: (>B:AIRLINER_KBD_O_1_Set)
-  - get: H:A220_KBD_O_2
-    set: (>B:AIRLINER_KBD_O_2_Set)
-  - get: H:A220_KBD_P_1
-    set: (>B:AIRLINER_KBD_P_1_Set)
-  - get: H:A220_KBD_P_2
-    set: (>B:AIRLINER_KBD_P_2_Set)
-  - get: H:A220_KBD_Q_1
-    set: (>B:AIRLINER_KBD_Q_1_Set)
-  - get: H:A220_KBD_Q_2
-    set: (>B:AIRLINER_KBD_Q_2_Set)
-  - get: H:A220_KBD_R_1
-    set: (>B:AIRLINER_KBD_R_1_Set)
-  - get: H:A220_KBD_R_2
-    set: (>B:AIRLINER_KBD_R_2_Set)
-  - get: H:A220_KBD_S_1
-    set: (>B:AIRLINER_KBD_S_1_Set)
-  - get: H:A220_KBD_S_2
-    set: (>B:AIRLINER_KBD_S_2_Set)
-  - get: H:A220_KBD_T_1
-    set: (>B:AIRLINER_KBD_T_1_Set)
-  - get: H:A220_KBD_T_2
-    set: (>B:AIRLINER_KBD_T_2_Set)
-  - get: H:A220_KBD_U_1
-    set: (>B:AIRLINER_KBD_U_1_Set)
-  - get: H:A220_KBD_U_2
-    set: (>B:AIRLINER_KBD_U_2_Set)
-  - get: H:A220_KBD_V_1
-    set: (>B:AIRLINER_KBD_V_1_Set)
-  - get: H:A220_KBD_V_2
-    set: (>B:AIRLINER_KBD_V_2_Set)
-  - get: H:A220_KBD_W_1
-    set: (>B:AIRLINER_KBD_W_1_Set)
-  - get: H:A220_KBD_W_2
-    set: (>B:AIRLINER_KBD_W_2_Set)
-  - get: H:A220_KBD_X_1
-    set: (>B:AIRLINER_KBD_X_1_Set)
-  - get: H:A220_KBD_X_2
-    set: (>B:AIRLINER_KBD_X_2_Set)
-  - get: H:A220_KBD_Y_1
-    set: (>B:AIRLINER_KBD_Y_1_Set)
-  - get: H:A220_KBD_Y_2
-    set: (>B:AIRLINER_KBD_Y_2_Set)
-  - get: H:A220_KBD_Z_1
-    set: (>B:AIRLINER_KBD_Z_1_Set)
-  - get: H:A220_KBD_Z_2
-    set: (>B:AIRLINER_KBD_Z_2_Set)
-
-  # ── Digits ────────────────────────────────────────────────────────────────
-  - get: H:A220_KBD_0_1
-    set: (>B:AIRLINER_KBD_0_1_Set)
-  - get: H:A220_KBD_0_2
-    set: (>B:AIRLINER_KBD_0_2_Set)
-  - get: H:A220_KBD_1_1
-    set: (>B:AIRLINER_KBD_1_1_Set)
-  - get: H:A220_KBD_1_2
-    set: (>B:AIRLINER_KBD_1_2_Set)
-  - get: H:A220_KBD_2_1
-    set: (>B:AIRLINER_KBD_2_1_Set)
-  - get: H:A220_KBD_2_2
-    set: (>B:AIRLINER_KBD_2_2_Set)
-  - get: H:A220_KBD_3_1
-    set: (>B:AIRLINER_KBD_3_1_Set)
-  - get: H:A220_KBD_3_2
-    set: (>B:AIRLINER_KBD_3_2_Set)
-  - get: H:A220_KBD_4_1
-    set: (>B:AIRLINER_KBD_4_1_Set)
-  - get: H:A220_KBD_4_2
-    set: (>B:AIRLINER_KBD_4_2_Set)
-  - get: H:A220_KBD_5_1
-    set: (>B:AIRLINER_KBD_5_1_Set)
-  - get: H:A220_KBD_5_2
-    set: (>B:AIRLINER_KBD_5_2_Set)
-  - get: H:A220_KBD_6_1
-    set: (>B:AIRLINER_KBD_6_1_Set)
-  - get: H:A220_KBD_6_2
-    set: (>B:AIRLINER_KBD_6_2_Set)
-  - get: H:A220_KBD_7_1
-    set: (>B:AIRLINER_KBD_7_1_Set)
-  - get: H:A220_KBD_7_2
-    set: (>B:AIRLINER_KBD_7_2_Set)
-  - get: H:A220_KBD_8_1
-    set: (>B:AIRLINER_KBD_8_1_Set)
-  - get: H:A220_KBD_8_2
-    set: (>B:AIRLINER_KBD_8_2_Set)
-  - get: H:A220_KBD_9_1
-    set: (>B:AIRLINER_KBD_9_1_Set)
-  - get: H:A220_KBD_9_2
-    set: (>B:AIRLINER_KBD_9_2_Set)
-
-  # ── Punctuation ───────────────────────────────────────────────────────────
-  # Panel legends SP, /, . and +/-.
-  - get: H:A220_KBD_SPACE_1
-    set: (>B:AIRLINER_KBD_SPACE_1_Set)
-  - get: H:A220_KBD_SPACE_2
-    set: (>B:AIRLINER_KBD_SPACE_2_Set)
-  - get: H:A220_KBD_SLASH_1
-    set: (>B:AIRLINER_KBD_SLASH_1_Set)
-  - get: H:A220_KBD_SLASH_2
-    set: (>B:AIRLINER_KBD_SLASH_2_Set)
-  - get: H:A220_KBD_DOT_1
-    set: (>B:AIRLINER_KBD_DOT_1_Set)
-  - get: H:A220_KBD_DOT_2
-    set: (>B:AIRLINER_KBD_DOT_2_Set)
-  - get: H:A220_KBD_PLUS_MINUS_1
-    set: (>B:AIRLINER_KBD_PLUS_MINUS_1_Set)
-  - get: H:A220_KBD_PLUS_MINUS_2
-    set: (>B:AIRLINER_KBD_PLUS_MINUS_2_Set)
-
-  # ── Clear and enter ───────────────────────────────────────────────────────
-  # CLR/DEL is the only held key on the panel: the mouse writes 1 on press and 0 on
-  # release, but the input event's _Set only ever writes the 1. A relayed press is
-  # therefore always a tap on the receiving side -- a long hold does not carry across.
-  - get: H:A220_KBD_CLEAR_1
-    set: (>B:AIRLINER_KBD_CLEAR_1_Set)
-  - get: H:A220_KBD_CLEAR_2
-    set: (>B:AIRLINER_KBD_CLEAR_2_Set)
-  - get: H:A220_KBD_ENTER_1
-    set: (>B:AIRLINER_KBD_ENTER_1_Set)
-  - get: H:A220_KBD_ENTER_2
-    set: (>B:AIRLINER_KBD_ENTER_2_Set)
+  # Letters, numbers, CLR and ENTER are left out, each pilot types on their own line. It's sent
+  # when you click a field or press ENTER (screens: keyboard: in the Extras file)
 
   # ── Page and mode keys ────────────────────────────────────────────────────
-  - get: H:A220_KBD_MAP_1
     set: (>B:AIRLINER_KBD_MAP_1_Set)
-  - get: H:A220_KBD_MAP_2
     set: (>B:AIRLINER_KBD_MAP_2_Set)
-  - get: H:A220_KBD_FMS_1
     set: (>B:AIRLINER_KBD_FMS_1_Set)
-  - get: H:A220_KBD_FMS_2
     set: (>B:AIRLINER_KBD_FMS_2_Set)
-  - get: H:A220_KBD_CNS_1
     set: (>B:AIRLINER_KBD_CNS_1_Set)
-  - get: H:A220_KBD_CNS_2
     set: (>B:AIRLINER_KBD_CNS_2_Set)
-  - get: H:A220_KBD_CHKL_1
     set: (>B:AIRLINER_KBD_CHKL_1_Set)
-  - get: H:A220_KBD_CHKL_2
     set: (>B:AIRLINER_KBD_CHKL_2_Set)
-  - get: H:A220_KBD_SYN_1
     set: (>B:AIRLINER_KBD_SYN_1_Set)
-  - get: H:A220_KBD_SYN_2
     set: (>B:AIRLINER_KBD_SYN_2_Set)
-  - get: H:A220_KBD_DATA_1
     set: (>B:AIRLINER_KBD_DATA_1_Set)
-  - get: H:A220_KBD_DATA_2
     set: (>B:AIRLINER_KBD_DATA_2_Set)
 
   # ── Arrows, paging, and CAS ───────────────────────────────────────────────
@@ -856,14 +734,14 @@ shared:
 
   # ── Cursor Control Panel ──────────────────────────────────────────────────
 
+  - get: H:A220_DSK_LARGE_1_INC
   - get: H:A220_DSK_LARGE_1_DEC
-    set: (>B:AIRLINER_DSK_KNOB_LARGE_1_Set)
+  - get: H:A220_DSK_LARGE_2_INC
   - get: H:A220_DSK_LARGE_2_DEC
-    set: (>B:AIRLINER_DSK_KNOB_LARGE_2_Set)
+  - get: H:A220_DSK_SMALL_1_INC
   - get: H:A220_DSK_SMALL_1_DEC
-    set: (>B:AIRLINER_DSK_KNOB_SMALL_1_Set)
+  - get: H:A220_DSK_SMALL_2_INC
   - get: H:A220_DSK_SMALL_2_DEC
-    set: (>B:AIRLINER_DSK_KNOB_SMALL_2_Set)
 
   - get: H:A220_CCP_DSPL_UPR_1
     set: (>B:AIRLINER_CCP_DSPL_UPR_1_Set)
@@ -894,6 +772,9 @@ shared:
   - get: L:A22X ACP VHF1 Volume
   - get: L:A22X ACP VHF2 Volume
   - get: L:A22X ACP VHF3 Volume
+  - get: L:A22X ACP VHF1 Rx
+  - get: L:A22X ACP VHF2 Rx
+  - get: L:A22X ACP VHF3 Rx
 
   # ── Reversion ─────────────────────────────────────────────────────────────
 
@@ -911,17 +792,17 @@ shared:
     set: (>B:AIRLINER_RSP_ALTN_Set)
 
   - get: L:A22X L ADS Reversion, Number
-    set: (>B:AIRLINER_RSP_L_PFD_ADS_Set)
-  - get: L:A22X R ADS Reversion
-    set: (>B:AIRLINER_RSP_R_PFD_ADS_Set)
+    set: "value ? '1 (>B:AIRLINER_RSP_L_PFD_ADS_Set)' : ''"
+  - get: L:A22X R ADS Reversion, Number
+    set: "value ? '1 (>B:AIRLINER_RSP_R_PFD_ADS_Set)' : ''"
 
-  - get: L:A22X L IRS Reversion
-    set: (>B:AIRLINER_RSP_L_PFD_IRS_Set)
-  - get: L:A22X R IRS Reversion
-    set: (>B:AIRLINER_RSP_R_PFD_IRS_Set)
+  - get: L:A22X L IRS Reversion, Number
+    set: "value ? '1 (>B:AIRLINER_RSP_L_PFD_IRS_Set)' : ''"
+  - get: L:A22X R IRS Reversion, Number
+    set: "value ? '1 (>B:AIRLINER_RSP_R_PFD_IRS_Set)' : ''"
 
   - get: L:A22X ISI ADS Reversion, Number
-    set: (>B:AIRLINER_RSP_ISI_ADS_Set)
+    set: "value ? '1 (>B:AIRLINER_RSP_ISI_ADS_Set)' : ''"
 
   # ── Parking Brake + ALTN FLAP ─────────────────────────────────────────────
 
@@ -961,24 +842,13 @@ shared:
 
   - get: L:A22X Flood Lights
 
-  - get: L:A22X DU1 Backlight
-  - get: L:A22X DU2 Backlight
-  - get: L:A22X DU3 Backlight
-  - get: L:A22X DU4 Backlight
-  - get: L:A22X DU5 Backlight
   - get: L:A22X L MKP Brightness
   - get: L:A22X R MKP Brightness
-  - get: L:A22X L CTP Backlight
-  - get: L:A22X R CTP Backlight
-  - get: L:A22X FCP Backlight
-  - get: L:A22X Annun Brightness
 
   # ── Cockpit Door ──────────────────────────────────────────────────────────
 
   - get: L:A22X Cockpit Door Unlock
-    set: "`${!!value !== !!current ? '(>B:AIRLINER_COCKPIT_DOOR_UNLOCK_Set)' : ''}`"
   - get: L:A22X Cockpit Door Open
-  - get: L:A22X Aural Cockpit Door
 
   - get: L:A22X Emer Access
     set: "`${!!value !== !!current ? '(>B:AIRLINER_EMER_ACCESS_Set)' : ''}`"
@@ -1066,7 +936,7 @@ shared:
   - get: L:A22X L Foot Lights
   - get: L:A22X R Foot Lights
 
-  - get: L:A22X L Tiller
+  - get: L:A22X Pedal Disc, Number
 
   - get: L:INI_OXYTEST_CPT_N, Number
   - get: L:INI_OXYTEST_FO_N, Number
@@ -1081,8 +951,3 @@ shared:
 
   - get: L:A22X Cabin Curtain 1
   - get: L:A22X Cabin Curtain 2
-
-  # ═══ SETTINGS ═════════════════════════════════════════════════════════════
-
-  - get: L:INI_PAUSE_AT_TOD_ENABLED
-  - get: L:INI_PAUSE_AT_TOD_DISTANCE

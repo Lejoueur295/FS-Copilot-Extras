@@ -68,6 +68,8 @@ public class SpokenTextTests
     [Fact]
     public void An_onboard_row_names_the_pilot_and_keeps_the_changing_figures_in_its_description()
     {
+        // The figures follow the PC's language ("0,0%" in French): the expected text is English.
+        System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
         var item = new ConnectionItem("ABCD1234");
         item.Update("Alpha", 87, 0f, isDirect: false);
         Assert.Equal("Alpha, A B C D 1 2 3 4, relay, excellent", item.Description);
@@ -114,7 +116,7 @@ public class ProfileTests
     {
         var problems = Directory.GetFiles(Definitions, "*.yaml")
             .Select(Path.GetFileNameWithoutExtension)
-            .Where(name => name is not "screens" && !name!.StartsWith("zz_test"))
+            .Where(name => name is not ("screens" or "gsx") && !name!.StartsWith("zz_test"))
             .Where(name => Simulation.Definitions.Load(name!).Count == 0)
             .ToArray();
         Assert.Empty(problems);

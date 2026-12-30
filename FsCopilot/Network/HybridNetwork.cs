@@ -108,10 +108,10 @@ public sealed class HybridNetwork : INetwork, IDisposable
 
     public void SendAll<TPacket>(TPacket packet, Delivery delivery) where TPacket : notnull
     {
-        // Assumption: peers won't be connected via both transports simultaneously.
-        // If that can happen, you'd need per-peer routing (not possible with current INetwork API).
+        // A direct link can still come up after the relay was taken as the way out: a pilot reached directly must
+        // not get everything a second time. The relay passes a message on to everyone connected to it.
         _p2p.SendAll(packet, delivery);
-        _relay.SendAll(packet, delivery);
+        if (_relay.HasOther(_p2p.Reached())) _relay.SendAll(packet, delivery);
     }
 
     public void RegisterPacket<TPacket, TCodec>()

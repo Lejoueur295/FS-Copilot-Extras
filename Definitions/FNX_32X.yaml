@@ -1,31 +1,45 @@
+# Fenix A320 V3 (made with 3.0.0.8339)
+# Same file for the A319 and A321
+# Based on Hurfi's profile (hurfifx) and the newer community one:
+# Original author: https://discord.com/channels/1454265644416765974/1467595209759129610/1480559708069822576
 # Original author: https://discord.com/channels/1454265644416765974/1467595209759129610/1550931823180390540
-# Updated: 2026-09-23 14:12:06
+# Changes from Hurfi's: new V3 names (brakes, breakers, some buttons), COM3 standby, audio panels
+# in their own file, GSX in the app. MCDU, FCU, baro and ground power are done by FenixSync.
+# Updated: 2026-12-22 23:00:00
 
 include:
-  - modules/FSDT_GSX.yaml
   - modules/payload.yaml
   - modules/fuel.yaml
+  # only used if you both turn on "Sync audio panels (ACP)" in the app
+  - modules/FNX_V3_audio_panels.yaml
 master:
-  - get: L:N_FC_BRAKE_LEFT_FO
-  - get: L:N_FC_BRAKE_RIGHT_FO
-  - get: L:N_FC_RUDDER
-  - get: L:N_FC_BRAKE_LEFT_CAPT
-  - get: L:N_FC_BRAKE_RIGHT_CAPT
-  - get: L:A_FC_ELEVATOR_TRIM
-
-shared:
-  - get: A:PAYLOAD STATION WEIGHT:16, Pounds
+  # Pedals, brakes and tiller are done by FsCopilotExtras. In the V3 L:N_FC_RUDDER,
+  # L:N_FC_BRAKE_* and L:N_FC_*_TILLER are only the animation, writing them does nothing.
+  # throttles: last one to move them has them
+  - get: L:A_FC_THROTTLE_LEFT_INPUT
+  - get: L:A_FC_THROTTLE_RIGHT_INPUT
+  # Sidesticks. Our app skips these 4 lines and uses its A320 tab instead (both sticks
+  # shared if you both turn it on, if not only the pilot in control flies).
+  # They're here for other FS Copilot versions.
+  # Keep them under master! Shared both ways, the other PC sent a wrong
+  # deflection back into the aircraft being flown.
   - get: L:N_FC_SIDESTICK_CAPT_PITCH
   - get: L:N_FC_SIDESTICK_CAPT_BANK
   - get: L:N_FC_SIDESTICK_FO_PITCH
   - get: L:N_FC_SIDESTICK_FO_BANK
-  - get: A:AUTOPILOT MASTER, Bool
-    set: (>K:AUTOPILOT_OFF)
+
+shared:
+  # Like Hurfi's, both can trim on the ground. In the air the Fenix trims
+  # by itself, so only the pilot in control's is sent.
+  - get: L:A_FC_ELEVATOR_TRIM
+    flying: pic
+  - get: A:PAYLOAD STATION WEIGHT:16, Pounds
   - get: L:S_FC_CAPT_INST_DISCONNECT
   - get: L:S_FC_FO_INST_DISCONNECT
   #EFIS
-  - get: L:E_FCU_EFIS1_BARO
-  - get: L:S_FCU_EFIS1_BARO_STD
+  # done by FenixSync
+  #- get: L:E_FCU_EFIS1_BARO
+  #- get: L:S_FCU_EFIS1_BARO_STD
   - get: L:S_FCU_EFIS1_BARO_MODE
   - get: L:S_FCU_EFIS1_FD
   - get: L:S_FCU_EFIS1_LS
@@ -38,8 +52,9 @@ shared:
   - get: L:S_FCU_EFIS1_ND_ZOOM
   - get: L:S_FCU_EFIS1_NAV1
   - get: L:S_FCU_EFIS1_NAV2
-  - get: L:E_FCU_EFIS2_BARO
-  - get: L:S_FCU_EFIS2_BARO_STD
+  # done by FenixSync
+  #- get: L:E_FCU_EFIS2_BARO
+  #- get: L:S_FCU_EFIS2_BARO_STD
   - get: L:S_FCU_EFIS2_BARO_MODE
   - get: L:S_FCU_EFIS2_FD
   - get: L:S_FCU_EFIS2_LS
@@ -53,24 +68,26 @@ shared:
   - get: L:S_FCU_EFIS2_NAV1
   - get: L:S_FCU_EFIS2_NAV2
   #FCU
-  - get: L:S_FCU_SPD_MACH
-  - get: L:S_FCU_HDGVS_TRKFPA
+  # done by FenixSync
+  #- get: L:S_FCU_SPD_MACH
+  #- get: L:S_FCU_HDGVS_TRKFPA
   - get: L:S_FCU_METRIC_ALT
   - get: L:S_FCU_AP1
   - get: L:S_FCU_AP2
   - get: L:S_FCU_LOC
   - get: L:S_FCU_ATHR
-  - get: L:I_FCU_EXPED
+  - get: L:S_FCU_EXPED
   - get: L:S_FCU_APPR
-  - get: L:E_FCU_SPEED
-  - get: L:S_FCU_SPEED
-  - get: L:E_FCU_HEADING
-  - get: L:S_FCU_HEADING
-  - get: L:E_FCU_ALTITUDE
-  - get: L:S_FCU_ALTITUDE
-  - get: L:S_FCU_ALTITUDE_SCALE
-  - get: L:E_FCU_VS
-  - get: L:S_FCU_VERTICAL_SPEED
+  # done by FenixSync
+  #- get: L:E_FCU_SPEED
+  #- get: L:S_FCU_SPEED
+  #- get: L:E_FCU_HEADING
+  #- get: L:S_FCU_HEADING
+  #- get: L:E_FCU_ALTITUDE
+  #- get: L:S_FCU_ALTITUDE
+  #- get: L:S_FCU_ALTITUDE_SCALE
+  #- get: L:E_FCU_VS
+  #- get: L:S_FCU_VERTICAL_SPEED
   #MIP
   - get: L:S_MIP_GPWS_VISUAL_ALERT_CAPT
   - get: L:S_MIP_GPWS_VISUAL_ALERT_FO
@@ -115,9 +132,10 @@ shared:
   - get: L:S_DCDU2_LSK2L
   - get: L:S_DCDU2_LSK1R
   - get: L:S_DCDU2_LSK2R
-  - get: L:S_MIP_AUTOBRAKE_LO
-  - get: L:S_MIP_AUTOBRAKE_MED
-  - get: L:S_MIP_AUTOBRAKE_MAX
+  # FenixSync checks these with their lights
+  #- get: L:S_MIP_AUTOBRAKE_LO
+  #- get: L:S_MIP_AUTOBRAKE_MED
+  #- get: L:S_MIP_AUTOBRAKE_MAX
   - get: L:S_MIP_BRAKE_FAN
   - get: L:S_FC_MIP_ANTI_SKID
   - get: L:S_MIP_CLOCK_RST
@@ -186,10 +204,6 @@ shared:
   - get: L:N_SEAT_DISTANCE_CAPT
   - get: L:S_SEAT_DISTANCE_FO
   - get: L:N_SEAT_DISTANCE_FO
-  - get: L:N_SEAT_HEIGHT_CAPT
-  - get: L:N_SEAT_HEIGHT_FO
-  - get: L:N_SEAT_DISTANCE_CAPT
-  - get: L:N_SEAT_DISTANCE_FO
   - get: L:S_ARMREST_LEFT_CAPT
   - get: L:S_ARMREST_RIGHT_CAPT
   - get: L:S_ARMREST_LEFT_FO
@@ -200,29 +214,9 @@ shared:
   - get: L:S_CCTV_SWITCH
   - get: L:S_HYD_GRAVITY_GEAR_EXTEND
   - get: L:S_HYD_GRAVITY_GEAR_HANDLE
-  - get: L:S_EFB_VISIBLE_CAPT
-  - get: L:S_EFB_CHARGING_CABLE_CAPT
-  - get: L:S_EFB_CHARGING_CABLE_CAPT_TEMP
-  - get: L:S_WINDOW_CAPT_LEVER
-  - get: L:S_WINDOW_BLINDS_CAPT
   - get: L:B_EFB_MOUNT_TYPE
-  - get: L:S_EFB_VISIBLE_FO
-  - get: L:S_EFB_CHARGING_CABLE_FO
-  - get: L:S_EFB_CHARGING_CABLE_FO_TEMP
-  - get: L:S_WINDOW_FO_LEVER
-  - get: L:S_WINDOW_BLINDS_FO
-  - get: L:S_EFB_CHARGING_CABLE_CAPT
-  - get: L:N_WINDOW_CAPT
-  - get: L:S_EFB_CHARGING_CABLE_FO
-  - get: L:N_WINDOW_FO
-  - get: L:N_FC_CAPT_TILLER
-  - get: L:N_FC_FO_TILLER
   - get: L:S_FC_CAPT_TILLER_PEDAL_DISCONNECT
   - get: L:S_FC_FO_TILLER_PEDAL_DISCONNECT
-  - get: L:S_OXYGEN_MASK_COVER_CAPT
-  - get: L:S_OXYGEN_MASK_COVER_FO
-  - get: L:S_OXYGEN_MASK_1_TEST_FO
-  - get: L:S_OXYGEN_MASK_2_TEST_FO
   - get: L:S_STANDBY_COMPASS
   - get: L:S_STANDBY_ATTITUDE_CAGE
   - get: L:N_STANDBY_ASI_MARKER_1
@@ -235,158 +229,161 @@ shared:
   - get: L:N_STANDBY_ALT_IMPERIAL_MARKER_4
   - get: L:E_STANDBY_ALT_IMPERIAL_BARO
   - get: L:S_COCKPIT_DOOR
-  - get: L:S_JUMPSEAT
   - get: L:B_CONFIG_CABIN_VISIBILITY
   - get: L:B_RUDDER_TOGGLE
   
   # Pedestal
   # KCCU LEFT
-  - get: L:S_CDU1_KEY_LSK1L
-  - get: L:S_CDU1_KEY_LSK2L
-  - get: L:S_CDU1_KEY_LSK3L
-  - get: L:S_CDU1_KEY_LSK4L
-  - get: L:S_CDU1_KEY_LSK5L
-  - get: L:S_CDU1_KEY_LSK6L
-  - get: L:S_CDU1_KEY_LSK1R
-  - get: L:S_CDU1_KEY_LSK2R
-  - get: L:S_CDU1_KEY_LSK3R
-  - get: L:S_CDU1_KEY_LSK4R
-  - get: L:S_CDU1_KEY_LSK5R
-  - get: L:S_CDU1_KEY_LSK6R
-  - get: L:S_CDU1_KEY_DIR
-  - get: L:S_CDU1_KEY_PROG
-  - get: L:S_CDU1_KEY_PERF
-  - get: L:S_CDU1_KEY_INIT
-  - get: L:S_CDU1_KEY_DATA
-  - get: L:S_CDU1_KEY_FPLN
-  - get: L:S_CDU1_KEY_RAD_NAV
-  - get: L:S_CDU1_KEY_FUEL_PRED
-  - get: L:S_CDU1_KEY_SEC_FPLN
-  - get: L:S_CDU1_KEY_ATC_COM
-  - get: L:S_CDU1_KEY_MENU
+  # done by FenixSync
+  #- get: L:S_CDU1_KEY_LSK1L
+  #- get: L:S_CDU1_KEY_LSK2L
+  #- get: L:S_CDU1_KEY_LSK3L
+  #- get: L:S_CDU1_KEY_LSK4L
+  #- get: L:S_CDU1_KEY_LSK5L
+  #- get: L:S_CDU1_KEY_LSK6L
+  #- get: L:S_CDU1_KEY_LSK1R
+  #- get: L:S_CDU1_KEY_LSK2R
+  #- get: L:S_CDU1_KEY_LSK3R
+  #- get: L:S_CDU1_KEY_LSK4R
+  #- get: L:S_CDU1_KEY_LSK5R
+  #- get: L:S_CDU1_KEY_LSK6R
+  #- get: L:S_CDU1_KEY_DIR
+  #- get: L:S_CDU1_KEY_PROG
+  #- get: L:S_CDU1_KEY_PERF
+  #- get: L:S_CDU1_KEY_INIT
+  #- get: L:S_CDU1_KEY_DATA
+  #- get: L:S_CDU1_KEY_FPLN
+  #- get: L:S_CDU1_KEY_RAD_NAV
+  #- get: L:S_CDU1_KEY_FUEL_PRED
+  #- get: L:S_CDU1_KEY_SEC_FPLN
+  #- get: L:S_CDU1_KEY_ATC_COM
+  #- get: L:S_CDU1_KEY_MENU
   - get: L:S_CDU1_BRIGHTNESS_UP
   - get: L:S_CDU1_BRIGHTNESS_DOWN
-  - get: L:S_CDU1_KEY_AIRPORT
-  - get: L:S_CDU1_KEY_ARROW_LEFT
-  - get: L:S_CDU1_KEY_ARROW_UP
-  - get: L:S_CDU1_KEY_ARROW_RIGHT
-  - get: L:S_CDU1_KEY_ARROW_DOWN
-  - get: L:S_CDU1_KEY_1
-  - get: L:S_CDU1_KEY_2
-  - get: L:S_CDU1_KEY_3
-  - get: L:S_CDU1_KEY_4
-  - get: L:S_CDU1_KEY_5
-  - get: L:S_CDU1_KEY_6
-  - get: L:S_CDU1_KEY_7
-  - get: L:S_CDU1_KEY_8
-  - get: L:S_CDU1_KEY_9
-  - get: L:S_CDU1_KEY_0
-  - get: L:S_CDU1_KEY_DOT
-  - get: L:S_CDU1_KEY_MINUS
-  - get: L:S_CDU1_KEY_A
-  - get: L:S_CDU1_KEY_B
-  - get: L:S_CDU1_KEY_C
-  - get: L:S_CDU1_KEY_D
-  - get: L:S_CDU1_KEY_E
-  - get: L:S_CDU1_KEY_F
-  - get: L:S_CDU1_KEY_G
-  - get: L:S_CDU1_KEY_H
-  - get: L:S_CDU1_KEY_I
-  - get: L:S_CDU1_KEY_J
-  - get: L:S_CDU1_KEY_K
-  - get: L:S_CDU1_KEY_L
-  - get: L:S_CDU1_KEY_M
-  - get: L:S_CDU1_KEY_N
-  - get: L:S_CDU1_KEY_O
-  - get: L:S_CDU1_KEY_P
-  - get: L:S_CDU1_KEY_Q
-  - get: L:S_CDU1_KEY_R
-  - get: L:S_CDU1_KEY_S
-  - get: L:S_CDU1_KEY_T
-  - get: L:S_CDU1_KEY_U
-  - get: L:S_CDU1_KEY_V
-  - get: L:S_CDU1_KEY_W
-  - get: L:S_CDU1_KEY_X
-  - get: L:S_CDU1_KEY_Y
-  - get: L:S_CDU1_KEY_Z
-  - get: L:S_CDU1_KEY_SLASH
-  - get: L:S_CDU1_KEY_SPACE
-  - get: L:S_CDU1_KEY_OVFLY
-  - get: L:S_CDU1_KEY_CLEAR
+  # done by FenixSync
+  #- get: L:S_CDU1_KEY_AIRPORT
+  #- get: L:S_CDU1_KEY_ARROW_LEFT
+  #- get: L:S_CDU1_KEY_ARROW_UP
+  #- get: L:S_CDU1_KEY_ARROW_RIGHT
+  #- get: L:S_CDU1_KEY_ARROW_DOWN
+  #- get: L:S_CDU1_KEY_1
+  #- get: L:S_CDU1_KEY_2
+  #- get: L:S_CDU1_KEY_3
+  #- get: L:S_CDU1_KEY_4
+  #- get: L:S_CDU1_KEY_5
+  #- get: L:S_CDU1_KEY_6
+  #- get: L:S_CDU1_KEY_7
+  #- get: L:S_CDU1_KEY_8
+  #- get: L:S_CDU1_KEY_9
+  #- get: L:S_CDU1_KEY_0
+  #- get: L:S_CDU1_KEY_DOT
+  #- get: L:S_CDU1_KEY_MINUS
+  #- get: L:S_CDU1_KEY_A
+  #- get: L:S_CDU1_KEY_B
+  #- get: L:S_CDU1_KEY_C
+  #- get: L:S_CDU1_KEY_D
+  #- get: L:S_CDU1_KEY_E
+  #- get: L:S_CDU1_KEY_F
+  #- get: L:S_CDU1_KEY_G
+  #- get: L:S_CDU1_KEY_H
+  #- get: L:S_CDU1_KEY_I
+  #- get: L:S_CDU1_KEY_J
+  #- get: L:S_CDU1_KEY_K
+  #- get: L:S_CDU1_KEY_L
+  #- get: L:S_CDU1_KEY_M
+  #- get: L:S_CDU1_KEY_N
+  #- get: L:S_CDU1_KEY_O
+  #- get: L:S_CDU1_KEY_P
+  #- get: L:S_CDU1_KEY_Q
+  #- get: L:S_CDU1_KEY_R
+  #- get: L:S_CDU1_KEY_S
+  #- get: L:S_CDU1_KEY_T
+  #- get: L:S_CDU1_KEY_U
+  #- get: L:S_CDU1_KEY_V
+  #- get: L:S_CDU1_KEY_W
+  #- get: L:S_CDU1_KEY_X
+  #- get: L:S_CDU1_KEY_Y
+  #- get: L:S_CDU1_KEY_Z
+  #- get: L:S_CDU1_KEY_SLASH
+  #- get: L:S_CDU1_KEY_SPACE
+  #- get: L:S_CDU1_KEY_OVFLY
+  #- get: L:S_CDU1_KEY_CLEAR
   
   # KCCU RIGHT
-  - get: L:S_CDU2_KEY_LSK1L
-  - get: L:S_CDU2_KEY_LSK2L
-  - get: L:S_CDU2_KEY_LSK3L
-  - get: L:S_CDU2_KEY_LSK4L
-  - get: L:S_CDU2_KEY_LSK5L
-  - get: L:S_CDU2_KEY_LSK6L
-  - get: L:S_CDU2_KEY_LSK1R
-  - get: L:S_CDU2_KEY_LSK2R
-  - get: L:S_CDU2_KEY_LSK3R
-  - get: L:S_CDU2_KEY_LSK4R
-  - get: L:S_CDU2_KEY_LSK5R
-  - get: L:S_CDU2_KEY_LSK6R
-  - get: L:S_CDU2_KEY_DIR
-  - get: L:S_CDU2_KEY_PROG
-  - get: L:S_CDU2_KEY_PERF
-  - get: L:S_CDU2_KEY_INIT
-  - get: L:S_CDU2_KEY_DATA
-  - get: L:S_CDU2_KEY_FPLN
-  - get: L:S_CDU2_KEY_RAD_NAV
-  - get: L:S_CDU2_KEY_FUEL_PRED
-  - get: L:S_CDU2_KEY_SEC_FPLN
-  - get: L:S_CDU2_KEY_ATC_COM
-  - get: L:S_CDU2_KEY_MENU
+  # done by FenixSync
+  #- get: L:S_CDU2_KEY_LSK1L
+  #- get: L:S_CDU2_KEY_LSK2L
+  #- get: L:S_CDU2_KEY_LSK3L
+  #- get: L:S_CDU2_KEY_LSK4L
+  #- get: L:S_CDU2_KEY_LSK5L
+  #- get: L:S_CDU2_KEY_LSK6L
+  #- get: L:S_CDU2_KEY_LSK1R
+  #- get: L:S_CDU2_KEY_LSK2R
+  #- get: L:S_CDU2_KEY_LSK3R
+  #- get: L:S_CDU2_KEY_LSK4R
+  #- get: L:S_CDU2_KEY_LSK5R
+  #- get: L:S_CDU2_KEY_LSK6R
+  #- get: L:S_CDU2_KEY_DIR
+  #- get: L:S_CDU2_KEY_PROG
+  #- get: L:S_CDU2_KEY_PERF
+  #- get: L:S_CDU2_KEY_INIT
+  #- get: L:S_CDU2_KEY_DATA
+  #- get: L:S_CDU2_KEY_FPLN
+  #- get: L:S_CDU2_KEY_RAD_NAV
+  #- get: L:S_CDU2_KEY_FUEL_PRED
+  #- get: L:S_CDU2_KEY_SEC_FPLN
+  #- get: L:S_CDU2_KEY_ATC_COM
+  #- get: L:S_CDU2_KEY_MENU
   - get: L:S_CDU2_BRIGHTNESS_UP
   - get: L:S_CDU2_BRIGHTNESS_DOWN
-  - get: L:S_CDU2_KEY_AIRPORT
-  - get: L:S_CDU2_KEY_ARROW_LEFT
-  - get: L:S_CDU2_KEY_ARROW_UP
-  - get: L:S_CDU2_KEY_ARROW_RIGHT
-  - get: L:S_CDU2_KEY_ARROW_DOWN
-  - get: L:S_CDU2_KEY_1
-  - get: L:S_CDU2_KEY_2
-  - get: L:S_CDU2_KEY_3
-  - get: L:S_CDU2_KEY_4
-  - get: L:S_CDU2_KEY_5
-  - get: L:S_CDU2_KEY_6
-  - get: L:S_CDU2_KEY_7
-  - get: L:S_CDU2_KEY_8
-  - get: L:S_CDU2_KEY_9
-  - get: L:S_CDU2_KEY_0
-  - get: L:S_CDU2_KEY_DOT
-  - get: L:S_CDU2_KEY_MINUS
-  - get: L:S_CDU2_KEY_A
-  - get: L:S_CDU2_KEY_B
-  - get: L:S_CDU2_KEY_C
-  - get: L:S_CDU2_KEY_D
-  - get: L:S_CDU2_KEY_E
-  - get: L:S_CDU2_KEY_F
-  - get: L:S_CDU2_KEY_G
-  - get: L:S_CDU2_KEY_H
-  - get: L:S_CDU2_KEY_I
-  - get: L:S_CDU2_KEY_J
-  - get: L:S_CDU2_KEY_K
-  - get: L:S_CDU2_KEY_L
-  - get: L:S_CDU2_KEY_M
-  - get: L:S_CDU2_KEY_N
-  - get: L:S_CDU2_KEY_O
-  - get: L:S_CDU2_KEY_P
-  - get: L:S_CDU2_KEY_Q
-  - get: L:S_CDU2_KEY_R
-  - get: L:S_CDU2_KEY_S
-  - get: L:S_CDU2_KEY_T
-  - get: L:S_CDU2_KEY_U
-  - get: L:S_CDU2_KEY_V
-  - get: L:S_CDU2_KEY_W
-  - get: L:S_CDU2_KEY_X
-  - get: L:S_CDU2_KEY_Y
-  - get: L:S_CDU2_KEY_Z
-  - get: L:S_CDU2_KEY_SLASH
-  - get: L:S_CDU2_KEY_SPACE
-  - get: L:S_CDU2_KEY_OVFLY
-  - get: L:S_CDU2_KEY_CLEAR
+  # done by FenixSync
+  #- get: L:S_CDU2_KEY_AIRPORT
+  #- get: L:S_CDU2_KEY_ARROW_LEFT
+  #- get: L:S_CDU2_KEY_ARROW_UP
+  #- get: L:S_CDU2_KEY_ARROW_RIGHT
+  #- get: L:S_CDU2_KEY_ARROW_DOWN
+  #- get: L:S_CDU2_KEY_1
+  #- get: L:S_CDU2_KEY_2
+  #- get: L:S_CDU2_KEY_3
+  #- get: L:S_CDU2_KEY_4
+  #- get: L:S_CDU2_KEY_5
+  #- get: L:S_CDU2_KEY_6
+  #- get: L:S_CDU2_KEY_7
+  #- get: L:S_CDU2_KEY_8
+  #- get: L:S_CDU2_KEY_9
+  #- get: L:S_CDU2_KEY_0
+  #- get: L:S_CDU2_KEY_DOT
+  #- get: L:S_CDU2_KEY_MINUS
+  #- get: L:S_CDU2_KEY_A
+  #- get: L:S_CDU2_KEY_B
+  #- get: L:S_CDU2_KEY_C
+  #- get: L:S_CDU2_KEY_D
+  #- get: L:S_CDU2_KEY_E
+  #- get: L:S_CDU2_KEY_F
+  #- get: L:S_CDU2_KEY_G
+  #- get: L:S_CDU2_KEY_H
+  #- get: L:S_CDU2_KEY_I
+  #- get: L:S_CDU2_KEY_J
+  #- get: L:S_CDU2_KEY_K
+  #- get: L:S_CDU2_KEY_L
+  #- get: L:S_CDU2_KEY_M
+  #- get: L:S_CDU2_KEY_N
+  #- get: L:S_CDU2_KEY_O
+  #- get: L:S_CDU2_KEY_P
+  #- get: L:S_CDU2_KEY_Q
+  #- get: L:S_CDU2_KEY_R
+  #- get: L:S_CDU2_KEY_S
+  #- get: L:S_CDU2_KEY_T
+  #- get: L:S_CDU2_KEY_U
+  #- get: L:S_CDU2_KEY_V
+  #- get: L:S_CDU2_KEY_W
+  #- get: L:S_CDU2_KEY_X
+  #- get: L:S_CDU2_KEY_Y
+  #- get: L:S_CDU2_KEY_Z
+  #- get: L:S_CDU2_KEY_SLASH
+  #- get: L:S_CDU2_KEY_SPACE
+  #- get: L:S_CDU2_KEY_OVFLY
+  #- get: L:S_CDU2_KEY_CLEAR
   
   # SWITCHING
   - get: L:S_DISPLAY_ATT_HDG
@@ -423,12 +420,12 @@ shared:
     set: (>K:COM2_RADIO_SET_HZ)
   - get: A:COM ACTIVE FREQUENCY:3, Hz
     set: (>K:COM3_RADIO_SET_HZ)
-  - get: A:COM STANDBY FREQUENCY:1, Hz # doesn't work
+  - get: A:COM STANDBY FREQUENCY:1, Hz
     set: (>K:COM_STBY_RADIO_SET_HZ)
-  - get: A:COM STANDBY FREQUENCY:2, Hz # doesn't work
+  - get: A:COM STANDBY FREQUENCY:2, Hz
     set: (>K:COM2_STBY_RADIO_SET_HZ)
-  - get: A:COM STANDBY FREQUENCY:3, Hz # doesn't work
-    set: (>K:COM2_STBY_RADIO_SET_HZ)
+  - get: A:COM STANDBY FREQUENCY:3, Hz
+    set: (>K:COM3_STBY_RADIO_SET_HZ)
   # RMP 1
   - get: L:S_PED_RMP1_VHF1
   - get: L:S_PED_RMP1_VHF2
@@ -448,7 +445,6 @@ shared:
   - get: L:S_PED_RMP2_VHF1
   - get: L:S_PED_RMP2_VHF2
   - get: L:S_PED_RMP2_VHF3
-  - get: L:S_PED_RMP1_HF1
   - get: L:S_PED_RMP2_HF2
   - get: L:S_PED_RMP2_AM
   - get: L:S_PED_RMP2_NAV
@@ -461,8 +457,6 @@ shared:
   - get: L:S_PED_RMP2_POWER
   
   # THROTTLES
-  - get: L:A_FC_THROTTLE_LEFT_INPUT
-  - get: L:A_FC_THROTTLE_RIGHT_INPUT
   - get: L:S_FC_THR_INST_DISCONNECT1
   - get: L:S_FC_THR_INST_DISCONNECT2
   - get: L:S_ENG_MASTER_1
@@ -509,8 +503,6 @@ shared:
   - get: L:S_PED_COCKPIT_DOOR
   - get: L:S_PED_COCKPIT_DOOR_VIDEO
   - get: L:S_MIP_PARKING_BRAKE
-  - get: L:S_HYD_GRAVITY_GEAR_HANDLE
-  - get: L:S_HYD_GRAVITY_GEAR_EXTEND
   - get: L:S_FC_RUDDER_TRIM_RESET
   - get: L:S_FC_RUDDER_TRIM
   # Overhead
@@ -534,108 +526,13 @@ shared:
   - get: L:S_OH_AFT_FADEC_GND_1
   - get: L:S_OH_AFT_FADEC_GND_2_Cover
   - get: L:S_OH_AFT_FADEC_GND_2
-  - get: L:CB_A01_HP_FUEL_SOV_1
-  - get: L:CB_A02_HP_FUEL_SOV_2
-  - get: L:CB_A03_ENG12_IGN_SYSA
-  - get: L:CB_A04_ENG1_FADEC_A_EIU_1
-  - get: L:CB_A05_ENG2_FADEC_A_EIU_2
-  - get: L:CB_A06_ENG1_DET_LOOP_A
-  - get: L:CB_A07_ENG2_DET_LOOP_B
-  - get: L:CB_A08_LP_VALVE_MOT1_ENG1
-  - get: L:CB_A09_LP_VALVE_MOT1_ENG2
-  - get: L:CB_A10_XFR_VALVE_1_L
-  - get: L:CB_A11_XFR_VALVE_1_R
-  - get: L:CB_A12_XFEED_VALVE_MOT1
-  - get: L:CB_A13_FQI_CHAN_1
-  - get: L:CB_A14_SMOKE_CONFIG_PUMP_CTL
-  - get: L:CB_AB01_BUS_2_231XP_SPLY
-  - get: L:CB_AB09_B_HYD_ELEC_PUMP
-  - get: L:CB_AB12_BUS_1_131XP_SPLY
-  - get: L:CB_B01_MCDU_1
-  - get: L:CB_B02_FMGC1
-  - get: L:CB_B03_FAC_1_NORM
-  - get: L:CB_B04_FAC_1_STBY
-  - get: L:CB_B05_FCU1
-  - get: L:CB_B06_SLAT_CTL_MON_SYS_1
-  - get: L:CB_B07_FLAP_CTL_MON_SYS_1
-  - get: L:CB_B08_SEC_1_NORM
-  - get: L:CB_B09_FC_THS_MOT2
-  - get: L:CB_B10_FCTL_FCDC1_SPLY
-  - get: L:CB_B11_ELAC_1_NORM
-  - get: L:CB_B12_SLT_FLP_1_POS_IND
-  - get: L:CB_B14_APU_FUEL_BLOWOFF_PUMP
-  - get: L:CB_C01_WING_ANTI_ICE_MON
-  - get: L:CB_C02_WING_ANTI_ICE_CTL
-  - get: L:CB_C07_AFT_CARGO_VENT_CTL_MON
-  - get: L:CB_C09_LGCIU_1
-  - get: L:CB_C10_ABCU_SPLY
-  - get: L:CB_C11_HYD_RESS_XMTR
-  - get: L:CB_C12_HYD_POWER_B_WARN_CTL
-  - get: L:CB_C13_FIRE_VALVE_G_ENG_1
-  - get: L:CB_C14_FIRE_VALVE_Y_ENG_2
-  - get: L:CB_D02_PROBES_1_PITOT
-  - get: L:CB_D03_PROBES_1_PHC_SUPPLY
-  - get: L:CB_D04_PROBES_1_AOA
-  - get: L:CB_D05_AVNCS_VENT_CTL_DC
-  - get: L:CB_D06_AVNCS_VENT_CTL_ESS
-  - get: L:CB_D08_TEMP_CTL_SYS1_CHANB
-  - get: L:CB_D09_CAB_PRESS_CTL_1
-  - get: L:CB_D10_RAM_AIR_INLET
-  - get: L:CB_D11_AIRBLEED_ENG1_MONG
-  - get: L:CB_D12_AIRBLEED_ENG1_CTL
-  - get: L:CB_D13_X_FEED_VALVE_BAT
-  - get: L:CB_E01_CAPT_ND
-  - get: L:CB_E02_DU_ND_CAPT_SWTG
-  - get: L:CB_E03_CAPT_PFD
-  - get: L:CB_E04_DU_PFD_CAPT_SWTG
-  - get: L:CB_E05_UPPER_ECAM
-  - get: L:CB_E06_DU_ECAM_UPPER_SWTG
-  - get: L:CB_E07_DMC3_SWTG
-  - get: L:CB_E09_DMC1_SWTG
-  - get: L:CB_E10_DMC3_STDBY_SPLY
-  - get: L:CB_E11_DMC1_SPLY
-  - get: L:CB_E12_ECAM_CTL_PNL
-  - get: L:CB_E13_CVR_CTL
-  - get: L:CB_E14_CVR_DC_SPLY
-  - get: L:CB_F01_FWC_1_SUPPLY
-  - get: L:CB_F02_SDAC1_AC_ESS_REF
-  - get: L:CB_F03_SDAC2_AC_ESS_REF
-  - get: L:CB_F04_SDAC_1_SUPPLY
-  - get: L:CB_F06_ADIRU_1_115
-  - get: L:CB_F11_CLOCK_NORM_SPLY
-  - get: L:CB_G01_CIDS_DIR_ESS_1
-  - get: L:CB_G06_ACP_CAPT
-  - get: L:CB_G07_ACP_FO
-  - get: L:CB_G09_COM_VHF1
-  - get: L:CB_G10_COM_RMP1
-  - get: L:CB_G11_NAV_ATC1
-  - get: L:CB_G12_NAV_ILS1
-  - get: L:CB_G13_NAV_VOR1
-  - get: L:CB_G14_NAV_DME1
-  - get: L:CB_H01_COM_FWD_ATT
-  - get: L:CB_H04_ICE_STBY_COMPASS_LT
-  - get: L:CB_H08_CKPT_DOME
-  - get: L:CB_H10_LT_CTL
-  - get: L:CB_H11_AC_BUS_8XP_MONG
-  - get: L:CB_H11_CIDS_L_AFT
-  - get: L:CB_H14_NAV_ADF1
-  - get: L:CB_HA1_CREW_OXY_SPLY
-  - get: L:CB_HA2_PASS_OXY_CTL_1
-  - get: L:CB_HA3_PASS_OXY_CTL_2
-  - get: L:CB_HA4_PASS_OXY_CTL_3
-  - get: L:CB_HA5_PASS_OXY_ACT_1
-  - get: L:CB_HA6_PASS_OXY_ACT_2
-  - get: L:CB_HA7_PASS_OXY_ACT_3
-  - get: L:CB_HA8_PASS_OXY_ACT_4
-  - get: L:CB_HA9_CIDS_L_FWD
-  - get: L:CB_HA10_CIDS_R_FWD
-  - get: L:CB_HA12_CIDS_R_AFT
-  - get: L:CB_HA14_COM_HF1
   - get: L:A_OH_LIGHTING_READING_CAPT
   - get: L:A_OH_LIGHTING_READING_FO
   - get: L:S_AUDIO_SWITCHING
   - get: L:S_OH_COCKPIT_DOOR_VIDEO
   #ADIRS PANEL
+  # works for both EFB choices. Leave the lights commented out, the Fenix
+  # turns them on itself from the switches below
   - get: L:I_OH_NAV_ADIRS_ON_BAT
   #- get: L:I_OH_NAV_IR1_SWITCH_L
   #- get: L:I_OH_NAV_IR3_SWITCH_L 
@@ -703,9 +600,9 @@ shared:
   - get: L:S_OH_FIRE_ENG1_TEST
   - get: L:S_OH_FIRE_ENG2_TEST
   - get: L:S_OH_FIRE_APU_TEST
-  - get: L:I_OH_FIRE_ENG1_BUTTON
-  - get: L:I_OH_FIRE_ENG2_BUTTON
-  - get: L:I_OH_FIRE_APU_BUTTON
+  - get: L:S_OH_FIRE_ENG1_BUTTON
+  - get: L:S_OH_FIRE_ENG2_BUTTON
+  - get: L:S_OH_FIRE_APU_BUTTON
   - get: L:I_OH_FIRE_APU_BUTTON_ON_BATT
   - get: L:S_OH_FIRE_ENG1_BUTTON_Cover
   - get: L:S_OH_FIRE_ENG2_BUTTON_Cover
@@ -734,15 +631,16 @@ shared:
   - get: L:S_OH_ELEC_COMMERCIAL
   - get: L:S_OH_ELEC_AC_ESS_FEED
   - get: L:S_OH_ELEC_GALY
-  - get: L:I_OH_ELEC_BUSTIE_L
+  - get: L:S_OH_ELEC_BUSTIE
   - get: L:S_OH_ELEC_IDG1_Cover
   - get: L:S_OH_ELEC_IDG2_Cover
-  - get: L:I_OH_ELEC_IDG1_U
-  - get: L:S_OH_ELEC_IDG2_U
+  - get: L:S_OH_ELEC_IDG1
+  - get: L:S_OH_ELEC_IDG2
   - get: L:S_OH_ELEC_GEN1
   - get: L:S_OH_ELEC_GEN2
   - get: L:S_OH_ELEC_APU_GENERATOR
-  - get: L:S_OH_ELEC_EXT_PWR
+  # FenixSync checks these with their lights
+  #- get: L:S_OH_ELEC_EXT_PWR
   #CARGO HEAT PANEL
   - get: L:S_OH_PNEUMATIC_CARGO_AFT_ISOL_VALVE
   - get: L:S_OH_PNEUMATIC_HOT_AIR_AFT_CARGO
@@ -772,7 +670,7 @@ shared:
   - get: L:S_OH_OXYGEN_HIGH_ALT
   - get: L:S_OH_OXYGEN_HIGH_ALT_Cover
   - get: L:S_OH_OXYGEN_MASK_MAN_ON_Cover
-  - get: L:I_OH_OXYGEN_PASSENGER_U
+  - get: L:S_OH_OXYGEN_MASK_MAN_ON
   - get: L:S_OH_OXYGEN_CREW_OXYGEN
   #CALLS PANEL
   - get: L:S_OH_CALLS_FWD
@@ -781,7 +679,6 @@ shared:
   - get: L:S_OH_CALLS_MECH
   - get: L:S_OH_CALLS_EMER
   - get: L:S_OH_CALLS_EMER_Cover
-  - get: L:S_OH_CALLS_MECH
   #PNEUMATIC PANEL
   - get: L:S_OH_PNEUMATIC_ENG1_BLEED
   - get: L:S_OH_PNEUMATIC_ENG2_BLEED
@@ -928,23 +825,597 @@ shared:
   - get: L:S_EXT_REFUELING_AMOUNT
   #WINDSHEAR SOUND
   - get: L:A320_Audio:Windshear
-  - get: L:I_MIP_AUTOBRAKE_MAX_U
-    set: |
-      switch (value) {
-          case   0: return '1 (>K:AUTOBRAKE_DISARM)'
-          default: return ''
-      }
-  - get: L:I_MIP_AUTOBRAKE_MED_U
-    set: |
-      switch (value) {
-          case   0: return '1 (>K:AUTOBRAKE_DISARM)'
-          default: return ''
-      }
-  - get: L:I_MIP_AUTOBRAKE_LO_U
-    set: |
-      switch (value) {
-          case   0: return '1 (>K:AUTOBRAKE_DISARM)'
-          default: return ''
-      }
-  - get: A:CONTACT POINT STEER ANGLE:0, Radians
-    set: (>K:STEERING_SET)
+  # V3: cockpit additions
+  - get: L:S_OH_CALLS_EXIT
+  - get: L:S_OH_CALLS_MID
+  - get: L:S_OH_FUEL_ACT
+  - get: L:S_PED_RMP2_HF1
+  - get: L:S_XPDR_IDENT
+  - get: L:E_STANDBY_ALT_METRIC_BARO
+  - get: L:N_STANDBY_ALT_METRIC_MARKER_1
+  - get: L:N_STANDBY_ALT_METRIC_MARKER_2
+  - get: L:N_STANDBY_ALT_METRIC_MARKER_3
+  - get: L:N_STANDBY_ALT_METRIC_MARKER_4
+
+  # V3: air vents
+  - get: L:A_MIP_AIR_VENT_CAPT_PITCH
+  - get: L:A_MIP_AIR_VENT_CAPT_YAW
+  - get: L:A_MIP_AIR_VENT_FO_PITCH
+  - get: L:A_MIP_AIR_VENT_FO_YAW
+
+  # V3: galley breaker covers and cabin door locks
+  - get: L:S_GALLEY_FWD_BREAKERS_COVER
+  - get: L:S_GALLEY_AFT_BREAKERS_COVER
+  - get: L:S_EXT_DOOR_L1_INSIDE_LOCK
+  - get: L:S_EXT_DOOR_L2_INSIDE_LOCK
+  - get: L:S_EXT_DOOR_R1_INSIDE_LOCK
+  - get: L:S_EXT_DOOR_R2_INSIDE_LOCK
+  - get: L:S_EXT_DOOR_L2E_INSIDE_LOCK
+  - get: L:S_EXT_DOOR_L3E_INSIDE_LOCK
+  - get: L:S_EXT_DOOR_R2E_INSIDE_LOCK
+  - get: L:S_EXT_DOOR_R3E_INSIDE_LOCK
+
+  # V3: exterior
+  - get: L:S_EXT_CARGO_BAY_FWD_LT
+  - get: L:S_EXT_CARGO_BAY_AFT_LT
+  - get: L:S_EXT_HYD_GEAR_DOOR_LEFT
+  - get: L:S_EXT_HYD_GEAR_DOOR_NOSE
+  - get: L:S_EXT_HYD_GEAR_DOOR_RIGHT
+  - get: L:B_CONFIG_CHOCK_LEFT_RF
+  - get: L:B_CONFIG_CHOCK_LEFT_RR
+  - get: L:B_CONFIG_CHOCK_RIGHT_LF
+  - get: L:B_CONFIG_CHOCK_RIGHT_LR
+  - get: L:B_CONFIG_CHOCK_NOSE_RF
+  - get: L:B_CONFIG_CHOCK_NOSE_RR
+
+  # V3: additional centre tank refuel panel
+  - get: L:S_EXT_REFUELING_ACT_FQI
+  - get: L:S_EXT_REFUELING_ACT_VALVE_1
+  - get: L:S_EXT_REFUELING_ACT_VALVE_1_Cover
+  - get: L:S_EXT_REFUELING_ACT_VALVE_2
+  - get: L:S_EXT_REFUELING_ACT_VALVE_2_Cover
+
+  # V3: circuit breakers, panel 106VU
+  - get: L:E_CB_106VU_B03
+  - get: L:E_CB_106VU_B04
+
+  # V3: circuit breakers, panel 121VU
+  - get: L:E_CB_121VU_J18
+  - get: L:E_CB_121VU_K02
+  - get: L:E_CB_121VU_K06
+  - get: L:E_CB_121VU_K07
+  - get: L:E_CB_121VU_K08
+  - get: L:E_CB_121VU_K10
+  - get: L:E_CB_121VU_K11
+  - get: L:E_CB_121VU_K12
+  - get: L:E_CB_121VU_K19
+  - get: L:E_CB_121VU_K23
+  - get: L:E_CB_121VU_K25
+  - get: L:E_CB_121VU_K39
+  - get: L:E_CB_121VU_L02
+  - get: L:E_CB_121VU_L03
+  - get: L:E_CB_121VU_L04
+  - get: L:E_CB_121VU_L05
+  - get: L:E_CB_121VU_L13
+  - get: L:E_CB_121VU_L15
+  - get: L:E_CB_121VU_L16
+  - get: L:E_CB_121VU_L17
+  - get: L:E_CB_121VU_L18
+  - get: L:E_CB_121VU_L23
+  - get: L:E_CB_121VU_L24
+  - get: L:E_CB_121VU_L25
+  - get: L:E_CB_121VU_L32
+  - get: L:E_CB_121VU_L35
+  - get: L:E_CB_121VU_L38
+  - get: L:E_CB_121VU_L39
+  - get: L:E_CB_121VU_L40
+  - get: L:E_CB_121VU_L41
+  - get: L:E_CB_121VU_L42
+  - get: L:E_CB_121VU_L43
+  - get: L:E_CB_121VU_L44
+  - get: L:E_CB_121VU_M02
+  - get: L:E_CB_121VU_M05
+  - get: L:E_CB_121VU_M06
+  - get: L:E_CB_121VU_M08
+  - get: L:E_CB_121VU_M09
+  - get: L:E_CB_121VU_M10
+  - get: L:E_CB_121VU_M11
+  - get: L:E_CB_121VU_M12
+  - get: L:E_CB_121VU_M17
+  - get: L:E_CB_121VU_M18
+  - get: L:E_CB_121VU_M19
+  - get: L:E_CB_121VU_M20
+  - get: L:E_CB_121VU_M21
+  - get: L:E_CB_121VU_M22
+  - get: L:E_CB_121VU_M23
+  - get: L:E_CB_121VU_M24
+  - get: L:E_CB_121VU_M25
+  - get: L:E_CB_121VU_M26
+  - get: L:E_CB_121VU_M27
+  - get: L:E_CB_121VU_M31
+  - get: L:E_CB_121VU_M32
+  - get: L:E_CB_121VU_M33
+  - get: L:E_CB_121VU_M34
+  - get: L:E_CB_121VU_M35
+  - get: L:E_CB_121VU_M36
+  - get: L:E_CB_121VU_M37
+  - get: L:E_CB_121VU_M38
+  - get: L:E_CB_121VU_M39
+  - get: L:E_CB_121VU_M40
+  - get: L:E_CB_121VU_M41
+  - get: L:E_CB_121VU_M42
+  - get: L:E_CB_121VU_N03
+  - get: L:E_CB_121VU_N04
+  - get: L:E_CB_121VU_N05
+  - get: L:E_CB_121VU_N06
+  - get: L:E_CB_121VU_N07
+  - get: L:E_CB_121VU_N10
+  - get: L:E_CB_121VU_N16
+  - get: L:E_CB_121VU_N20
+  - get: L:E_CB_121VU_N23
+  - get: L:E_CB_121VU_N26
+  - get: L:E_CB_121VU_N28
+  - get: L:E_CB_121VU_N30
+  - get: L:E_CB_121VU_N34
+  - get: L:E_CB_121VU_N35
+  - get: L:E_CB_121VU_N36
+  - get: L:E_CB_121VU_N37
+  - get: L:E_CB_121VU_N39
+  - get: L:E_CB_121VU_N40
+  - get: L:E_CB_121VU_N41
+  - get: L:E_CB_121VU_N42
+  - get: L:E_CB_121VU_N44
+  - get: L:E_CB_121VU_N45
+  - get: L:E_CB_121VU_P02
+  - get: L:E_CB_121VU_P05
+  - get: L:E_CB_121VU_P06
+  - get: L:E_CB_121VU_P07
+  - get: L:E_CB_121VU_P09
+  - get: L:E_CB_121VU_P10
+  - get: L:E_CB_121VU_P11
+  - get: L:E_CB_121VU_P15
+  - get: L:E_CB_121VU_P16
+  - get: L:E_CB_121VU_P19
+  - get: L:E_CB_121VU_P20
+  - get: L:E_CB_121VU_P30
+  - get: L:E_CB_121VU_P33
+  - get: L:E_CB_121VU_P39
+  - get: L:E_CB_121VU_P40
+  - get: L:E_CB_121VU_P41
+  - get: L:E_CB_121VU_P42
+  - get: L:E_CB_121VU_Q02
+  - get: L:E_CB_121VU_Q03
+  - get: L:E_CB_121VU_Q05
+  - get: L:E_CB_121VU_Q06
+  - get: L:E_CB_121VU_Q07
+  - get: L:E_CB_121VU_Q08
+  - get: L:E_CB_121VU_Q09
+  - get: L:E_CB_121VU_Q14
+  - get: L:E_CB_121VU_Q16
+  - get: L:E_CB_121VU_Q17
+  - get: L:E_CB_121VU_Q18
+  - get: L:E_CB_121VU_Q19
+  - get: L:E_CB_121VU_Q20
+  - get: L:E_CB_121VU_Q21
+  - get: L:E_CB_121VU_Q23
+  - get: L:E_CB_121VU_Q26
+  - get: L:E_CB_121VU_Q34
+  - get: L:E_CB_121VU_Q35
+  - get: L:E_CB_121VU_Q38
+  - get: L:E_CB_121VU_Q39
+  - get: L:E_CB_121VU_Q40
+  - get: L:E_CB_121VU_Q41
+  - get: L:E_CB_121VU_Q42
+  - get: L:E_CB_121VU_Q43
+  - get: L:E_CB_121VU_Q44
+  - get: L:E_CB_121VU_R03
+  - get: L:E_CB_121VU_R04
+  - get: L:E_CB_121VU_R05
+  - get: L:E_CB_121VU_R06
+  - get: L:E_CB_121VU_R08
+  - get: L:E_CB_121VU_R10
+  - get: L:E_CB_121VU_R11
+  - get: L:E_CB_121VU_R14
+  - get: L:E_CB_121VU_R16
+  - get: L:E_CB_121VU_R20
+  - get: L:E_CB_121VU_R21
+  - get: L:E_CB_121VU_R23
+  - get: L:E_CB_121VU_R24
+  - get: L:E_CB_121VU_R25
+  - get: L:E_CB_121VU_R26
+  - get: L:E_CB_121VU_R27
+  - get: L:E_CB_121VU_R28
+  - get: L:E_CB_121VU_R29
+  - get: L:E_CB_121VU_R41
+
+  # V3: circuit breakers, panel 122VU
+  - get: L:E_CB_122VU_S06
+  - get: L:E_CB_122VU_S07
+  - get: L:E_CB_122VU_S22
+  - get: L:E_CB_122VU_T02
+  - get: L:E_CB_122VU_T03
+  - get: L:E_CB_122VU_T04
+  - get: L:E_CB_122VU_T05
+  - get: L:E_CB_122VU_T06
+  - get: L:E_CB_122VU_T07
+  - get: L:E_CB_122VU_T13
+  - get: L:E_CB_122VU_U03
+  - get: L:E_CB_122VU_U06
+  - get: L:E_CB_122VU_U19
+  - get: L:E_CB_122VU_U21
+  - get: L:E_CB_122VU_V02
+  - get: L:E_CB_122VU_V03
+  - get: L:E_CB_122VU_V05
+  - get: L:E_CB_122VU_V12
+  - get: L:E_CB_122VU_V13
+  - get: L:E_CB_122VU_W02
+  - get: L:E_CB_122VU_W03
+  - get: L:E_CB_122VU_W05
+  - get: L:E_CB_122VU_W06
+  - get: L:E_CB_122VU_W07
+  - get: L:E_CB_122VU_W08
+  - get: L:E_CB_122VU_W09
+  - get: L:E_CB_122VU_W10
+  - get: L:E_CB_122VU_W12
+  - get: L:E_CB_122VU_W13
+  - get: L:E_CB_122VU_W18
+  - get: L:E_CB_122VU_W20
+  - get: L:E_CB_122VU_W25
+  - get: L:E_CB_122VU_W26
+  - get: L:E_CB_122VU_X10
+  - get: L:E_CB_122VU_X12
+  - get: L:E_CB_122VU_X13
+  - get: L:E_CB_122VU_X18
+  - get: L:E_CB_122VU_X20
+  - get: L:E_CB_122VU_Y03
+  - get: L:E_CB_122VU_Y04
+  - get: L:E_CB_122VU_Y05
+  - get: L:E_CB_122VU_Y06
+  - get: L:E_CB_122VU_Y11
+  - get: L:E_CB_122VU_Y12
+  - get: L:E_CB_122VU_Y13
+  - get: L:E_CB_122VU_Y14
+  - get: L:E_CB_122VU_Y15
+  - get: L:E_CB_122VU_Y16
+  - get: L:E_CB_122VU_Y17
+  - get: L:E_CB_122VU_Y22
+  - get: L:E_CB_122VU_Y23
+  - get: L:E_CB_122VU_Z04
+  - get: L:E_CB_122VU_Z05
+  - get: L:E_CB_122VU_Z06
+  - get: L:E_CB_122VU_Z07
+  - get: L:E_CB_122VU_Z08
+  - get: L:E_CB_122VU_Z09
+  - get: L:E_CB_122VU_Z12
+  - get: L:E_CB_122VU_Z13
+  - get: L:E_CB_122VU_Z14
+  - get: L:E_CB_122VU_Z15
+  - get: L:E_CB_122VU_Z16
+  - get: L:E_CB_122VU_Z20
+  - get: L:E_CB_122VU_Z22
+  - get: L:E_CB_122VU_Z23
+
+  # V3: circuit breakers, panel 123VU
+  - get: L:E_CB_123VU_AB01
+  - get: L:E_CB_123VU_AB09
+  - get: L:E_CB_123VU_AB12
+
+  # V3: circuit breakers, panel 2000VU
+  - get: L:E_CB_2000VU_F01
+  - get: L:E_CB_2000VU_J06
+  - get: L:E_CB_2000VU_J07
+  - get: L:E_CB_2000VU_J08
+
+  # V3: circuit breakers, panel 2001VU
+  - get: L:E_CB_2001VU_A01
+  - get: L:E_CB_2001VU_A02
+  - get: L:E_CB_2001VU_A03
+  - get: L:E_CB_2001VU_A04
+  - get: L:E_CB_2001VU_A06
+  - get: L:E_CB_2001VU_A08
+  - get: L:E_CB_2001VU_B04
+  - get: L:E_CB_2001VU_B06
+
+  # V3: circuit breakers, panel 49VU
+  - get: L:E_CB_49VU_A01
+  - get: L:E_CB_49VU_A02
+  - get: L:E_CB_49VU_A03
+  - get: L:E_CB_49VU_A04
+  - get: L:E_CB_49VU_A05
+  - get: L:E_CB_49VU_A06
+  - get: L:E_CB_49VU_A07
+  - get: L:E_CB_49VU_A08
+  - get: L:E_CB_49VU_A09
+  - get: L:E_CB_49VU_A10
+  - get: L:E_CB_49VU_A11
+  - get: L:E_CB_49VU_A12
+  - get: L:E_CB_49VU_A13
+  - get: L:E_CB_49VU_A14
+  - get: L:E_CB_49VU_B01
+  - get: L:E_CB_49VU_B02
+  - get: L:E_CB_49VU_B05
+  - get: L:E_CB_49VU_B06
+  - get: L:E_CB_49VU_B07
+  - get: L:E_CB_49VU_B08
+  - get: L:E_CB_49VU_B09
+  - get: L:E_CB_49VU_B10
+  - get: L:E_CB_49VU_B11
+  - get: L:E_CB_49VU_B12
+  - get: L:E_CB_49VU_B14
+  - get: L:E_CB_49VU_C01
+  - get: L:E_CB_49VU_C02
+  - get: L:E_CB_49VU_C07
+  - get: L:E_CB_49VU_C09
+  - get: L:E_CB_49VU_C10
+  - get: L:E_CB_49VU_C11
+  - get: L:E_CB_49VU_C12
+  - get: L:E_CB_49VU_C13
+  - get: L:E_CB_49VU_C14
+  - get: L:E_CB_49VU_D02
+  - get: L:E_CB_49VU_D03
+  - get: L:E_CB_49VU_D04
+  - get: L:E_CB_49VU_D05
+  - get: L:E_CB_49VU_D06
+  - get: L:E_CB_49VU_D08
+  - get: L:E_CB_49VU_D09
+  - get: L:E_CB_49VU_D10
+  - get: L:E_CB_49VU_D11
+  - get: L:E_CB_49VU_D12
+  - get: L:E_CB_49VU_D13
+  - get: L:E_CB_49VU_E01
+  - get: L:E_CB_49VU_E02
+  - get: L:E_CB_49VU_E03
+  - get: L:E_CB_49VU_E04
+  - get: L:E_CB_49VU_E05
+  - get: L:E_CB_49VU_E06
+  - get: L:E_CB_49VU_E07
+  - get: L:E_CB_49VU_E09
+  - get: L:E_CB_49VU_E10
+  - get: L:E_CB_49VU_E11
+  - get: L:E_CB_49VU_E12
+  - get: L:E_CB_49VU_E13
+  - get: L:E_CB_49VU_E14
+  - get: L:E_CB_49VU_F01
+  - get: L:E_CB_49VU_F02
+  - get: L:E_CB_49VU_F03
+  - get: L:E_CB_49VU_F04
+  - get: L:E_CB_49VU_F06
+  - get: L:E_CB_49VU_F09
+  - get: L:E_CB_49VU_F11
+  - get: L:E_CB_49VU_G01
+  - get: L:E_CB_49VU_G02
+  - get: L:E_CB_49VU_G03
+  - get: L:E_CB_49VU_G06
+  - get: L:E_CB_49VU_G07
+  - get: L:E_CB_49VU_G09
+  - get: L:E_CB_49VU_G10
+  - get: L:E_CB_49VU_G11
+  - get: L:E_CB_49VU_G12
+  - get: L:E_CB_49VU_G13
+  - get: L:E_CB_49VU_G14
+  - get: L:E_CB_49VU_H01
+  - get: L:E_CB_49VU_H04
+  - get: L:E_CB_49VU_H08
+  - get: L:E_CB_49VU_H10
+  - get: L:E_CB_49VU_H11
+  - get: L:E_CB_49VU_H14
+  - get: L:E_CB_49VU_HA01
+  - get: L:E_CB_49VU_HA02
+  - get: L:E_CB_49VU_HA03
+  - get: L:E_CB_49VU_HA04
+  - get: L:E_CB_49VU_HA05
+  - get: L:E_CB_49VU_HA06
+  - get: L:E_CB_49VU_HA07
+  - get: L:E_CB_49VU_HA08
+  - get: L:E_CB_49VU_HA09
+  - get: L:E_CB_49VU_HA10
+  - get: L:E_CB_49VU_HA11
+  - get: L:E_CB_49VU_HA12
+  - get: L:E_CB_49VU_HA14
+
+
+# Checked when someone joins and every 30 s. Only put things here where the value is
+# the position (switches, knobs, covers, breakers). NOT push buttons or endless knobs,
+# the Fenix counts their clicks so writing one presses it.
+match:
+  - L:A_FC_ELEVATOR_TRIM
+  - L:A_FC_SPEEDBRAKE
+  - A:FUEL TANK *
+  - A:PAYLOAD STATION *
+  - A:TRANSPONDER CODE:1
+  - L:E_CB_*
+  - L:S_FCU_EFIS1_BARO_MODE
+  - L:S_FCU_EFIS1_ND_MODE
+  - L:S_FCU_EFIS1_ND_ZOOM
+  - L:S_FCU_EFIS1_NAV1
+  - L:S_FCU_EFIS1_NAV2
+  - L:S_FCU_EFIS2_BARO_MODE
+  - L:S_FCU_EFIS2_ND_MODE
+  - L:S_FCU_EFIS2_ND_ZOOM
+  - L:S_FCU_EFIS2_NAV1
+  - L:S_FCU_EFIS2_NAV2
+  - L:A_DISPLAY_BRIGHTNESS_CO
+  - L:A_DISPLAY_BRIGHTNESS_FO
+  - L:A_DISPLAY_BRIGHTNESS_CI_OUTER
+  - L:A_DISPLAY_BRIGHTNESS_FI_OUTER
+  - L:A_DISPLAY_BRIGHTNESS_CI
+  - L:A_DISPLAY_BRIGHTNESS_FI
+  - L:A_MIP_LOUDSPEAKER_CAPT
+  - L:A_MIP_LOUDSPEAKER_FO
+  - L:S_MIP_LIGHT_CONSOLEFLOOR_CAPT
+  - L:S_MIP_LIGHT_CONSOLEFLOOR_FO
+  - L:S_MIP_BRAKE_FAN
+  - L:S_FC_MIP_ANTI_SKID
+  - L:S_MIP_CLOCK_UTC
+  - L:S_MIP_GEAR
+  - L:A_MIP_LIGHTING_MAP_L
+  - L:A_MIP_LIGHTING_MAP_R
+  - L:A_FCU_LIGHTING
+  - L:A_FCU_LIGHTING_TEXT
+  - L:A_CHART_LIGHT_TEMP_CAPT
+  - L:A_CHART_LIGHT_TEMP_FO
+  - L:S_FC_CAPT_TILLER_PEDAL_DISCONNECT
+  - L:S_FC_FO_TILLER_PEDAL_DISCONNECT
+  - L:S_DISPLAY_ATT_HDG
+  - L:S_DISPLAY_AIR_DATA
+  - L:S_DISPLAY_EIS_DMC
+  - L:S_DISPLAY_ECAM_ND_XFR
+  - L:A_DISPLAY_BRIGHTNESS_ECAM_U
+  - L:A_DISPLAY_BRIGHTNESS_ECAM_L
+  - L:S_ECAM_EMER_CANCEL_Cover
+  - L:S_PED_RMP1_NAV_Cover
+  - L:S_PED_RMP1_POWER
+  - L:S_PED_RMP2_NAV_Cover
+  - L:S_PED_RMP2_POWER
+  - L:S_ENG_MASTER_1
+  - L:S_ENG_MASTER_2
+  - L:S_ENG_MODE
+  - L:A_WR_GAIN
+  - L:S_WR_MULTISCAN
+  - L:A_WR_TILT
+  - L:S_WR_MODE
+  - L:S_WR_SYS
+  - L:S_WR_PRED_WS
+  - L:S_XPDR_OPERATION
+  - L:S_XPDR_ATC
+  - L:S_XPDR_ALTREPORTING
+  - L:S_TCAS_RANGE
+  - L:S_XPDR_MODE
+  - L:A_MIP_LIGHTING_FLOOD_MAIN
+  - L:A_PED_LIGHTING_PEDESTAL
+  - L:A_MIP_LIGHTING_FLOOD_PEDESTAL
+  - L:S_FC_FLAPS
+  - L:S_MIP_PARKING_BRAKE
+  - L:S_OH_ELT_Cover
+  - L:S_OH_HYD_BLUE_PUMP_OVERRIDE_Cover
+  - L:S_OH_HYD_BLUE_PUMP_OVERRIDE
+  - L:S_OH_HYD_LMV_GREEN_Cover
+  - L:S_OH_HYD_LMV_GREEN
+  - L:S_OH_HYD_LMV_BLUE_Cover
+  - L:S_OH_HYD_LMV_BLUE
+  - L:S_OH_HYD_LMV_YELLOW_Cover
+  - L:S_OH_HYD_LMV_YELLOW
+  - L:S_OH_AFT_FADEC_GND_1_Cover
+  - L:S_OH_AFT_FADEC_GND_1
+  - L:S_OH_AFT_FADEC_GND_2_Cover
+  - L:S_OH_AFT_FADEC_GND_2
+  - L:A_OH_LIGHTING_READING_CAPT
+  - L:A_OH_LIGHTING_READING_FO
+  - L:S_AUDIO_SWITCHING
+  - L:S_OH_COCKPIT_DOOR_VIDEO
+  - L:S_OH_NAV_IR1_MODE
+  - L:S_OH_NAV_IR3_MODE
+  - L:S_OH_NAV_IR2_MODE
+  - L:S_OH_NAV_DATA_DISP
+  - L:S_OH_NAV_SYS_DISP
+  - L:S_PED_RMP3_NAV_Cover
+  - L:S_PED_RMP3_POWER
+  - L:S_OH_FLT_CTL_ELAC_1
+  - L:S_OH_FLT_CTL_ELAC_2
+  - L:S_OH_FLT_CTL_SEC_1
+  - L:S_OH_FLT_CTL_SEC_2
+  - L:S_OH_FLT_CTL_SEC_3
+  - L:S_OH_FLT_CTL_FAC_1
+  - L:S_OH_FLT_CTL_FAC_2
+  - L:S_OH_FIRE_ENG1_BUTTON_Cover
+  - L:S_OH_FIRE_ENG2_BUTTON_Cover
+  - L:S_OH_FIRE_APU_BUTTON_Cover
+  - L:S_OH_HYD_ENG_1_PUMP
+  - L:S_OH_HYD_ENG_2_PUMP
+  - L:S_OH_HYD_RAT_MAN_ON_Cover
+  - L:S_OH_HYD_BLUE_ELEC_PUMP
+  - L:S_OH_HYD_BLUE_ELEC_PUMP_Cover
+  - L:S_OH_HYD_PTU
+  - L:S_OH_FUEL_XFEED
+  - L:S_OH_FUEL_LEFT_1
+  - L:S_OH_FUEL_LEFT_2
+  - L:S_OH_FUEL_CENTER_1
+  - L:S_OH_FUEL_CENTER_2
+  - L:S_OH_FUEL_RIGHT_1
+  - L:S_OH_FUEL_RIGHT_2
+  - L:S_OH_FUEL_MODE_SEL
+  - L:S_OH_ELEC_BAT1
+  - L:S_OH_ELEC_BAT2
+  - L:S_OH_ELEC_COMMERCIAL
+  - L:S_OH_ELEC_AC_ESS_FEED
+  - L:S_OH_ELEC_GALY
+  - L:S_OH_ELEC_IDG1_Cover
+  - L:S_OH_ELEC_IDG2_Cover
+  - L:S_OH_ELEC_GEN1
+  - L:S_OH_ELEC_GEN2
+  - L:S_OH_ELEC_APU_GENERATOR
+  - L:S_OH_PNEUMATIC_CARGO_AFT_ISOL_VALVE
+  - L:S_OH_PNEUMATIC_HOT_AIR_AFT_CARGO
+  - L:A_OH_PNEUMATIC_CARGO_AFT_TEMP
+  - L:S_OH_EVAC_COMMAND_Cover
+  - L:S_OH_EVAC_CAPT_PURSER
+  - L:S_OH_ELEC_EMER_GEN_TEST_Cover
+  - L:S_OH_ELEC_GEN1_LINE
+  - L:S_OH_ELEC_EMER_GEN_MAN_ON_Cover
+  - L:S_OH_GPWS_TERR
+  - L:S_OH_GPWS_SYS
+  - L:S_OH_GPWS_GS_MODE
+  - L:S_OH_GPWS_FLAP_MODE
+  - L:S_OH_GPWS_LDG_FLAP3
+  - L:S_OH_OXYGEN_HIGH_ALT
+  - L:S_OH_OXYGEN_HIGH_ALT_Cover
+  - L:S_OH_OXYGEN_MASK_MAN_ON_Cover
+  - L:S_OH_OXYGEN_CREW_OXYGEN
+  - L:S_OH_CALLS_EMER_Cover
+  - L:S_OH_PNEUMATIC_ENG1_BLEED
+  - L:S_OH_PNEUMATIC_ENG2_BLEED
+  - L:S_OH_PNEUMATIC_APU_BLEED
+  - L:S_OH_PNEUMATIC_RAM_AIR
+  - L:S_OH_PNEUMATIC_RAM_AIR_Cover
+  - L:S_OH_PNEUMATIC_HOT_AIR
+  - L:S_OH_PNEUMATIC_XBLEED_SELECTOR
+  - L:S_OH_PNEUMATIC_PACK_1
+  - L:S_OH_PNEUMATIC_PACK_2
+  - L:S_OH_PNEUMATIC_PACK_FLOW
+  - L:A_OH_PNEUMATIC_COCKPIT_TEMP
+  - L:A_OH_PNEUMATIC_FWD_TEMP
+  - L:A_OH_PNEUMATIC_AFT_TEMP
+  - L:S_OH_PNEUMATIC_ECON_FLOW
+  - L:S_OH_CARGO_DISC_1_OLD_LAYOUT_Cover
+  - L:S_OH_CARGO_DISC_2_OLD_LAYOUT_Cover
+  - L:S_OH_PNEUMATIC_BLOWER
+  - L:S_OH_PNEUMATIC_EXTRACT
+  - L:S_OH_PNEUMATIC_CAB_FANS
+  - L:S_OH_ENG_MANSTART_1
+  - L:S_OH_ENG_MANSTART_1_Cover
+  - L:S_OH_ENG_MANSTART_2
+  - L:S_OH_ENG_MANSTART_2_Cover
+  - L:S_OH_ENG_N1_MODE_1
+  - L:S_OH_ENG_N1_MODE_1_Cover
+  - L:S_OH_ENG_N1_MODE_2
+  - L:S_OH_ENG_N1_MODE_2_Cover
+  - L:S_MISC_WIPER_CAPT
+  - L:S_MISC_WIPER_FO
+  - L:S_OH_PNEUMATIC_WING_ANTI_ICE
+  - L:S_OH_PNEUMATIC_ENG1_ANTI_ICE
+  - L:S_OH_PNEUMATIC_ENG2_ANTI_ICE
+  - L:S_OH_PROBE_HEAT
+  - L:S_OH_PNEUMATIC_PRESS_MODE
+  - L:A_OH_PNEUMATIC_LDG_ELEV
+  - L:S_OH_PNEUMATIC_DITCHING
+  - L:S_OH_PNEUMATIC_DITCHING_Cover
+  - L:S_OH_EXT_LT_STROBE
+  - L:S_OH_EXT_LT_BEACON
+  - L:S_OH_EXT_LT_WING
+  - L:S_OH_EXT_LT_NAV_LOGO
+  - L:S_OH_EXT_LT_RWY_TURNOFF
+  - L:S_OH_EXT_LT_LANDING_L
+  - L:S_OH_EXT_LT_LANDING_R
+  - L:S_OH_EXT_LT_LANDING_BOTH
+  - L:S_OH_EXT_LT_NOSE
+  - L:S_OH_ELEC_APU_MASTER
+  - L:A_OH_LIGHTING_OVD
+  - L:S_OH_IN_LT_ICE
+  - L:S_OH_INT_LT_DOME
+  - L:S_OH_IN_LT_ANN_LT
+  - L:S_OH_INT_LT_EMER
+  - L:S_OH_SIGNS
+  - L:S_OH_SIGNS_SMOKING
+  - L:S_OH_FUEL_ACT
+  - L:S_GALLEY_FWD_BREAKERS_COVER
+  - L:S_GALLEY_AFT_BREAKERS_COVER

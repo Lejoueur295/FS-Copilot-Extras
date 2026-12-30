@@ -1,0 +1,20 @@
+{
+  "dependencies": [],
+  "content_type": "MISC",
+  "title": "FS Copilot",
+  "manufacturer": "",
+  "creator": "Yury Scherbakov",
+  "package_version": "1.4.2",
+  "minimum_game_version": "1.6.34",
+  "minimum_compatibility_version": "6.34.0.169",
+  "export_type": "Community",
+  "builder": "Microsoft Flight Simulator 2024",
+  "package_order_hint": "PANEL_PATCH",
+  "release_notes": {
+    "neutral": {
+      "LastUpdate": "",
+      "OlderHistory": ""
+    }
+  },
+  "total_package_size": "689235"
+}

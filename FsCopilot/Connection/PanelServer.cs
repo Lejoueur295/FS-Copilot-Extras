@@ -27,6 +27,7 @@ public sealed class PanelServer : IDisposable
     private readonly BehaviorSubject<bool> _bindFailed = new(false);
     private readonly CompositeDisposable _d = new();
     private readonly Subject<PointerEvent> _events = new();
+    private readonly Subject<(string Key, string Page, bool Beat)> _pages = new();
     private int _undelivered;
 
     private volatile string[] _pointerKeys = [];
@@ -41,6 +42,39 @@ public sealed class PanelServer : IDisposable
 
     /// <summary>Gestures from local panels, unstamped (no Session/Seq yet).</summary>
     public IObservable<PointerEvent> Events => _events.ObserveOn(TaskPoolScheduler.Default);
+
+    // The page a tablet now shows (Beat: the periodic repeat from the pilot in control).
+    public IObservable<(string Key, string Page, bool Beat)> Pages => _pages.ObserveOn(TaskPoolScheduler.Default);
+
+    // A350 failures from the tablet: one started or reset (Ids is one id, List false), or the pilot in control's
+    // active failures (Ids one per line, List true). Ids are JSON values as text.
+    private readonly Subject<(string Ids, bool Fail, bool List)> _failures = new();
+    public IObservable<(string Ids, bool Fail, bool List)> Failures => _failures.ObserveOn(TaskPoolScheduler.Default);
+
+    public void SendFailure(string ids, bool fail, bool list) => Broadcast(Json(w =>
+    {
+        w.WriteString("t", "failure");
+        if (list)
+        {
+            w.WriteStartArray("list");
+            foreach (var id in ids.Split('\n', StringSplitOptions.RemoveEmptyEntries)) w.WriteStringValue(id);
+            w.WriteEndArray();
+        }
+        else
+        {
+            w.WriteString("id", ids);
+            w.WriteBoolean("fail", fail);
+        }
+    }));
+
+    // Tells this PC's tablet which page the other pilot's tablet shows.
+    public void SendPage(string key, string page, bool beat) => Route(key, Json(w =>
+    {
+        w.WriteString("t", "efbpage");
+        w.WriteString("key", key);
+        w.WriteString("page", page);
+        w.WriteBoolean("beat", beat);
+    }));
 
     public PanelServer()
     {
@@ -82,6 +116,84 @@ public sealed class PanelServer : IDisposable
         Broadcast(StateJson());
     }
 
+    private IReadOnlyList<Simulation.ExtraPage> _keptPages = [];
+
+    // The page values each display keeps the same as the other pilot's (the aircraft's Extras file).
+    public void SetPages(IReadOnlyList<Simulation.ExtraPage> pages)
+    {
+        if (_keptPages.SequenceEqual(pages)) return;
+        _keptPages = pages;
+        Broadcast(ConfigJson());
+    }
+
+    private IReadOnlyDictionary<string, Simulation.WasmDisplay> _wasm = new Dictionary<string, Simulation.WasmDisplay>();
+
+    // The displays the aircraft draws itself whose clicks are shared, by their address on this PC.
+    public void SetWasm(IReadOnlyDictionary<string, Simulation.WasmDisplay> displays)
+    {
+        if (_wasm.Count == displays.Count && displays.All(d => _wasm.TryGetValue(d.Key, out var was) && was == d.Value)) return;
+        _wasm = displays;
+        Broadcast(ConfigJson());
+        // A panel entering pointer mode stays locked until it hears a state.
+        Broadcast(StateJson());
+    }
+
+    private Simulation.ExtraScreens? _extra;
+
+    // What the Extras file says about the displays besides the pages: own parts, session fields, the real
+    // keyboard.
+    public void SetExtra(Simulation.ExtraScreens? extra)
+    {
+        if (ReferenceEquals(_extra, extra)) return;
+        _extra = extra;
+        Broadcast(ConfigJson());
+    }
+
+    private readonly Subject<(string Field, string Value)> _fields = new();
+
+    // The text of a session field on this PC. It may be personal: never logged.
+    public IObservable<(string Field, string Value)> Fields => _fields.ObserveOn(TaskPoolScheduler.Default);
+
+    /// <param name="box">From FS Copilot's own box: it goes in whoever is in control. Empty: the box was emptied.</param>
+    public void SendField(string field, string value, bool box = false) => Broadcast(Json(w =>
+    {
+        w.WriteString("t", "field");
+        if (box) w.WriteBoolean("box", true);
+        w.WriteString("field", field);
+        w.WriteString("value", value);
+    }));
+
+    private readonly Subject<Unit> _touched = new();
+
+    // This pilot clicked a part of a display that isn't shared (Extras, private:), or sent it a route from the
+    // tablet.
+    public IObservable<Unit> Touched => _touched.AsObservable();
+
+    private readonly Subject<(string Key, string Json)> _displays = new();
+
+    // What a display that is compared with the other pilot's shows now (or a flight plan for theirs).
+    public IObservable<(string Key, string Json)> Displays => _displays.ObserveOn(TaskPoolScheduler.Default);
+
+    /// <param name="mine">This pilot was the last to touch the displays: the other PC takes over what this one has.</param>
+    public void SendDisplays(string key, string json, bool mine) => Route(key, Json(w =>
+    {
+        w.WriteString("t", "displays");
+        w.WriteString("key", key);
+        w.WriteBoolean("mine", mine);
+        w.WritePropertyName("data");
+        w.WriteRawValue(json);
+    }));
+
+    private volatile bool _mine = true;
+
+    // Who was the last to touch the displays.
+    public void SetMine(bool mine)
+    {
+        if (_mine == mine) return;
+        _mine = mine;
+        Broadcast(StateJson());
+    }
+
     public void SetSync(string sync, bool isMaster)
     {
         if (_syncState == sync && _isMaster == isMaster) return;
@@ -90,15 +202,36 @@ public sealed class PanelServer : IDisposable
         Broadcast(StateJson());
     }
 
-    public void Send(PointerEvent e) => Route(e.Key, Json(w =>
+    private readonly Subject<(int Id, string Result, string Page, int Waited)> _done = new();
+    // A display finished the gesture sent with this id.
+    public IObservable<(int Id, string Result, string Page, int Waited)> Finished => _done.ObserveOn(TaskPoolScheduler.Default);
+
+    // Whether a panel with this key is connected, and whether it reports finished gestures.
+    public Simulation.ReplayOrder.Panel PanelOf(string key)
+    {
+        var found = Simulation.ReplayOrder.Panel.None;
+        foreach (var socket in _sockets.Keys)
+        {
+            if (!socket.HasName(key)) continue;
+            if (socket.Reports) return Simulation.ReplayOrder.Panel.Reports;
+            found = Simulation.ReplayOrder.Panel.NoReports;
+        }
+        return found;
+    }
+
+    // id (0: none) comes back in Finished, more: gestures for this panel still waiting here.
+    public void Send(PointerEvent e, int id = 0, int more = 0) => Route(e.Key, Json(w =>
     {
         w.WriteString("t", "pointer");
         w.WriteStartObject("msg");
         w.WriteNumber("v", 5);
+        if (id > 0) w.WriteNumber("id", id);
+        if (more > 0) w.WriteNumber("more", more);
         w.WriteString("k", e.Kind == PointerKind.Drag ? "drag" : "press");
         w.WriteString("key", e.Key);
         w.WriteNumber("button", e.Button);
         w.WriteNumber("gap", e.GapMs);
+        if (e.Extra.Length > 0) w.WriteString("x", e.Extra);
         if (e.Kind == PointerKind.Drag)
         {
             w.WriteStartArray("path");
@@ -273,7 +406,7 @@ public sealed class PanelServer : IDisposable
                 return;
             }
             message.Write(buffer, 0, result.Count);
-            if (message.Length > 256 * 1024) return; // no legitimate panel message is this big
+            if (message.Length > 1024 * 1024) return; // no legitimate panel message is this big: a long flight plan is 200 KB
             if (!result.EndOfMessage) continue;
 
             var text = Encoding.UTF8.GetString(message.GetBuffer(), 0, (int)message.Length);
@@ -298,6 +431,7 @@ public sealed class PanelServer : IDisposable
                 var name = json.String("name");
                 if (name.Length == 0) return;
                 var rect = RectOf(json);
+                if (json.Double("order") > 0) socket.Reports = true;
                 var changed = socket.SetName(name, rect);
                 Log.Debug("[PanelServer] Hello from {Name} rect {Rect} ({Url})",
                     name, rect == null ? "(none)" : $"{rect[0]}x{rect[1]}", json.String("url"));
@@ -317,8 +451,54 @@ public sealed class PanelServer : IDisposable
             case "pointer":
                 HandlePointer(json);
                 break;
+            case "done":
+                _done.OnNext(((int)json.Double("id"), json.String("r"), json.String("page"), (int)json.Double("waited")));
+                break;
             case "stats":
                 Log.Debug("[PanelServer] Panel stats: {Stats}", text);
+                break;
+            case "failure":
+                if (json.TryGetProperty("list", out var list) && list.ValueKind == JsonValueKind.Array)
+                {
+                    var ids = list.EnumerateArray()
+                        .Where(v => v.ValueKind == JsonValueKind.String)
+                        .Select(v => v.GetString() ?? "")
+                        .Where(v => v.Length is > 0 and <= 64 && !v.Contains('\n'))
+                        .Take(200).ToArray();
+                    if (ids.Length > 0) _failures.OnNext((string.Join('\n', ids), true, true));
+                    return;
+                }
+                var failId = json.String("id");
+                if (failId.Length is 0 or > 64 || failId.Contains('\n')) return;
+                var fail = json.TryGetProperty("fail", out var f) && f.ValueKind == JsonValueKind.True;
+                Log.Information("[PanelServer] Failure {Id} {What} on this PC", failId, fail ? "started" : "reset");
+                _failures.OnNext((failId, fail, false));
+                break;
+
+            case "field":
+                var field = json.String("field");
+                var value = json.String("value");
+                if (value.Length is 0 or > 200 || _extra?.Shares(field) != true) return;
+                _fields.OnNext((field, value));
+                break;
+
+            case "touched":
+                _touched.OnNext(Unit.Default);
+                break;
+
+            case "displays":
+                var shown = json.String("key");
+                if (_extra?.Compares(shown) != true || !json.TryGetProperty("data", out var what) || what.ValueKind != JsonValueKind.Object) return;
+                _displays.OnNext((shown, what.GetRawText()));
+                break;
+
+            case "efbpage":
+                var pageKey = json.String("key");
+                var page = json.String("page");
+                if (pageKey.Length == 0 || page.Length == 0 || page.Length > 64) return;
+                var beat = json.TryGetProperty("beat", out var b) && b.ValueKind == JsonValueKind.True;
+                if (!beat) Log.Debug("[PanelServer] {Key} shows page {Page}", pageKey, page);
+                _pages.OnNext((pageKey, page, beat));
                 break;
         }
     }
@@ -338,6 +518,8 @@ public sealed class PanelServer : IDisposable
         if (key.Length == 0) return;
         var button = (byte)msg.Double("button");
         var gap = (ushort)Math.Clamp(msg.Double("gap"), 0, 1000);
+        var extra = msg.String("x");
+        if (extra.Length > PointerEvent.MaxExtra) extra = "";
 
         switch (msg.String("k"))
         {
@@ -346,7 +528,7 @@ public sealed class PanelServer : IDisposable
                 var ny = (float)msg.Double("ny");
                 _events.OnNext(new PointerEvent(key, 0, 0, 0, PointerKind.Press, button,
                     (ushort)Math.Clamp(msg.Double("hold"), 0, 1500), gap,
-                    nx, ny, (float)msg.Double("ux", nx), (float)msg.Double("uy", ny), PointerEvent.NoPath));
+                    nx, ny, (float)msg.Double("ux", nx), (float)msg.Double("uy", ny), PointerEvent.NoPath, extra));
                 break;
             case "drag":
                 if (!msg.TryGetProperty("path", out var path) || path.ValueKind != JsonValueKind.Array) return;
@@ -365,17 +547,129 @@ public sealed class PanelServer : IDisposable
                 var first = points[0];
                 var last = points[^1];
                 _events.OnNext(new PointerEvent(key, 0, 0, 0, PointerKind.Drag, button, 0, gap,
-                    first.X, first.Y, last.X, last.Y, points.ToArray()));
+                    first.X, first.Y, last.X, last.Y, points.ToArray(), extra));
                 break;
         }
+    }
+
+    private volatile string? _seat;
+
+    // This pilot's seat for the A350 EFB option ("cpt", "fo" or null: leave it).
+    public void SetSeat(string? seat)
+    {
+        _seat = seat is "cpt" or "fo" ? seat : null;
+        Broadcast(ConfigJson());
     }
 
     private string ConfigJson() => Json(w =>
     {
         w.WriteString("t", "config");
+        if (_seat != null) w.WriteString("seat", _seat);
+        // Test mode (FSC_LOOPBACK=1): the bridge lets this PC's own MFD clicks select the mirrored cursor.
+        if (Environment.GetEnvironmentVariable("FSC_LOOPBACK") == "1") w.WriteBoolean("loopback", true);
         w.WriteStartArray("pointer");
         foreach (var key in _pointerKeys) w.WriteStringValue(key);
         w.WriteEndArray();
+        w.WriteStartObject("wasm");
+        foreach (var (address, d) in _wasm)
+        {
+            w.WriteStartObject(address);
+            w.WriteString("key", d.Key);
+            if (d.Page != null) w.WriteString("page", d.Page);
+            w.WriteBoolean("hover", d.Hover);
+            w.WriteBoolean("clicks", d.Clicks);
+            w.WriteEndObject();
+        }
+        w.WriteEndObject();
+        w.WriteStartArray("pages");
+        foreach (var p in _keptPages)
+        {
+            w.WriteStartObject();
+            w.WriteString("screen", p.Screen);
+            w.WriteString("read", p.Read);
+            w.WriteString("name", p.Variable);
+            if (p.Set != null) w.WriteString("set", p.Set);
+            if (p.Toggle != null) w.WriteString("toggle", p.Toggle);
+            if (p.Up != null) w.WriteString("up", p.Up);
+            if (p.Down != null) w.WriteString("down", p.Down);
+            w.WritePropertyName("with");
+            w.WriteRawValue(p.With);
+            w.WriteEndObject();
+        }
+        w.WriteEndArray();
+        if (_extra is not { } x) return;
+        w.WriteStartArray("private");
+        foreach (var id in x.Private) w.WriteStringValue(id);
+        w.WriteEndArray();
+        w.WriteStartArray("fields");
+        foreach (var f in x.Fields)
+        {
+            w.WriteStartObject();
+            w.WriteString("screen", f.Screen);
+            w.WriteString("field", f.Field);
+            if (f.Event != null) w.WriteString("event", f.Event);
+            w.WriteEndObject();
+        }
+        w.WriteEndArray();
+        w.WriteStartArray("tabs");
+        foreach (var t in x.Tabs)
+        {
+            w.WriteStartObject();
+            w.WriteString("screen", t.Screen);
+            w.WriteString("buttons", t.Buttons);
+            w.WriteString("on", t.On);
+            if (t.Router is not null) w.WriteString("router", t.Router);
+            w.WriteEndObject();
+        }
+        w.WriteEndArray();
+        if (x.Avionics is { } a)
+        {
+            w.WriteStartObject("avionics");
+            w.WriteString("screen", a.Screen);
+            Names("settings", a.Settings);
+            Names("own", a.Own);
+            w.WriteStartArray("values");
+            foreach (var v in a.Values)
+            {
+                w.WriteStartObject();
+                w.WriteString("topic", v.Event);
+                Names("by", v.By);
+                w.WriteString("value", v.Value ?? "");
+                w.WriteEndObject();
+            }
+            w.WriteEndArray();
+            w.WriteStartArray("plans");
+            foreach (var p in a.Plans) w.WriteNumberValue(p);
+            w.WriteEndArray();
+            if (a.EditedWhile is not null)
+            {
+                w.WriteStartObject("editing");
+                w.WriteNumber("plan", a.EditedPlan);
+                w.WriteString("while", a.EditedWhile);
+                w.WriteEndObject();
+            }
+            w.WriteString("suffix", a.PlansName.Length > 0 ? "_" + a.PlansName : "");
+            w.WriteEndObject();
+
+            void Names(string key, IEnumerable<string> names)
+            {
+                w.WriteStartArray(key);
+                foreach (var n in names) w.WriteStringValue(n);
+                w.WriteEndArray();
+            }
+        }
+        if (x.Typed is not { } typed) return;
+        w.WriteStartObject("keyboard");
+        w.WriteString("screen", typed.Screen);
+        w.WriteString("text", typed.Text);
+        w.WriteString("enter", typed.Enter[0][2..]);
+        w.WriteStartArray("enters");
+        foreach (var name in typed.Enter) w.WriteStringValue(name);
+        w.WriteEndArray();
+        w.WriteStartArray("fields");
+        foreach (var screen in typed.Fields) w.WriteStringValue(screen);
+        w.WriteEndArray();
+        w.WriteEndObject();
     });
 
     private string StateJson() => Json(w =>
@@ -383,6 +677,7 @@ public sealed class PanelServer : IDisposable
         w.WriteString("t", "state");
         w.WriteString("sync", _syncState);
         w.WriteString("role", _isMaster ? "master" : "slave");
+        w.WriteBoolean("mine", _mine);
     });
 
     /// <summary>Every helloed key with its rect. A reloading document holds one key on two
@@ -474,6 +769,9 @@ public sealed class PanelServer : IDisposable
 
         /// <summary>Set by {t:"watch"}. Only watchers receive the panel list.</summary>
         public volatile bool Watching;
+
+        // This page says when a replayed gesture has ended (hello with order).
+        public volatile bool Reports;
 
         /// <summary>Records a hello. True when the key is new here or its rect changed.</summary>
         public bool SetName(string name, int[]? rect)

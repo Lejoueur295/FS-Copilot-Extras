@@ -18,7 +18,9 @@ internal sealed class Codecs
     private readonly List<IPacketCodecAdapter> _byId = [];
     private readonly Dictionary<Type, byte> _idByType = new();
     
-    private readonly StringBuilder _schemaParts = new();
+    // Goes up when both PCs must share things in the same new way although the messages look the same (14: each
+    // pilot has an own typed line). Versions with another number can't join.
+    private readonly StringBuilder _schemaParts = new("14;");
 
     /// <summary>
     /// One 64-character digest of every registered packet's shape, in registration order. Peers

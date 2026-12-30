@@ -1,3 +1,22 @@
+# Credits
+
+## This version
+
+- **Who:** [Lejoueur295](https://github.com/Lejoueur295).
+- **What:** made on top of [francescotissera1211's build](https://github.com/francescotissera1211/FsCopilot) 1.5.0, described below. Added:
+  - FsCopilotExtras and the `Extras` files: joined controls, dual input and priority, throttles, typing, displays, session settings;
+  - the Fenix flight computer and tablet sync, and the calmer handover in the bridge;
+  - reworked or new profiles for the aircraft listed in the readme;
+  - weights, state checks, Hoppie CPDLC, the GSX tab and the tested choice of route.
+- **Built on other people's work:**
+  - the A350 profile started from xiprox's, and display pointer, traffic and ATC sharing are xiprox's, extended here;
+  - the PMDG 777 profile started from the one by JF97 and tomkadler;
+  - the Fenix profile started from Hurfi's and the community's, the PC-24 from DKgolfnut's, the A340 from the community's;
+  - the Fenix sidestick, Hoppie and GSX parts follow Hurfi's work, see below.
+- Nobody listed below made, reviewed or supports this version.
+
+---
+
 # Credits: who made what in this build
 
 > ⚠️ **This is an unofficial build that merges several forks.** It is not FS Copilot as its author
@@ -172,6 +191,18 @@ NVDA.
   packet goes through an overseas relay. On a shared virtual LAN (ZeroTier, Tailscale, Radmin VPN,
   n2n, WireGuard) or a real one, a direct link to the partner's address is faster and needs no
   server at all.
+
+### Hurfi
+
+- **Who:** [hurfifx](https://github.com/hurfifx).
+- **What:** the Fenix shared sidestick ([fenix-a320-sidestick](https://github.com/hurfifx/fenix-a320-sidestick)) and
+  Hoppie for both aircraft ([fs-copilot-hoppie](https://github.com/hurfifx/fs-copilot-hoppie)).
+- **How:** Hoppie is used with Hurfi's permission and written anew for this app from that design: the host's PC
+  talks to Hoppie, duplicates go out once, both aircraft get every reply. Changed: Hoppie is only asked when an
+  aircraft asks, over HTTPS, for any aircraft that uses Hoppie itself, and logon codes are not typed into or sent by FS Copilot.
+- **GSX (27 Dec 2026):** the GSX options for the gate, aborting, the regular check and "each aircraft on its own tug" follow
+  [GSX-GitHub-Source-Package](https://github.com/hurfifx/GSX-GitHub-Source-Package) (MIT licence, copyright (c) 2026
+  hurfifx). They are written anew on this app's own GSX code; the rules for asking again for a missing service are Hurfi's.
 
 ### Profile authors
 

@@ -38,9 +38,19 @@ public class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            // The A350 extras run beside FS Copilot, started and stopped with it.
+            Simulation.ExtraAircraft.Said += line => Log.Information("[Extras] {Line}", line.Replace("Extras: ", ""));
+            A350.A350Helper.Start();
             desktop.Exit += (_, _) =>
             {
+                // First, while everything still runs: this pilot's own aircraft options go back before the app
+                // does.
+                Locator.Current.GetService<Coordinator>()?.RestoreAtExit();
+                // The helper puts this pilot's own Fenix settings back once the app is gone.
+                Locator.Current.GetService<FenixSidestickCoordinator>()?.Dispose();
+                Locator.Current.GetService<FenixSyncHelper>()?.Dispose();
                 _appCts.Cancel();
+                A350.A350Helper.Stop();
 
                 // Before the sockets drop, so panels can tell a quit from a crash.
                 Locator.Current.GetService<PanelServer>()?.Shutdown();
@@ -49,6 +59,11 @@ public class App : Application
                 Locator.Current.GetService<ViewModels.ShareViewModel>()?.Dispose();
                 Locator.Current.GetService<Audio.AtcHost>()?.Dispose();
                 Locator.Current.GetService<Audio.AtcReceiver>()?.Dispose();
+                Locator.Current.GetService<GsxSync>()?.Dispose();
+                Locator.Current.GetService<Audio.AtcVoice>()?.Dispose();
+                Locator.Current.GetService<CpdlcSync>()?.Dispose();
+                Locator.Current.GetService<HoppieSync>()?.Dispose();
+                Locator.Current.GetService<JetwaySync>()?.Dispose();
 
                 var net = Locator.Current.GetService<INetwork>();
                 net?.Disconnect();

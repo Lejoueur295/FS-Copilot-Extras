@@ -1,0 +1,35 @@
+# GSX options per aircraft. You don't need this file, the app works fine without it.
+# gate and pushback replace what you ticked in the GSX tab, the rest can only be changed here.
+#
+# - aircraft: part of the aircraft's name in the sim, first match is used
+#             Fenix: FNX_32X   iniBuilds A350: A350   iniBuilds A380: inibuilds-a380
+#
+# Only add what you want to change, and use the same file on both PCs. [ ] = default
+#
+#   who:                   both | host | in_control | send_only | follow_only   whose GSX choices count  [both]
+#   not_shared:            [Boarding, Deboarding, Refueling, Catering, Water, Lavatory, Cleaning, GPU,
+#                           OperateStairs, OperateJetways, DeIce]               not shared, each pilot asks for their own
+#   answers:               true | false     also answer the menu on the other PC  [true]
+#   answer_wait_seconds:   5 to 600         how long to wait for the same question  [15]
+#   follow_delay_seconds:  0 to 120         delay after the other pilot's request  [3]
+#   finish:                first | host | in_control | off   who ends a service for both ("Complete now")  [first]
+#   catch_up:              true | false     get the services already done if you join late  [true]
+#   repair:                true | false     ask again if a service is missing on one PC  [false]
+#   abort:                 true | false     one pilot aborts = both abort  [false]
+#   gate:                  true | false     same gate for both
+#   gate_revoke:           true | false     even if services are already set up at another gate  [false]
+#   gate_force:            true | false     even if AI traffic is there  [false]
+#   auto_operator:         true | false     let GSX pick the handling company  [false]
+#   pushback:              one_tug | shared | own_tugs
+#   tug_wait_seconds:      10 to 600        own_tugs: how long to wait for the second pushback  [90]
+#
+#   set: for the GSX properties in chapter 8.15 of its manual, written when the
+#        aircraft or gate is ready. target = gate, aircraft or handler
+#
+# Example, remove the # to use it:
+#
+# - aircraft: inibuilds-a380
+#   not_shared: [Water, Lavatory]
+#   finish: host
+#   set:
+#     - { target: gate, name: autoSelectOperator, value: true }

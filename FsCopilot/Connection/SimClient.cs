@@ -6,11 +6,12 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.FlightSimulator.SimConnect;
 
 public class SimClient : IDisposable
 {
-    public const string WasmVersion = "1.2.1";
+    public const string WasmVersion = "1.4.2";
 
     private static readonly object DefaultHValue = 1;
 
@@ -66,6 +67,7 @@ public class SimClient : IDisposable
             new($"{appName} (Consumer 2)")
         ];
         _consumer.Aircraft.Subscribe(name => Log.Information("[SimConnect] Loaded aircraft: {Aircraft}", name));
+        _asking = Observable.Interval(WatchTurns.Gap).Subscribe(_ => AskNext());
 
         var readyDefId = RegisterClientStruct<StrMsg>("FSC_READY", producer: false);
         var commBusDefId = RegisterClientStruct<StrMsg>("FSC_BUS_OUT", producer: false);
@@ -196,6 +198,7 @@ public class SimClient : IDisposable
 
     public void Dispose()
     {
+        _asking.Dispose();
         _consumer.Dispose();
         _producer.Dispose();
         foreach (var consumer in _consumers) consumer.Dispose();
@@ -245,6 +248,22 @@ public class SimClient : IDisposable
         if (!_defs.TryGetValue(typeof(T).FullName!, out var defId)) return;
 
         _producer.Post(sim => sim.SetClientData(defId, defId, SIMCONNECT_CLIENT_DATA_SET_FLAG.DEFAULT, 0, def));
+    }
+
+    // Goes out before everything waiting, a newer value replaces one still waiting (sidestick, Fenix).
+    public void SetLatestHighPriority<T>(T def) where T : unmanaged
+    {
+        var key = typeof(T).FullName!;
+        if (!_defs.TryGetValue(key, out var defId)) return;
+        _producer.PostLatest(key, sim => sim.SetClientData(defId, defId, SIMCONNECT_CLIENT_DATA_SET_FLAG.DEFAULT, 0, def));
+    }
+
+    /// <summary>The same for a command: the newest one under <paramref name="key"/> is run.</summary>
+    public void ExecuteLatest(string key, string expression)
+    {
+        if (string.IsNullOrWhiteSpace(expression)) return;
+        _producer.PostLatest(key, sim => sim.SetClientData(_exeDefId, _exeDefId, SIMCONNECT_CLIENT_DATA_SET_FLAG.DEFAULT, 0,
+            new StrMsg { Msg = expression }));
     }
 
     // public void Set(SimConfig config)
@@ -331,8 +350,37 @@ public class SimClient : IDisposable
     public void Execute(string expression)
     {
         if (string.IsNullOrWhiteSpace(expression)) return;
-        _producer.Post(sim => sim.SetClientData(_exeDefId, _exeDefId, SIMCONNECT_CLIENT_DATA_SET_FLAG.DEFAULT, 0,
-            new StrMsg { Msg = expression }));
+        foreach (var piece in Pieces(expression))
+            _producer.Post(sim => sim.SetClientData(_exeDefId, _exeDefId, SIMCONNECT_CLIENT_DATA_SET_FLAG.DEFAULT, 0,
+                new StrMsg { Msg = piece }));
+    }
+
+    // The bridge's client data area holds 200 bytes, so a longer command arrives cut off.
+    internal const int MaxCommand = 199;
+
+    /// <summary>
+    /// Splits a command that is too long for the bridge after its if{ } blocks. The pieces run one
+    /// after the other, so each block must be able to stand on its own.
+    /// </summary>
+    internal static IReadOnlyList<string> Pieces(string expression)
+    {
+        if (expression.Length <= MaxCommand) return [expression];
+        var pieces = new List<string>();
+        var current = string.Empty;
+        foreach (var block in expression.Split("} ", StringSplitOptions.RemoveEmptyEntries)
+                     .Select(b => b.TrimEnd().EndsWith('}') || !b.Contains('{') ? b.Trim() : b.Trim() + " }"))
+        {
+            if (current.Length > 0 && current.Length + 1 + block.Length > MaxCommand)
+            {
+                pieces.Add(current);
+                current = string.Empty;
+            }
+            current = current.Length == 0 ? block : current + " " + block;
+        }
+        if (current.Length > 0) pieces.Add(current);
+        if (pieces.Any(x => x.Length > MaxCommand))
+            Log.Warning("[SimConnect] Command too long for the bridge, it will be cut off: {Command}", expression);
+        return pieces;
     }
 
     public void Set(string name, string? sUnits, object[] values)
@@ -545,6 +593,7 @@ public class SimClient : IDisposable
         if (name.StartsWith("A:")) return SimVar(name[2..], string.IsNullOrWhiteSpace(sUnits) ? "number" : sUnits);
         if (name.StartsWith("H:")) return HVar(name);
         if (name.StartsWith("K:")) return KEvent(name[2..]);
+        if (name.StartsWith("D:")) return PublishedVar(name);
         // B / Z / Others
         if (name.Length > 2 && name[1] == ':') return ClientVar(name, string.IsNullOrWhiteSpace(sUnits) ? "number" : sUnits);
         return Observable.Empty<object>();
@@ -600,6 +649,91 @@ public class SimClient : IDisposable
             }
         }).Replay(1).RefCount());
 
+    // ---- D: values an aircraft publishes for hardware makers (SimConnect client data) ----
+
+    private struct AsDouble { public double V; }
+    private struct AsFloat { public float V; }
+    private struct AsInt { public int V; }
+    private struct AsByte { public byte V; }
+
+    // D:AREA NAME@PLACE:TYPE, as the aircraft's header file has it. The type is double, float, int or bool,
+    // without it, double.
+    internal static (string Area, uint At, string Type)? Published(string name)
+    {
+        var m = Regex.Match(name, @"^D:(?<area>.+)@(?<at>\d+)(:(?<type>double|float|int|bool))?$", RegexOptions.CultureInvariant);
+        return m.Success && uint.TryParse(m.Groups["at"].Value, out var at)
+            ? (m.Groups["area"].Value, at, m.Groups["type"].Success ? m.Groups["type"].Value : "double") : null;
+    }
+
+    private readonly Dictionary<string, DEF> _areas = new();
+
+    // One number for each area, for as long as the app runs.
+    private DEF Area(string name)
+    {
+        lock (_areas)
+        {
+            if (_areas.TryGetValue(name, out var id)) return id;
+            id = _areas[name] = (DEF)Interlocked.Increment(ref _defId);
+            _consumer.Configure(sim => sim.MapClientDataNameToID(name, id), _ => { });
+            return id;
+        }
+    }
+
+    private IObservable<object> PublishedVar(string name)
+    {
+        if (Published(name) is not var (area, at, type)) { Log.Error("[SimConnect] {Name} can't be read: it is D:AREA@PLACE:TYPE", name); return Observable.Empty<object>(); }
+        return (IObservable<object>)_streams.GetOrAdd($"Published_{name}", key => Observable.Create<object>(observer =>
+        {
+            var areaId = Area(area);
+            var defId = (DEF)Interlocked.Increment(ref _defId);
+            var reqId = (REQ)Interlocked.Increment(ref _requestId);
+            var sub = _consumer.SimClientData.ObserveOn(TaskPoolScheduler.Default).Subscribe(e =>
+                {
+                    if ((DEF)e.dwDefineID != defId || e.dwData is not { Length: > 0 }) return;
+                    observer.OnNext(e.dwData[0] switch
+                    {
+                        AsDouble x => x.V, AsFloat x => (double)x.V, AsInt x => (double)x.V, AsByte x => x.V == 0 ? 0.0 : 1.0,
+                        var other => other
+                    });
+                }, observer.OnError, observer.OnCompleted);
+            var defined = _consumer.Configure(sim =>
+            {
+                switch (type)
+                {
+                    case "float": Define<AsFloat>(sim, 4); break;
+                    case "int": Define<AsInt>(sim, 4); break;
+                    case "bool": Define<AsByte>(sim, 1); break;
+                    default: Define<AsDouble>(sim, 8); break;
+                }
+                sim.RequestClientData(areaId, reqId, defId, SIMCONNECT_CLIENT_DATA_PERIOD.VISUAL_FRAME, SIMCONNECT_CLIENT_DATA_REQUEST_FLAG.CHANGED, 0, 0, 0);
+            }, sim =>
+            {
+                sim.RequestClientData(areaId, reqId, defId, SIMCONNECT_CLIENT_DATA_PERIOD.NEVER, SIMCONNECT_CLIENT_DATA_REQUEST_FLAG.DEFAULT, 0, 0, 0);
+                sim.ClearClientDataDefinition(defId);
+            });
+            return () => { sub.Dispose(); defined.Dispose(); };
+
+            void Define<T>(SimConnect sim, uint size) where T : struct
+            {
+                sim.AddToClientDataDefinition(defId, at, size, 0, 0);
+                sim.RegisterStruct<SIMCONNECT_RECV_CLIENT_DATA, T>(defId);
+            }
+        }).Replay(1).RefCount());
+    }
+
+    private readonly WatchTurns _watches = new();
+    private readonly IDisposable _asking;
+
+    private void AskNext()
+    {
+        if (_watches.Next(DateTime.UtcNow) is not { } w) return;
+        if (w.Fresh)
+            _producer.Post(sim => sim.SetClientData(_unwatchDefId, _unwatchDefId,
+                SIMCONNECT_CLIENT_DATA_SET_FLAG.DEFAULT, 0, new VarMsg { Name = w.Name }));
+        _producer.Post(sim => sim.SetClientData(_watchDefId, _watchDefId,
+            SIMCONNECT_CLIENT_DATA_SET_FLAG.DEFAULT, 0, new VarMsg { Name = w.Name, Units = w.Units }));
+    }
+
     private IObservable<object> ClientVar(string datumName, string sUnits) =>
         (IObservable<object>)_streams.GetOrAdd($"ClientVar_{datumName}", key => Observable.Create<object>(observer =>
         {
@@ -608,20 +742,15 @@ public class SimClient : IDisposable
                 .Where(e => (DEF)e.dwDefineID == _varWatchDefId && e.dwData is { Length: > 0 })
                 .Select(e => (VarMsg)e.dwData[0])
                 .Where(e => e.Name.Equals(datumName, StringComparison.InvariantCultureIgnoreCase))
-                .Subscribe(e => observer.OnNext(e.Value),
+                .Subscribe(e => { _watches.Answered(datumName); observer.OnNext(e.Value); },
                     observer.OnError,
                     observer.OnCompleted);
 
-            var watch = Observable.Interval(TimeSpan.FromMilliseconds(1000))
-                .StartWith(0)
-                // _wasmReady
-                // .Where(ready => ready)
-                .Subscribe(_ => _producer.Post(sim => sim.SetClientData(_watchDefId, _watchDefId,
-                    SIMCONNECT_CLIENT_DATA_SET_FLAG.DEFAULT, 0, new VarMsg { Name = datumName, Units = sUnits })));
+            _watches.Add(datumName, sUnits);
 
             return () =>
             {
-                watch.Dispose();
+                _watches.Remove(datumName);
                 sub.Dispose();
                 _producer.Post(sim => sim.SetClientData(_unwatchDefId, _unwatchDefId,
                     SIMCONNECT_CLIENT_DATA_SET_FLAG.DEFAULT, 0, new VarMsg { Name = datumName }));

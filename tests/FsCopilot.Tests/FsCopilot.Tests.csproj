@@ -19,11 +19,29 @@
     </ItemGroup>
 
     <ItemGroup>
+        <Compile Include="..\..\FenixSync\KeyClicks.cs" LinkBase="FenixSync" />
+        <Compile Include="..\..\FenixSync\KeyPress.cs" LinkBase="FenixSync" />
+        <Compile Include="..\..\FenixSync\Route.cs" LinkBase="FenixSync" />
+        <Compile Include="..\..\FenixSync\Arrival.cs" LinkBase="FenixSync" />
+        <Compile Include="..\..\FenixSync\Screen.cs" LinkBase="FenixSync" />
+        <Compile Include="..\..\FenixSync\Fcu.cs" LinkBase="FenixSync" />
+        <Compile Include="..\..\FenixSync\Fms.cs" LinkBase="FenixSync" />
+        <Compile Include="..\..\FenixSync\Names.cs" LinkBase="FenixSync" />
+        <Compile Include="..\..\FenixSync\Stamp.cs" LinkBase="FenixSync" />
+        <Compile Include="..\..\FenixSync\OwnFile.cs" LinkBase="FenixSync" />
+        <Compile Include="..\..\FenixSync\Options.cs" LinkBase="FenixSync" />
+        <Compile Include="..\..\FenixSync\Web.cs" LinkBase="FenixSync" />
         <Using Include="Xunit" />
     </ItemGroup>
 
     <ItemGroup>
         <ProjectReference Include="..\..\FsCopilot\FsCopilot.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Reference Include="Microsoft.FlightSimulator.SimConnect">
+            <HintPath>..\..\FsCopilot\Microsoft.FlightSimulator.SimConnect.dll</HintPath>
+        </Reference>
     </ItemGroup>
 
 </Project>

@@ -1,114 +1,334 @@
+# Airbus A340-300 (iniBuilds, MSFS 2024).
 # Original author: https://discord.com/channels/1454265644416765974/1469625512782725120/1486893272579444848
-# Updated: 2026-03-27 04:05:01
+# Updated: 2026-12-30 05:00:00
+# Reworked from that one, needs our FS Copilot. Use the same file on both PCs.
+# Sticks, pedals, tillers, brakes, weights and options are in Extras/inibuilds-a340.yaml
 
 include:
-  - modules/FSDT_GSX.yaml
   - modules/payload.yaml
   - modules/fuel.yaml
+
+# both tablets and the cabin panel. The other displays
+# are wasm and can't be clicked
+pointer:
+  - iniEfbA340|cpt
+  - iniEfbA340|fo
+  - iniFAPA340
+
+master:
+  # rudder trim switch from both, the position from the pilot in control
+  - get: L:RUDDER_TRIM_TARGET_ANGLE
+
 shared:
-  #DOORS
-  - get: A:INTERACTIVE POINT GOAL:0, Bool
-    set: "1 (>K:TOGGLE_AIRCRAFT_EXIT)"
-  - get: A:INTERACTIVE POINT GOAL:1, Bool
-    set: "2 (>K:TOGGLE_AIRCRAFT_EXIT)"
-  - get: A:INTERACTIVE POINT GOAL:2, Bool
-    set: "3 (>K:TOGGLE_AIRCRAFT_EXIT)"
-  - get: A:INTERACTIVE POINT GOAL:3, Bool
-    set: "4 (>K:TOGGLE_AIRCRAFT_EXIT)" 
-  - get: A:INTERACTIVE POINT GOAL:4, Bool
-    set: "5 (>K:TOGGLE_AIRCRAFT_EXIT)"
-  - get: A:INTERACTIVE POINT GOAL:5, Bool
-    set: "6 (>K:TOGGLE_AIRCRAFT_EXIT)"
-  - get: A:INTERACTIVE POINT GOAL:6, Bool
-    set: "7 (>K:TOGGLE_AIRCRAFT_EXIT)"
-  - get: A:INTERACTIVE POINT GOAL:7, Bool
-    set: "8 (>K:TOGGLE_AIRCRAFT_EXIT)" 
-  - get: A:INTERACTIVE POINT GOAL:8, Bool
-    set: "9 (>K:TOGGLE_AIRCRAFT_EXIT)"
-  - get: A:INTERACTIVE POINT GOAL:9, Bool
-    set: "10 (>K:TOGGLE_AIRCRAFT_EXIT)" 
-  - get: A:INTERACTIVE POINT GOAL:10, Bool
-    set: "11 (>K:TOGGLE_AIRCRAFT_EXIT)"
-#Door Arming
-  - get: L:INI_DOOR0_ARMED
-  - get: L:INI_DOOR1_ARMED
-  - get: L:INI_DOOR2_ARMED
-  - get: L:INI_DOOR3_ARMED
-  - get: L:INI_DOOR4_ARMED
-  - get: L:INI_DOOR5_ARMED
-  - get: L:INI_DOOR6_ARMED
-  - get: L:INI_DOOR7_ARMED
-  - get: L:INI_DOOR8_ARMED
-  - get: L:INI_DOOR9_ARMED
-  - get: L:INI_LOUDSPEAKER_1
-  - get: L:INI_ATC_MSG_CMD
-  - get: L:INI_CPT_CHRONO_BUTTON
-  - get: L:INI_MASTER_WARNING_COMMAND
-  - get: L:INI_MASTER_CAUTION_COMMAND
-  - get: L:INI_1_ALTIMETER_PUSH_COMMAND
-  - get: L:INI_1_ALTIMETER_PULL_COMMAND
-  - get: L:INI_LS_CAPTAIN
-  - get: L:INI_FD1_ON
-  - get: L:INI_EFIS_CPT_CSTR_BUTTON
-  - get: L:INI_EFIS_CPT_FIXES_BUTTON
-  - get: L:INI_EFIS_CPT_VOR_BUTTON
-  - get: L:INI_EFIS_CPT_NDB_BUTTON
-  - get: L:INI_EFIS_CPT_ARPT_BUTTON
-  - get: L:INI_MAP_MODE_CAPT_SWITCH
-  - get: L:INI_MAP_MODE_RANGE_CAPT_SWITCH
-  - get: L:INI_SPD_MACH_BUTTON
-  - get: L:INI_FCU_MANAGED_SPEED_BUTTON
-  - get: L:INI_FCU_SELECTED_SPEED_BUTTON
-  - get: L:INI_AIRSPEED_DIAL
-  - get: L:INI_NORTH_REF_STATE
-  - get: L:INI_FCU_MANAGED_HEADING_BUTTON
-  - get: L:INI_FCU_SELECTED_HEADING_BUTTON
-  - get: L:INI_HEADING_DIAL
-  - get: L:AP6_BUTTON
-  - get: L:INI_FCU_HDG_VS_COMMAND
-  - get: L:INI_AP1_BUTTON
-  - get: L:INI_AP2_BUTTON
-  - get: L:AP8_BUTTON
-  - get: L:INI_FCU_METRIC_STATE
-  - get: L:INI_FCU_ALTITUDE_MODE_COMMAND
-  - get: L:INI_FCU_ALTITUDE_PUSH_COMMAND
-  - get: L:INI_FCU_ALTITUDE_PULL_COMMAND
-  - get: L:INI_ALTITUDE_DIAL
-  - get: L:INI_FCU_LEVEL_OFF_COMMAND
-  - get: L:INI_FCU_PUSH_COMMAND
-  - get: L:INI_FCU_PULL_COMMAND
-  - get: L:INI_VVI_DIAL
-  - get: L:AP7_BUTTON
-  - get: L:INI_LOUDSPEAKER_2
-  - get: L:INI_ATC_MSG_CMD
-  - get: L:INI_FO_CHRONO_BUTTON #FIXED TYPO
-  - get: L:INI_MASTER_WARNING_COMMAND
-  - get: L:INI_MASTER_CAUTION_COMMAND
-  - get: L:INI_2_ALTIMETER_PUSH_COMMAND
-  - get: L:INI_2_ALTIMETER_PULL_COMMAND
-  - get: L:INI_LS_FO
-  - get: L:INI_FD2_ON
-  - get: L:INI_EFIS_FO_CSTR_BUTTON
-  - get: L:INI_EFIS_FO_FIXES_BUTTON
-  - get: L:INI_EFIS_FO_VOR_BUTTON
-  - get: L:INI_EFIS_FO_NDB_BUTTON
-  - get: L:INI_EFIS_FO_ARPT_BUTTON
-  - get: L:INI_MAP_MODE_FO_SWITCH
-  - get: L:INI_MAP_MODE_RANGE_FO_SWITCH
+
+  # --- LEVERS, TRIMS, BRAKES, GEAR, ENGINES ---
   - get: L:INI_IGNITION_KNOB
   - get: L:INI_MIXTURE_RATIO1_HANDLE
   - get: L:INI_MIXTURE_RATIO2_HANDLE
   - get: L:INI_MIXTURE_RATIO3_HANDLE
   - get: L:INI_MIXTURE_RATIO4_HANDLE
-  - get: L:INI_WXR_GAIN
-  - get: L:INI_tcas_mode
-  - get: L:INI_tcas_mode_pedestal
-  - get: L:INI_WXR_SYS_SWITCH
-  - get: L:INI_XPDR_SYS
-  - get: L:INI_GRAVITY_GEAR_COVER
-  - get: L:INI_GRAVITY_GEAR_GUARD_1
-  - get: L:INI_GRAVITY_GEAR_GUARD_2
   - get: L:INI_GRAVITY_GEAR_HANDLE_STATE
+  - get: A:FLAPS HANDLE PERCENT, position 16k
+    set: (>K:FLAPS_SET)
+  - get: L:XMLVAR_RUDDERTRIM_SWITCH_1
+  - get: L:RUDDER_TRIM_RESET_REQ
+    set: "value == 1 ? '1 (>L:RUDDER_TRIM_RESET_REQ)' : ''"
+  - get: L:INI_TILLER_DISC
+  - get: B:AIRLINER_MAN_START_1_Cover
+    set: (>B:AIRLINER_MAN_START_1_Cover_Set)
+  - get: L:INI_ENG1_MAN_START
+  - get: B:AIRLINER_MAN_START_2_Cover
+    set: (>B:AIRLINER_MAN_START_2_Cover_Set)
+  - get: L:INI_ENG2_MAN_START
+  - get: B:AIRLINER_MAN_START_3_Cover
+    set: (>B:AIRLINER_MAN_START_3_Cover_Set)
+  - get: L:INI_ENG3_MAN_START
+  - get: B:AIRLINER_MAN_START_4_Cover
+    set: (>B:AIRLINER_MAN_START_4_Cover_Set)
+  - get: L:INI_ENG4_MAN_START
+  - get: L:INI_BRAKE_FAN_ON
+  - get: L:INI_AUTOBRAKE_LEVEL_LO
+    set: "value == 1 ? '1 (>L:INI_AUTOBRAKE_LEVEL_LO)' : ''"
+  - get: L:INI_AUTOBRAKE_LEVEL_MED
+    set: "value == 1 ? '1 (>L:INI_AUTOBRAKE_LEVEL_MED)' : ''"
+  - get: L:INI_AUTOBRAKE_LEVEL_HI
+    set: "value == 1 ? '1 (>L:INI_AUTOBRAKE_LEVEL_HI)' : ''"
+  - get: L:INI_ANTISKID_SWITCH
+  - get: L:INI_GRAVITY_GEAR_OUTER_GUARD
+  - get: L:INI_GRAVITY_GEAR_LEFT_GUARD
+  - get: L:INI_GRAVITY_GEAR_RIGHT_GUARD
+  - get: L:INI_SPOILERS_ARMED
+    set: (>K:SPOILERS_ARM_SET)
+  - get: L:ATHR_OFF_REQ
+    set: "value == 1 ? '1 (>L:ATHR_OFF_REQ)' : ''"
+  - get: L:INI_PITCH_TRIM_ACTUATOR1_FAILURE
+  - get: L:INI_PITCH_TRIM_ACTUATOR2_FAILURE
+  - get: L:INI_PITCH_TRIM_ACTUATOR3_FAILURE
+  - get: L:INI_RUDDER_TRIM_ACTUATOR1_FAILURE
+  - get: L:INI_RUDDER_TRIM_ACTUATOR2_FAILURE
+  - get: L:INI_SFCC1_FLAPS_FAILURE
+  - get: L:INI_SFCC2_FLAPS_FAILURE
+  - get: L:INI_TRIM_XFR_VALVES_FAILURE
+  - get: L:INI_PARKING_BRAKE_CTL_FAILURE
+  - get: L:INI_ENG1_IGNITION_A_FAILURE
+  - get: L:INI_ENG2_IGNITION_A_FAILURE
+  - get: L:INI_ENG1_IGNITION_B_FAILURE
+  - get: L:INI_ENG2_IGNITION_B_FAILURE
+  - get: A:BRAKE PARKING POSITION, Bool
+    set: (>K:PARKING_BRAKE_SET)
+  - get: L:INI_GEAR_HANDLE_STATUS
+    set: (>B:AIRLINER_GEAR_LEVER_Set)
+  - get: L:INI_SPOILERS_HANDLE_POSITION
+    set: "`${(value * 32767 - 16384)} (>K:AXIS_SPOILER_SET)`"
+  # last one to move them has them
+  - get: L:INI_AUTOTHRUST_TLA:1
+    set: (>L:INI_TLA1_REQUEST)
+  - get: L:INI_AUTOTHRUST_TLA:2
+    set: (>L:INI_TLA2_REQUEST)
+  - get: L:INI_AUTOTHRUST_TLA:3
+    set: (>L:INI_TLA3_REQUEST)
+  - get: L:INI_AUTOTHRUST_TLA:4
+    set: (>L:INI_TLA4_REQUEST)
+  # the AP moves it in the air, so only the pilot in control's counts there
+  - get: A:ELEVATOR TRIM PCT, Percent scaler 16k
+    set: (>K:ELEVATOR_TRIM_SET)
+    flying: pic
+  # never written. If one stays different the switches behind it are sent again
+  - get: A:GENERAL ENG COMBUSTION:1, Bool
+    repair: true
+    fix: [L:INI_MIXTURE_RATIO1_HANDLE, L:INI_IGNITION_KNOB, L:INI_ENG1_MAN_START]
+  - get: A:GENERAL ENG COMBUSTION:2, Bool
+    repair: true
+    fix: [L:INI_MIXTURE_RATIO2_HANDLE, L:INI_IGNITION_KNOB, L:INI_ENG2_MAN_START]
+  - get: A:GENERAL ENG COMBUSTION:3, Bool
+    repair: true
+    fix: [L:INI_MIXTURE_RATIO3_HANDLE, L:INI_IGNITION_KNOB, L:INI_ENG3_MAN_START]
+  - get: A:GENERAL ENG COMBUSTION:4, Bool
+    repair: true
+    fix: [L:INI_MIXTURE_RATIO4_HANDLE, L:INI_IGNITION_KNOB, L:INI_ENG4_MAN_START]
+  - get: A:GEAR HANDLE POSITION, Bool
+    repair: true
+    fix: [L:INI_GEAR_HANDLE_STATUS]
+  - get: L:INI_ATHR_LIGHT, Bool
+    set: 1 (>L:AP8_BUTTON)
+    repair: true
+    pic: true
+  - get: L:INI_AUTOBRAKE_LEVEL
+    set: "value == 5 ? '1 (>L:INI_AUTOBRAKE_LEVEL_LO)' : value == 3 ? '1 (>L:INI_AUTOBRAKE_LEVEL_MED)' : value == 4 ? '1 (>L:INI_AUTOBRAKE_LEVEL_HI)' : current == 5 ? '1 (>L:INI_AUTOBRAKE_LEVEL_LO)' : current == 3 ? '1 (>L:INI_AUTOBRAKE_LEVEL_MED)' : current == 4 ? '1 (>L:INI_AUTOBRAKE_LEVEL_HI)' : ''"
+    repair: true
+    pic: true
+  - get: L:AUTOPILOT_OFF_REQ
+    set: "value == 1 ? '1 (>L:AUTOPILOT_OFF_REQ)' : ''"
+
+  # --- AUTOPILOT PANEL (FCU) ---
+  - get: L:INI_SPD_MACH_BUTTON
+    set: "value == 1 ? '1 (>L:INI_SPD_MACH_BUTTON)' : ''"
+  - get: L:INI_FCU_MANAGED_SPEED_BUTTON
+    set: "value == 1 ? '1 (>L:INI_FCU_MANAGED_SPEED_BUTTON)' : ''"
+  - get: L:INI_FCU_SELECTED_SPEED_BUTTON
+    set: "value == 1 ? '1 (>L:INI_FCU_SELECTED_SPEED_BUTTON)' : ''"
+  - get: L:INI_AIRSPEED_DIAL
+  - get: L:INI_NORTH_REF_STATE
+  - get: L:INI_FCU_MANAGED_HEADING_BUTTON
+    set: "value == 1 ? '1 (>L:INI_FCU_MANAGED_HEADING_BUTTON)' : ''"
+  - get: L:INI_FCU_SELECTED_HEADING_BUTTON
+    set: "value == 1 ? '1 (>L:INI_FCU_SELECTED_HEADING_BUTTON)' : ''"
+  - get: L:INI_HEADING_DIAL
+  - get: L:AP6_BUTTON
+    set: "value == 1 ? '1 (>L:AP6_BUTTON)' : ''"
+  - get: L:INI_FCU_HDG_VS_COMMAND
+    set: "value == 1 ? '1 (>L:INI_FCU_HDG_VS_COMMAND)' : ''"
+  - get: L:INI_AP1_BUTTON
+    set: "value == 1 ? '1 (>L:INI_AP1_BUTTON)' : ''"
+  - get: L:INI_AP2_BUTTON
+    set: "value == 1 ? '1 (>L:INI_AP2_BUTTON)' : ''"
+  - get: L:AP8_BUTTON
+    set: "value == 1 ? '1 (>L:AP8_BUTTON)' : ''"
+  - get: L:INI_FCU_METRIC_STATE
+  - get: L:INI_FCU_ALTITUDE_MODE_COMMAND
+    set: "value == 1 ? '1 (>L:INI_FCU_ALTITUDE_MODE_COMMAND)' : ''"
+  - get: L:INI_FCU_ALTITUDE_PUSH_COMMAND
+    set: "value == 1 ? '1 (>L:INI_FCU_ALTITUDE_PUSH_COMMAND)' : ''"
+  - get: L:INI_FCU_ALTITUDE_PULL_COMMAND
+    set: "value == 1 ? '1 (>L:INI_FCU_ALTITUDE_PULL_COMMAND)' : ''"
+  - get: L:INI_ALTITUDE_DIAL
+  - get: L:INI_FCU_LEVEL_OFF_COMMAND
+    set: "value == 1 ? '1 (>L:INI_FCU_LEVEL_OFF_COMMAND)' : ''"
+  - get: L:INI_FCU_PUSH_COMMAND
+    set: "value == 1 ? '1 (>L:INI_FCU_PUSH_COMMAND)' : ''"
+  - get: L:AP9_BUTTON
+    set: "value == 1 ? '1 (>L:AP9_BUTTON)' : ''"
+  - get: L:INI_VVI_DIAL
+  - get: L:AP7_BUTTON
+    set: "value == 1 ? '1 (>L:AP7_BUTTON)' : ''"
+  - get: L:INI_ap1_on, Bool
+    set: 1 (>L:INI_AP1_BUTTON)
+    repair: true
+    pic: true
+  - get: L:INI_ap2_on, Bool
+    set: 1 (>L:INI_AP2_BUTTON)
+    repair: true
+    pic: true
+  - get: L:INI_MCU_LOC_LIGHT, Bool
+    set: 1 (>L:AP6_BUTTON)
+    repair: true
+    pic: true
+  - get: L:INI_MCU_LAND_LIGHT, Bool
+    set: 1 (>L:AP7_BUTTON)
+    repair: true
+    pic: true
+  - get: L:INI_Airspeed_is_mach
+    set: 1 (>L:INI_SPD_MACH_BUTTON)
+    repair: true
+  - get: L:INI_TRACK_FPA_STATE
+    set: 1 (>L:INI_FCU_HDG_VS_COMMAND)
+    repair: true
+  - get: L:INI_ALTITUDE_STATE
+    set: 1 (>L:INI_FCU_ALTITUDE_MODE_COMMAND)
+    repair: true
+  - get: L:INI_TRK_DIAL
+  - get: L:INI_FPA_DIAL
+
+  # --- DISPLAY PANELS, ALTIMETERS, CLOCKS, WARNINGS ---
+  - get: L:INI_LOUDSPEAKER_1
+  - get: L:INI_ATC_MSG_CMD
+    set: "value == 1 ? '1 (>L:INI_ATC_MSG_CMD)' : ''"
+  - get: L:INI_CPT_CHRONO_BUTTON
+    set: "value == 1 ? '1 (>L:INI_CPT_CHRONO_BUTTON)' : ''"
+  - get: L:INI_MASTER_WARNING_COMMAND
+    set: "value == 1 ? '1 (>L:INI_MASTER_WARNING_COMMAND)' : ''"
+  - get: L:INI_MASTER_CAUTION_COMMAND
+    set: "value == 1 ? '1 (>L:INI_MASTER_CAUTION_COMMAND)' : ''"
+  - get: L:INI_1_ALTIMETER_PUSH_COMMAND
+    set: "value == 1 ? '1 (>L:INI_1_ALTIMETER_PUSH_COMMAND)' : ''"
+  - get: L:INI_1_ALTIMETER_PULL_COMMAND
+    set: "value == 1 ? '1 (>L:INI_1_ALTIMETER_PULL_COMMAND)' : ''"
+  - get: L:INI_LS_CAPTAIN
+  - get: L:INI_FD1_ON
+  - get: L:INI_EFIS_CPT_CSTR_BUTTON
+    set: "value == 1 ? '1 (>L:INI_EFIS_CPT_CSTR_BUTTON)' : ''"
+  - get: L:INI_EFIS_CPT_FIXES_BUTTON
+    set: "value == 1 ? '1 (>L:INI_EFIS_CPT_FIXES_BUTTON)' : ''"
+  - get: L:INI_EFIS_CPT_VOR_BUTTON
+    set: "value == 1 ? '1 (>L:INI_EFIS_CPT_VOR_BUTTON)' : ''"
+  - get: L:INI_EFIS_CPT_NDB_BUTTON
+    set: "value == 1 ? '1 (>L:INI_EFIS_CPT_NDB_BUTTON)' : ''"
+  - get: L:INI_EFIS_CPT_ARPT_BUTTON
+    set: "value == 1 ? '1 (>L:INI_EFIS_CPT_ARPT_BUTTON)' : ''"
+  - get: L:INI_MAP_MODE_CAPT_SWITCH
+  - get: L:INI_LOUDSPEAKER_2
+  - get: L:INI_FO_CHRONO_BUTTON
+    set: "value == 1 ? '1 (>L:INI_FO_CHRONO_BUTTON)' : ''"
+  - get: L:INI_2_ALTIMETER_PUSH_COMMAND
+    set: "value == 1 ? '1 (>L:INI_2_ALTIMETER_PUSH_COMMAND)' : ''"
+  - get: L:INI_2_ALTIMETER_PULL_COMMAND
+    set: "value == 1 ? '1 (>L:INI_2_ALTIMETER_PULL_COMMAND)' : ''"
+  - get: L:INI_LS_FO
+  - get: L:INI_FD2_ON
+  - get: L:INI_EFIS_FO_CSTR_BUTTON
+    set: "value == 1 ? '1 (>L:INI_EFIS_FO_CSTR_BUTTON)' : ''"
+  - get: L:INI_EFIS_FO_FIXES_BUTTON
+    set: "value == 1 ? '1 (>L:INI_EFIS_FO_FIXES_BUTTON)' : ''"
+  - get: L:INI_EFIS_FO_VOR_BUTTON
+    set: "value == 1 ? '1 (>L:INI_EFIS_FO_VOR_BUTTON)' : ''"
+  - get: L:INI_EFIS_FO_NDB_BUTTON
+    set: "value == 1 ? '1 (>L:INI_EFIS_FO_NDB_BUTTON)' : ''"
+  - get: L:INI_EFIS_FO_ARPT_BUTTON
+    set: "value == 1 ? '1 (>L:INI_EFIS_FO_ARPT_BUTTON)' : ''"
+  - get: L:INI_MAP_MODE_FO_SWITCH
+  - get: L:INI_GPWS_PUSH
+  - get: L:INI_EFIS_DMC_NORM_STATE
+  - get: L:INI_EFIS_DMC_NORM_STATE_FO
+  - get: L:INI_CPT_PFD_ND_TFR
+  - get: L:INI_FO_PFD_ND_TFR
+  - get: L:INI_AUTOLAND_LIGHT_TEST
+  - get: L:INI_PVI_DEV
+  - get: L:INI_PVI_SWITCH
+  - get: L:INI_PVI_TEST
+  - get: A:KOHLSMAN SETTING MB:1, Millibars
+    set: "`1 ${Math.round(value * 16)} (>K:2:KOHLSMAN_SET)`"
+  - get: A:KOHLSMAN SETTING MB:2, Millibars
+    set: "`2 ${Math.round(value * 16)} (>K:2:KOHLSMAN_SET)`"
+  - get: A:KOHLSMAN SETTING MB:3, Millibars
+    set: "`3 ${Math.round(value * 16)} (>K:2:KOHLSMAN_SET)`"
+  - get: L:XMLVAR_BARO_SELECTOR_HPA_1
+  - get: L:INI_MAP_RANGE_CAPT_SWITCH
+  - get: L:INI_VOR_ADF1_CAPT_STATE
+  - get: L:INI_VOR_ADF2_CAPT_STATE
+  - get: L:INI_VOR_ADF1_FO_STATE
+  - get: L:INI_VOR_ADF2_FO_STATE
+  - get: L:XMLVAR_BARO_SELECTOR_HPA_2
+  - get: L:INI_MAP_RANGE_FO_SWITCH
+  - get: L:INI_TERR_ON_CAPT
+  - get: L:INI_ECAM_DMC_MODE
+  - get: L:INI_ECAM_ND_NORM_MODE
+  - get: L:INI_STANDBY_HORIZON_CAGED_CMD
+  - get: L:INI_ISIS_BARO_PUSH_COMMAND
+    set: "value == 1 ? '1 (>L:INI_ISIS_BARO_PUSH_COMMAND)' : ''"
+  - get: L:INI_ISIS_BRIGHTNESS
+  - get: L:INI_ISIS_BUGS_COMMAND
+    set: "value == 1 ? '1 (>L:INI_ISIS_BUGS_COMMAND)' : ''"
+  - get: L:INI_ISIS_LS_ACTIVE
+  - get: L:INI_ISIS_MINUS_COMMAND
+  - get: L:INI_ISIS_PLUS_COMMAND
+  - get: L:INI_ISIS_RST_COMMAND
+    set: "value == 1 ? '1 (>L:INI_ISIS_RST_COMMAND)' : '0 (>L:INI_ISIS_RST_COMMAND)'"
+  - get: L:INI_VOR_ADF1_RMI_STATE
+  - get: L:INI_VOR_ADF2_RMI_STATE
+  - get: L:INI_CHR_RESET_COMMAND
+    set: "value == 1 ? '1 (>L:INI_CHR_RESET_COMMAND)' : ''"
+  - get: L:INI_CHR_START_COMMAND
+    set: "value == 1 ? '1 (>L:INI_CHR_START_COMMAND)' : ''"
+  - get: L:INI_CLOCK_DATE_BUTTON
+  - get: L:INI_CLOCK_GPS_STATE
+  - get: L:INI_CLOCK_RUN_STATE
+  - get: L:INI_TERR_ON_FO
+  - get: L:INI_CLOCK_FAILURE
+  - get: L:INI_SPEED_BUG1
+  - get: L:INI_SPEED_BUG2
+  - get: L:INI_SPEED_BUG3
+  - get: L:INI_ALT_BUG1
+  - get: L:INI_ALT_BUG2
+  - get: L:INI_ALT_BUG3
+  - get: L:INI_ALT_BUG4
+  - get: L:XMLVAR_Baro1_Mode
+    set: "value == 3 ? '1 (>L:INI_1_ALTIMETER_PULL_COMMAND)' : '1 (>L:INI_1_ALTIMETER_PUSH_COMMAND)'"
+    repair: true
+  - get: L:XMLVAR_Baro2_Mode
+    set: "value == 3 ? '1 (>L:INI_2_ALTIMETER_PULL_COMMAND)' : '1 (>L:INI_2_ALTIMETER_PUSH_COMMAND)'"
+    repair: true
+  - get: L:INI_SHOW_FIXES
+    set: "`(L:INI_SHOW_FIXES) ${value} != if{ 1 (>L:INI_EFIS_CPT_FIXES_BUTTON) }`"
+    repair: true
+  - get: L:INI_SHOW_VORS
+    set: "`(L:INI_SHOW_VORS) ${value} != if{ 1 (>L:INI_EFIS_CPT_VOR_BUTTON) }`"
+    repair: true
+  - get: L:INI_SHOW_NDBS
+    set: "`(L:INI_SHOW_NDBS) ${value} != if{ 1 (>L:INI_EFIS_CPT_NDB_BUTTON) }`"
+    repair: true
+  - get: L:INI_SHOW_AIRPORTS
+    set: 1 (>L:INI_EFIS_CPT_ARPT_BUTTON)
+    repair: true
+  - get: L:INI_SHOW_CONSTRAINTS
+    set: 1 (>L:INI_EFIS_CPT_CSTR_BUTTON)
+    repair: true
+  - get: L:INI_SHOW_FIXES2
+    set: "`(L:INI_SHOW_FIXES2) ${value} != if{ 1 (>L:INI_EFIS_FO_FIXES_BUTTON) }`"
+    repair: true
+  - get: L:INI_SHOW_VORS2
+    set: "`(L:INI_SHOW_VORS2) ${value} != if{ 1 (>L:INI_EFIS_FO_VOR_BUTTON) }`"
+    repair: true
+  - get: L:INI_SHOW_NDBS2
+    set: "`(L:INI_SHOW_NDBS2) ${value} != if{ 1 (>L:INI_EFIS_FO_NDB_BUTTON) }`"
+    repair: true
+  - get: L:INI_SHOW_AIRPORTS2
+    set: 1 (>L:INI_EFIS_FO_ARPT_BUTTON)
+    repair: true
+  - get: L:INI_SHOW_CONSTRAINTS2
+    set: 1 (>L:INI_EFIS_FO_CSTR_BUTTON)
+    repair: true
+
+  # --- OVERHEAD, LIGHTS AND THE REST ---
   - get: L:INI_FLOOD_MAIN_PNL_KNOB
   - get: L:INI_POTENTIOMETER_22
   - get: L:INI_POTENTIOMETER_14
@@ -125,15 +345,12 @@ shared:
   - get: L:INI_PRIM1_STATUS
   - get: L:INI_PRIM2_STATUS
   - get: L:INI_PRIM3_STATUS
-  - get: L:INI_ELT_SWITCH_GUARD
   - get: L:INI_ELT_SWITCH
-  - get: L:INI_EMER_ELEC_GEN_STATUS
-  - get: L:INI_RAT1_SWITCH
   - get: L:INI_GND_CTL
   - get: L:INI_CREW_SUPPLY
-  - get: L:INI_EVAC_STATE
   - get: L:INI_EVAC_SELECTOR_SWITCH
-  - get: L:INI_CALLS_PURS
+  - get: L:INI_CALLS_PURS_CMD
+    set: "value == 1 ? '1 (>L:INI_CALLS_PURS_CMD)' : ''"
   - get: L:INI_CALLS_FLT_REST
   - get: L:INI_CALLS_ALL
   - get: L:INI_CALLS_CAB_REST
@@ -145,8 +362,6 @@ shared:
   - get: L:INI_WIPER_SWITCH_RIGHT
   - get: L:INI_BATTERY_1_SWITCH
   - get: L:INI_BATTERY_2_SWITCH
-  - get: L:INI_ELEC_PAX_SYS
-  - get: L:INI_ELEC_GALLEY
   - get: L:INI_COMMERCIAL_ON
   - get: L:INI_GEN1_IDG_STATE
   - get: L:INI_GEN2_IDG_STATE
@@ -156,11 +371,7 @@ shared:
   - get: L:INI_GEN_2_SWITCH
   - get: L:INI_GEN_3_SWITCH
   - get: L:INI_GEN_4_SWITCH
-  - get: L:INI_GEN_5_SWITCH
-  - get: L:INI_GEN_6_SWITCH
   - get: L:INI_BUS_TIE
-  - get: L:INI_GEN_EXT_A_ONLINE
-  - get: L:INI_GEN_EXT_B_ONLINE
   - get: L:INI_AIR_PACK1_BUTTON
   - get: L:INI_AIR_PACK2_BUTTON
   - get: L:INI_AIR_FLOW_MODE
@@ -172,64 +383,27 @@ shared:
   - get: L:INI_AIR_BLEED_ENG4
   - get: L:INI_AIR_HOT_AIR1
   - get: L:INI_AIR_HOT_AIR2
-  - get: L:INI_AIR_HOT_AIR3
-  - get: L:INI_AIR_HOT_AIR4
   - get: L:INI_AIR_X_BLEED
   - get: L:INI_RAM_AIR_STATE
   - get: L:INI_WING_ANTI_ICE1_STATE
-  - get: L:INI_ENG_ANTI_ICE1_4_STATE
   - get: L:INI_ENG_ANTI_ICE1_STATE
   - get: L:INI_ENG_ANTI_ICE2_STATE
   - get: L:INI_ENG_ANTI_ICE3_STATE
   - get: L:INI_ENG_ANTI_ICE4_STATE
   - get: L:INI_PROBE_WINDOW_HEAT1_STATE
-  - get: L:INI_CABIN_PRESS_ALTITUDE_TARGET_INC
-  - get: L:INI_CABIN_PRESS_ALTITUDE_TARGET_DEC
-  - get: L:INI_CABIN_PRESS_ALTITUDE_MANUAL_MODE
-  - get: L:INI_CABIN_PRESS_VS_MODE
-  - get: L:INI_CABIN_PRESS_VS_TARGET_INC_DEC
-  - get: L:INI_CABIN_PRESS_VS_TARGET_INC
-  - get: L:INI_CABIN_PRESS_VS_TARGET_DEC
   - get: L:INI_DITCHING_STATE
   - get: L:INI_STROBE_LIGHT_SWITCH
   - get: L:INI_BEACON_LIGHT_SWITCH
-  - get: L:INI_LIGHTS_NAV
   - get: L:INI_LOGO_LIGHT_SWITCH
   - get: L:INI_WING_LIGHT_SWITCH
-  - get: L:INI_LIGHTS_STBY_COMPASS
   - get: L:INI_ANNLT_SWITCH
   - get: L:INI_SEATBELTS_SWITCH
   - get: L:INI_NO_SMOKING_SWITCH
-  - get: L:INI_SIGNS_NO_MOBILE
   - get: L:INI_EMER_EXIT_SWITCH
-  - get: A:FLAPS HANDLE PERCENT, position 16k 
-    set: (>B:AIRLINER_Flaps_Set)
   - get: L:INI_COCKPIT_DOOR
   - get: L:INI_COCKPIT_DOOR_LOCK_SWITCH
   - get: L:INI_CKPT_DOOR_VIDEO
-  - get: L:RUDDER_TRIM_TARGET_ANGLE
-  - get: L:XMLVAR_RUDDERTRIM_SWITCH_1
-  - get: L:RUDDER_TRIM_RESET_REQ
-    set: (>L:RESETTING_RUDDER_TRIM)
-  - get: L:INI_TCAS_STBY_STATE
-  - get: L:INI_TCAS_ATC_STATE
-  - get: L:INI_TCAS_ALT_STATE
-  - get: A:TRANSPONDER CODE:1, BCO16 # XPDR Code
-    set: (>K:XPNDR_SET)
-  - get: A:TRANSPONDER IDENT:1, Bool # Ident
-  - get: L:ACMS_PRINT_BUTTON
-  - get: L:DFDR_EVENT_BUTTON
-  - get: L:INI_ATT_HDG_STATE
-  - get: L:INI_AIR_DATA_STATE
-  - get: L:INI_FM_STATE
-  - get: L:INI_AUDIO_STATE
   - get: L:EWD_BRIGHTNESS_ACT
-  - get: L:ECAM_BRIGHTNESS_ACT
-  - get: L:INI_ECAM_EMERCANC_GUARD
-  - get: L:PUSH_ECAM_EMERCANC 
-  - get: L:INI_WX_PWS_SWITCH
-  - get: L:INI_WXR_MODE
-  - get: L:INI_WXR_TILT_KNOB
   - get: L:INI_CAPT_TRAY_PEDALS
   - get: L:INI_FO_TRAY_PEDALS
   - get: L:INI_CPT_TRAY
@@ -238,7 +412,6 @@ shared:
   - get: L:INI_ARMREST_FO
   - get: L:INI_ARMREST_RIGHT_CAPT
   - get: L:INI_ARMREST_RIGHT_FO
-  - get: L:INI_GPWS_PUSH
   - get: L:INI_POTENTIOMETER_53
   - get: L:INI_POTENTIOMETER_54
   - get: L:INI_POTENTIOMETER_55
@@ -250,13 +423,9 @@ shared:
   - get: L:INI_CPT_CONSOLE_SWITCH
   - get: L:INI_FO_CONSOLE_SWITCH
   - get: L:INI_FOOT_WARMER_SWITCH
-  - get: L:INI_FO_FOOT_WARMER_SWITCH #FIXED TYPO
+  - get: L:INI_FO_FOOT_WARMER_SWITCH
   - get: L:INI_AIR_VENT_CPT_ANIMATION
   - get: L:INI_AIR_VENT_FO_ANIMATION
-  - get: L:INI_EFIS_DMC_NORM_STATE
-  - get: L:INI_EFIS_DMC_NORM_STATE_FO
-  - get: L:INI_CPT_PFD_ND_TFR
-  - get: L:INI_FO_PFD_ND_TFR
   - get: L:CAPT_PFD_BRIGHTNESS_ACT
   - get: L:FO_PFD_BRIGHTNESS_ACT
   - get: L:CAPT_ND_BRIGHTNESS_ACT
@@ -267,34 +436,940 @@ shared:
   - get: L:INI_POTENTIOMETER_84
   - get: L:INI_POTENTIOMETER_85
   - get: L:INI_POTENTIOMETER_86
-  - get: L:INI_CAPT_WINDOW_COMMAND
-    set: |
-      switch (value) {
-          case   1: return '(>B:AIRLINER_CPT_WINDOW_HANDLE_Toggle)'
-          default: return ''
-      } 
-  - get: L:INI_FO_WINDOW_COMMAND
-    set: |
-      switch (value) {
-          case   1: return '(>B:AIRLINER_FO_WINDOW_HANDLE_Toggle)'
-          default: return ''
-      }
+  - get: L:INI_CAPT_WINDOW
+  - get: L:INI_FO_WINDOW
   - get: L:CPT_WINDOW_PIN
   - get: L:FO_WINDOW_PIN
-  - get: L:INI_TILLER_DISC 
-  - get: B:AIRLINER_CPT_JOY_DISCO_Toggle
-#Latest Changes
-#RMP, ACP and Radios
-  - get: A:COM ACTIVE FREQUENCY:1, Hz # COM1 ACTIVE
+  - get: L:INI_POTENTIOMETER_24
+  - get: L:INI_LDG_SYS_TOGGLE_GUARD
+  - get: L:INI_LDG_SYS_TOGGLE
+  - get: L:INI_CKPT_DOOR_CTL_STATE
+  - get: L:INI_CKPT_DOOR_VIDEO_STATE
+  - get: L:INI_APU_FIRE_TEST
+  - get: B:AIRLINER_APU_FIRE_HANDLE_Cover
+    set: (>B:AIRLINER_APU_FIRE_HANDLE_Cover_Set)
+  - get: L:INI_FIRE_HANDLE_APU
+  - get: L:INI_APU_DISCH
+  - get: L:INI_TURB_DAMPER_STATE
+  - get: B:AIRLINER_FLTCTL_PRIM1_Cover
+    set: (>B:AIRLINER_FLTCTL_PRIM1_Cover_Set)
+  - get: B:AIRLINER_FLTCTL_SEC1_Cover
+    set: (>B:AIRLINER_FLTCTL_SEC1_Cover_Set)
+  - get: L:INI_SEC1_STATUS
+  - get: B:AIRLINER_INR_TK_L_Cover
+    set: (>B:AIRLINER_INR_TK_L_Cover_Set)
+  - get: L:INI_INR_TK_L
+  - get: B:AIRLINER_INR_TK_R_Cover
+    set: (>B:AIRLINER_INR_TK_R_Cover_Set)
+  - get: L:INI_INR_TK_R
+  - get: B:AIRLINER_JETTISON_ARM_Cover
+    set: (>B:AIRLINER_JETTISON_ARM_Cover_Set)
+  - get: L:INI_FUEL_JETTISON_ARM
+  - get: B:AIRLINER_JETTISON_ACTIVE_Cover
+    set: (>B:AIRLINER_JETTISON_ACTIVE_Cover_Set)
+  - get: L:INI_FUEL_JETTISON_ON
+  - get: B:AIRLINER_EVAC_COMMAND_Cover
+    set: (>B:AIRLINER_EVAC_COMMAND_Cover_Set)
+  - get: L:INI_EVAC_COMMAND_BUTTON
+    set: "value == 1 ? '1 (>L:INI_EVAC_COMMAND_BUTTON)' : ''"
+  - get: L:INI_EVAC_CPT_TOGGLE
+  - get: L:INI_EMER_GEN_TEST_BUTTON_GUARD
+  - get: L:INI_EMER_GEN_TEST
+  - get: L:INI_LAND_RECOVERY
+  - get: L:INI_MAN_ON_GUARD
+  - get: L:INI_EMER_ELEC_MAN_ON
+  - get: L:INI_GPWS_TERR_STATE
+  - get: L:INI_GPWS_SYS_STATE
+  - get: L:INI_GPWS_GS_STATE
+  - get: L:INI_GPWS_FLAP_STATE
+  - get: L:INI_OXYGEN_MASK_MAN_GUARD
+  - get: L:INI_OXYGEN_MASK_MAN
+  - get: L:INI_CALLS_MECH
+  - get: B:AIRLINER_EMER_CALL_Cover
+    set: (>B:AIRLINER_EMER_CALL_Cover_Set)
+  - get: L:INI_EMER_CALL
+  - get: L:INI_WIPER_RAIN_RPLNT_LEFT
+  - get: L:INI_TMR_RESET_STATE
+  - get: L:INI_SVCE_OVRD_STATE
+  - get: B:AIRLINER_LEAK_G_Cover
+    set: (>B:AIRLINER_LEAK_G_Cover_Set)
+  - get: L:INI_LEAK_G_STATE
+  - get: B:AIRLINER_LEAK_B_Cover
+    set: (>B:AIRLINER_LEAK_B_Cover_Set)
+  - get: L:INI_LEAK_B_STATE
+  - get: B:AIRLINER_LEAK_Y_Cover
+    set: (>B:AIRLINER_LEAK_Y_Cover_Set)
+  - get: L:INI_LEAK_Y_STATE
+  - get: L:INI_POTENTIOMETER_19
+  - get: L:INI_POTENTIOMETER_20
+  - get: B:AIRLINER_FADEC_ENG1_Cover
+    set: (>B:AIRLINER_FADEC_ENG1_Cover_Set)
+  - get: L:INI_FADEC1_GND_POWER_STATE
+  - get: B:AIRLINER_FADEC_ENG2_Cover
+    set: (>B:AIRLINER_FADEC_ENG2_Cover_Set)
+  - get: L:INI_FADEC2_GND_POWER_STATE
+  - get: B:AIRLINER_FADEC_ENG3_Cover
+    set: (>B:AIRLINER_FADEC_ENG3_Cover_Set)
+  - get: L:INI_FADEC3_GND_POWER_STATE
+  - get: B:AIRLINER_FADEC_ENG4_Cover
+    set: (>B:AIRLINER_FADEC_ENG4_Cover_Set)
+  - get: L:INI_FADEC4_GND_POWER_STATE
+  - get: L:INI_APU_EXTING_RESET_BUTTON
+  - get: B:AIRLINER_CMC1_Cover
+    set: (>B:AIRLINER_CMC1_Cover_Set)
+  - get: L:INI_CMC1_STATE
+  - get: L:INI_AIRCOND_RESET
+  - get: L:DATA_LOADER_B_STATE
+  - get: L:DATA_LOADER_A_STATE
+  - get: B:AIRLINER_ENG1_FIRE_HANDLE_Cover
+    set: (>B:AIRLINER_ENG1_FIRE_HANDLE_Cover_Set)
+  - get: L:INI_FIRE_ENG_1_FIRE_PB
+  - get: L:INI_FIRE_ENG_1_AGENT_1_DISCH
+  - get: L:INI_FIRE_ENG_1_AGENT_2_DISCH
+  - get: B:AIRLINER_ENG2_FIRE_HANDLE_Cover
+    set: (>B:AIRLINER_ENG2_FIRE_HANDLE_Cover_Set)
+  - get: L:INI_FIRE_ENG_2_FIRE_PB
+  - get: L:INI_FIRE_ENG_2_AGENT_1_DISCH
+  - get: L:INI_FIRE_ENG_2_AGENT_2_DISCH
+  - get: B:AIRLINER_ENG3_FIRE_HANDLE_Cover
+    set: (>B:AIRLINER_ENG3_FIRE_HANDLE_Cover_Set)
+  - get: L:INI_FIRE_ENG_3_FIRE_PB
+  - get: L:INI_FIRE_ENG_3_AGENT_1_DISCH
+  - get: L:INI_FIRE_ENG_3_AGENT_2_DISCH
+  - get: B:AIRLINER_ENG4_FIRE_HANDLE_Cover
+    set: (>B:AIRLINER_ENG4_FIRE_HANDLE_Cover_Set)
+  - get: L:INI_FIRE_ENG_4_FIRE_PB
+  - get: L:INI_FIRE_ENG_4_AGENT_1_DISCH
+  - get: L:INI_FIRE_ENG_4_AGENT_2_DISCH
+  - get: L:INI_FIRE_TEST
+  - get: B:AIRLINER_HYD_GREEN_ELEC_Cover
+    set: (>B:AIRLINER_HYD_GREEN_ELEC_Cover_Set)
+  - get: L:INI_HYD_ELEC1_OVERRIDE
+  - get: B:AIRLINER_HYD_BLUE_ELEC_Cover
+    set: (>B:AIRLINER_HYD_BLUE_ELEC_Cover_Set)
+  - get: L:INI_HYD_ELEC2_OVERRIDE
+  - get: B:AIRLINER_HYD_YELLOW_ELEC_Cover
+    set: (>B:AIRLINER_HYD_YELLOW_ELEC_Cover_Set)
+  - get: L:INI_HYD_ELEC3_OVERRIDE
+  - get: L:INI_HYD_ELEC1_STATE
+  - get: B:AIRLINER_HYD_GREEN_Cover
+    set: (>B:AIRLINER_HYD_GREEN_Cover_Set)
+  - get: L:INI_HYD_PUMP_GREEN_1_STATE
+  - get: L:INI_HYD_ELEC2_STATE
+  - get: B:AIRLINER_HYD_BLUE_Cover
+    set: (>B:AIRLINER_HYD_BLUE_Cover_Set)
+  - get: L:INI_HYD_PUMP_BLUE_1_STATE
+  - get: L:INI_HYD_ELEC3_STATE
+  - get: B:AIRLINER_HYD_YELLOW_Cover
+    set: (>B:AIRLINER_HYD_YELLOW_Cover_Set)
+  - get: L:INI_HYD_PUMP_YELLOW_1_STATE
+  - get: B:AIRLINER_HYD_GREEN_ENG2_Cover
+    set: (>B:AIRLINER_HYD_GREEN_ENG2_Cover_Set)
+  - get: L:INI_HYD_PUMP_GREEN_2_STATE
+  - get: B:AIRLINER_HYD_RAT_MAN_Cover
+    set: (>B:AIRLINER_HYD_RAT_MAN_Cover_Set)
+  - get: L:INI_HYD_RAT1_STATE
+  - get: L:INI_XFEED_TRANSFER_ON
+  - get: L:INI_XFEED_TRANSFER2_ON
+  - get: L:INI_XFEED_TRANSFER3_ON
+  - get: L:INI_XFEED_TRANSFER4_ON
+  - get: L:INI_OUTER_TANK_LEFT
+  - get: L:INI_OUTER_TANK_LEFT_STBY_PUMP
+  - get: L:INI_INNER_TANK_LEFT
+  - get: L:INI_INNER_TANK_LEFT_STBY_PUMP
+  - get: L:INI_CENTER_TANK_LEFT
+  - get: L:INI_CENTER_TANK_FUEL_XFR
+  - get: L:INI_CENTER_TANK_RIGHT
+  - get: L:INI_TRIM_TANK_MODE
+  - get: L:INI_TRIM_TANK_SELECTOR_GUARD
+  - get: L:INI_TRIM_TANK_SELECTOR
+  - get: B:AIRLINER_FUEL_TK_XFR_Cover
+    set: (>B:AIRLINER_FUEL_TK_XFR_Cover_Set)
+  - get: L:INI_OUTER_FUEL_TK_XFR
+  - get: L:INI_OUTER_TANK_RIGHT
+  - get: L:INI_OUTER_TANK_RIGHT_STBY_PUMP
+  - get: L:INI_INNER_TANK_RIGHT
+  - get: L:INI_INNER_TANK_RIGHT_STBY_PUMP
+  - get: L:INI_BATTERY_APU_SWITCH
+  - get: L:INI_GALLEY_CAB
+  - get: B:AIRLINER_ELEC_AC_ESS_Cover
+    set: (>B:AIRLINER_ELEC_AC_ESS_Cover_Set)
+  - get: L:INI_AC_ESS_FEED
+  - get: L:INI_GEN_APU_GEN_SWITCH
+  - get: B:AIRLINER_ELEC_IDG1_Cover
+    set: (>B:AIRLINER_ELEC_IDG1_Cover_Set)
+  - get: B:AIRLINER_ELEC_IDG2_Cover
+    set: (>B:AIRLINER_ELEC_IDG2_Cover_Set)
+  - get: B:AIRLINER_ELEC_IDG3_Cover
+    set: (>B:AIRLINER_ELEC_IDG3_Cover_Set)
+  - get: B:AIRLINER_ELEC_IDG4_Cover
+    set: (>B:AIRLINER_ELEC_IDG4_Cover_Set)
+  - get: L:INI_GPU1_CMD
+    set: "value == 1 ? '1 (>L:INI_GPU1_CMD)' : ''"
+  - get: L:INI_GEN_EXT_A_ONLINE
+    set: "`(L:INI_GEN_EXT_A_ONLINE) ${value} != if{ 1 (>L:INI_GPU1_CMD) }`"
+    repair: true
+  - get: L:INI_GPU2_CMD
+    set: "value == 1 ? '1 (>L:INI_GPU2_CMD)' : ''"
+  - get: L:INI_GEN_EXT_B_ONLINE
+    set: "`(L:INI_GEN_EXT_B_ONLINE) ${value} != if{ 1 (>L:INI_GPU2_CMD) }`"
+    repair: true
+  - get: B:AIRLINER_RAM_AIR_Cover
+    set: (>B:AIRLINER_RAM_AIR_Cover_Set)
+  - get: L:INI_CAB_PRESS_VALVE_SEL_SWITCH_GUARD
+  - get: L:INI_CAB_PRESS_VALVE_SEL_SWITCH
+  - get: L:INI_MAN_VS_CONTROL_SWITCH
+  - get: L:INI_CABIN_MAN_PRESS_BUTTON
+    set: "value == 1 ? '1 (>L:INI_CABIN_MAN_PRESS_BUTTON)' : ''"
+  - get: B:AIRLINER_DITCHING_Cover
+    set: (>B:AIRLINER_DITCHING_Cover_Set)
+  - get: L:INI_AIR_BLEED_APU
+  - get: L:INI_STANDBY_COMPASS_SWITCH
+  - get: L:INI_TURNOFF_LIGHT_SWITCH
+  - get: L:INI_LANDING_LIGHT_SWITCH
+  - get: L:INI_TAXI_LIGHT_SWITCH
+  - get: L:INI_DOME_LIGHT_SWITCH
+  - get: L:INI_STORM_LIGHT_SWITCH
+  - get: L:INI_CVRD_TEST
+  - get: L:INI_GND_HF_DATA_STATE
+  - get: L:INI_IFEC_STATE
+  - get: L:INI_PAX_SYS_STATE
+  - get: L:INI_SEC2_STATUS
+  - get: L:INI_FWD_ISO_VALVE
+  - get: L:INI_BULK_ISO_VALVE
+  - get: L:INI_CARGO_COOLING_FLOW
+  - get: L:INI_HOT_AIR
+  - get: L:INI_TEMP_KNOB3
+  - get: L:INI_TEMP_KNOB4
+  - get: B:AIRLINER_FWD_AGENT_Cover
+    set: (>B:AIRLINER_FWD_AGENT_Cover_Set)
+  - get: L:INI_FWD_AGENT_STATE
+  - get: B:AIRLINER_AFT_AGENT_Cover
+    set: (>B:AIRLINER_AFT_AGENT_Cover_Set)
+  - get: L:INI_AFT_AGENT_STATE
+  - get: L:INI_CARGO_SMOKE_TEST_STATE
+  - get: L:INI_CABIN_EXTRACT_VALVE_BUTTON
+  - get: L:INI_VENT_CAB_STATE
+  - get: L:INI_WIPER_RAIN_RPLNT_RIGHT
+  - get: L:INI_POTENTIOMETER_25
+  - get: L:INI_VISOR_CPT_REAR
+  - get: L:INI_VISOR_CPT_WINDOW
+  - get: L:INI_CPT_SUN_VISOR_STATE
+  - get: L:INI_CTR_SUN_VISOR_STATE
+  - get: L:INI_FO_SUN_VISOR_STATE
+  - get: L:INI_VISOR_FO_WINDOW
+  - get: L:INI_VISOR_FO_REAR
+  - get: L:INI_OXYTEST_HATCH_CPT
+  - get: L:INI_OXYTEST_BLINKER_CPT
+  - get: L:INI_OXYTEST_CPT_N
+  - get: L:INI_OXYTEST_EMER_CPT
+  - get: L:INI_OXYTEST_HATCH_FO
+  - get: L:INI_OXYTEST_BLINKER_FO
+  - get: L:INI_OXYTEST_FO_N
+  - get: L:INI_OXYTEST_EMER_FO
+  - get: L:INI_OXYTEST_BLINKER_3
+  - get: L:INI_OXYTEST_3_N
+  - get: L:INI_OXYTEST_EMER_3
+  - get: L:INI_OXYTEST_BLINKER_4
+  - get: L:INI_OXYTEST_4_N
+  - get: L:INI_OXYTEST_EMER_4
+  - get: L:INI_POTENTIOMETER_16
+  - get: L:INI_POTENTIOMETER_17
+  - get: L:INI_APU_MASTER_SWITCH, Bool
+    set: "`(L:INI_APU_MASTER_SWITCH, Bool) ${value ? 1 : 0} != if{ 1 (>L:INI_APU_MASTER_SWITCH_CMD) }`"
+    pic: true
+  - get: L:INI_APU_START_BUTTON, Bool
+    set: "value ? '(L:INI_APU_START_BUTTON, Bool) ! if{ 1 (>L:INI_APU_START_BUTTON_CMD) }' : ''"
+  - get: L:INI_EVAC_STATE, Bool
+    set: 1 (>L:INI_EVAC_COMMAND_BUTTON)
+    repair: true
+    pic: true
+  - get: L:INI_CABIN_MAN_PRESS, Bool
+    set: 1 (>L:INI_CABIN_MAN_PRESS_BUTTON)
+    repair: true
+    pic: true
+  - get: L:INI_EVAC_SOUND
+    set: "value == 0 ? '0 (>L:INI_EVAC_SOUND)' : ''"
+  - get: L:INI_LDG_ELEV_KNOB
+  - get: B:AIRLINER_CPT_COM_NAV_Cover
+    set: (>B:AIRLINER_CPT_COM_NAV_Cover_Set)
+  - get: B:AIRLINER_FO_COM_NAV_Cover
+    set: (>B:AIRLINER_FO_COM_NAV_Cover_Set)
+  - get: B:AIRLINER_COM3_COM_NAV_Cover
+    set: (>B:AIRLINER_COM3_COM_NAV_Cover_Set)
+  - get: B:AIRLINER_MAN_ON_Cover
+    set: (>B:AIRLINER_MAN_ON_Cover_Set)
+  - get: B:AIRLINER_CKPT_DOOR_CTL_Cover
+    set: (>B:AIRLINER_CKPT_DOOR_CTL_Cover_Set)
+  - get: B:AIRLINER_NWS_BUTTON_Cover
+    set: (>B:AIRLINER_NWS_BUTTON_Cover_Set)
+  - get: L:INI_NWS_TOWING_STATE
+  - get: L:INI_FLT_RESET
+  - get: L:INI_ADIRS2_MODE001_STATE
+  - get: L:INI_ADIRS2_MODE002_STATE
+  - get: L:INI_OXYTEST_HATCH_3
+  - get: L:INI_OXYTEST_HATCH_4
+  - get: L:INI_FAP_CABIN_READY
+    repair: true
+    pic: true
+  - get: L:INI_POTENTIOMETER_92
+    repair: true
+    pic: true
+  - get: L:INI_POTENTIOMETER_94
+    repair: true
+    pic: true
+  - get: L:INI_PURS_SEL_TEMP
+    repair: true
+    pic: true
+
+  # --- ECAM, RADAR, TRANSPONDER, PRINTER ---
+  - get: L:INI_WXR_GAIN
+  - get: L:INI_tcas_mode
+  - get: L:INI_tcas_mode_pedestal
+  - get: L:INI_WX_SYS_SWITCH
+  - get: L:INI_TCAS_STBY_STATE
+  - get: L:INI_TCAS_ATC_STATE
+  - get: L:INI_TCAS_ALT_STATE
+  - get: A:TRANSPONDER CODE:1, BCO16
+    set: (>K:XPNDR_SET)
+  - get: L:ACMS_PRINT_BUTTON
+  - get: L:DFDR_EVENT_BUTTON
+  - get: L:INI_ATT_HDG_STATE
+  - get: L:INI_AIR_DATA_STATE
+  - get: L:INI_FM_STATE
+  - get: L:INI_AUDIO_STATE
+  - get: L:ECAM_BRIGHTNESS_ACT
+  - get: L:INI_ECAM_EMERCANC_GUARD
+  - get: L:PUSH_ECAM_EMERCANC
+  - get: L:INI_WX_PWS_SWITCH
+  - get: L:INI_WXR_MODE
+  - get: L:INI_WXR_TILT_KNOB
+  - get: L:PUSH_ECAM_TOCONFIG
+  - get: L:PUSH_ECAM_ENG
+  - get: L:PUSH_ECAM_BLEED
+  - get: L:PUSH_ECAM_PRESS
+  - get: L:PUSH_ECAM_ELEC_AC
+  - get: L:PUSH_ECAM_ELEC_DC
+  - get: L:PUSH_ECAM_HYD
+  - get: L:PUSH_ECAM_CB
+  - get: L:PUSH_ECAM_APU
+  - get: L:PUSH_ECAM_COND
+  - get: L:PUSH_ECAM_DOOR
+  - get: L:PUSH_ECAM_WHEEL
+  - get: L:PUSH_ECAM_FCTL
+  - get: L:PUSH_ECAM_FUEL
+  - get: L:PUSH_ECAM_ALL
+  - get: L:PUSH_ECAM_CLR
+  - get: L:PUSH_ECAM_STS
+  - get: L:PUSH_ECAM_RCL
+  - get: L:PUSH_ECAM_CLR1
+  - get: L:INI_WX_CTRL_SWITCH
+  - get: L:INI_TRIGGER_IDENT
+    set: "value == 1 ? '1 (>L:INI_TRIGGER_IDENT)' : '0 (>L:INI_TRIGGER_IDENT)'"
+  - get: B:AIRLINER_PAPER_ALARM
+    set: (>B:AIRLINER_PAPER_ALARM_Set)
+  - get: B:AIRLINER_PRINTER_TEST
+    set: (>B:AIRLINER_PRINTER_TEST_Set)
+  - get: B:AIRLINER_PRINTER_SLEW
+    set: (>B:AIRLINER_PRINTER_SLEW_Set)
+  - get: B:AIRLINER_PRINTER_OFF
+    set: (>B:AIRLINER_PRINTER_OFF_Set)
+  - get: L:INI_ECAM_FAILURE
+  - get: L:INI_WXR_RADAR1_FAILURE
+  - get: L:INI_WXR_RADAR2_FAILURE
+  - get: L:INI_TCAS_FAILURE
+  - get: B:AIRLINER_TCAS_ATC
+    set: (>B:AIRLINER_TCAS_ATC_Set)
+  - get: B:AIRLINER_TCAS_ALT
+    set: (>B:AIRLINER_TCAS_ALT_Set)
+  - get: L:INI_PRINTER_TRIGGER_PAPER_TRANSFER
+  - get: L:INI_PRINTER_SIDE_PAPER_VIS
+
+  # --- FLIGHT COMPUTERS (MCDU 1, 2, 3) ---
+  # Only a backup if a key gets lost. 2 s after the last key, if the page or value is
+  # still different, it's copied from whoever typed it.
+  - get: L:INI_FMC_PAGE1
+    follow: true
+    keys: L:INI_MCDU1_
+  - get: L:INI_FMC_PAGE2
+    follow: true
+    keys: L:INI_MCDU2_
+  - get: L:INI_V1
+    follow: true
+    keys: L:INI_MCDU
+  - get: L:INI_VR
+    follow: true
+    keys: L:INI_MCDU
+  - get: L:INI_V2
+    follow: true
+    keys: L:INI_MCDU
+  - get: L:INI_TAKEOFF_SHIFT
+    follow: true
+    keys: L:INI_MCDU
+  - get: L:INI_REDUCTION_ALTITUDE
+    follow: true
+    keys: L:INI_MCDU
+  - get: L:INI_ACCELERATION_ALTITUDE
+    follow: true
+    keys: L:INI_MCDU
+  - get: L:INI_REDUCTION_ALTITUDE_GA
+    follow: true
+    keys: L:INI_MCDU
+  - get: L:INI_ACCELERATION_ALTITUDE_GA
+    follow: true
+    keys: L:INI_MCDU
+  - get: L:INI_PERF_COST_INDEX_CLIMB
+    follow: true
+    keys: L:INI_MCDU
+  - get: L:INI_PERF_COST_INDEX_CRUISE
+    follow: true
+    keys: L:INI_MCDU
+  - get: L:INI_PERF_COST_INDEX_DESCENT
+    follow: true
+    keys: L:INI_MCDU
+  - get: L:INI_FMS_MDA
+    follow: true
+    keys: L:INI_MCDU
+  - get: L:INI_DESCENT_WIND_ALT1
+    follow: true
+    keys: L:INI_MCDU
+  - get: L:INI_DESCENT_WIND_HDG1
+    follow: true
+    keys: L:INI_MCDU
+  - get: L:INI_DESCENT_WIND_SPD1
+    follow: true
+    keys: L:INI_MCDU
+  - get: L:INI_DESCENT_WIND_ALT2
+    follow: true
+    keys: L:INI_MCDU
+  - get: L:INI_DESCENT_WIND_HDG2
+    follow: true
+    keys: L:INI_MCDU
+  - get: L:INI_DESCENT_WIND_SPD2
+    follow: true
+    keys: L:INI_MCDU
+  - get: L:INI_DESCENT_WIND_ALT3
+    follow: true
+    keys: L:INI_MCDU
+  - get: L:INI_DESCENT_WIND_HDG3
+    follow: true
+    keys: L:INI_MCDU
+  - get: L:INI_DESCENT_WIND_SPD3
+    follow: true
+    keys: L:INI_MCDU
+  - get: L:INI_DESCENT_WIND_ALT4
+    follow: true
+    keys: L:INI_MCDU
+  - get: L:INI_DESCENT_WIND_HDG4
+    follow: true
+    keys: L:INI_MCDU
+  - get: L:INI_DESCENT_WIND_SPD4
+    follow: true
+    keys: L:INI_MCDU
+  # log only, the aircraft puts these back
+  - get: L:INI_FLEX_TEMPERATURE
+    watch: true
+    exact: true
+  - get: L:INI_DEP_ICAO_EFB
+    watch: true
+    exact: true
+  - get: L:INI_DEP_ICAO2_EFB
+    watch: true
+    exact: true
+  - get: L:INI_ARR_ICAO_EFB
+    watch: true
+    exact: true
+  - get: L:INI_ARR_ICAO2_EFB
+    watch: true
+    exact: true
+  - get: L:INI_ALTN_ICAO_EFB
+    watch: true
+    exact: true
+  - get: L:INI_ALTN_ICAO2_EFB
+    watch: true
+    exact: true
+  - get: L:INI_CALLSIGN_EFB
+    watch: true
+    exact: true
+  - get: L:INI_CALLSIGN2_EFB
+    watch: true
+    exact: true
+  - get: L:INI_CALLSIGN3_EFB
+    watch: true
+    exact: true
+  - get: L:INI_MCDU1_0
+    set: "value == 1 ? '1 (>L:INI_MCDU1_0)' : ''"
+  - get: L:INI_MCDU1_1
+    set: "value == 1 ? '1 (>L:INI_MCDU1_1)' : ''"
+  - get: L:INI_MCDU1_2
+    set: "value == 1 ? '1 (>L:INI_MCDU1_2)' : ''"
+  - get: L:INI_MCDU1_3
+    set: "value == 1 ? '1 (>L:INI_MCDU1_3)' : ''"
+  - get: L:INI_MCDU1_4
+    set: "value == 1 ? '1 (>L:INI_MCDU1_4)' : ''"
+  - get: L:INI_MCDU1_5
+    set: "value == 1 ? '1 (>L:INI_MCDU1_5)' : ''"
+  - get: L:INI_MCDU1_6
+    set: "value == 1 ? '1 (>L:INI_MCDU1_6)' : ''"
+  - get: L:INI_MCDU1_7
+    set: "value == 1 ? '1 (>L:INI_MCDU1_7)' : ''"
+  - get: L:INI_MCDU1_8
+    set: "value == 1 ? '1 (>L:INI_MCDU1_8)' : ''"
+  - get: L:INI_MCDU1_9
+    set: "value == 1 ? '1 (>L:INI_MCDU1_9)' : ''"
+  - get: L:INI_MCDU1_A
+    set: "value == 1 ? '1 (>L:INI_MCDU1_A)' : ''"
+  - get: L:INI_MCDU1_AIRPORT
+    set: "value == 1 ? '1 (>L:INI_MCDU1_AIRPORT)' : ''"
+  - get: L:INI_MCDU1_ATC
+    set: "value == 1 ? '1 (>L:INI_MCDU1_ATC)' : ''"
+  - get: L:INI_MCDU1_B
+    set: "value == 1 ? '1 (>L:INI_MCDU1_B)' : ''"
+  - get: L:INI_MCDU1_BRT_SWITCH
+  - get: L:INI_MCDU1_C
+    set: "value == 1 ? '1 (>L:INI_MCDU1_C)' : ''"
+  - get: L:INI_MCDU1_CLR
+    set: "value == 1 ? '1 (>L:INI_MCDU1_CLR)' : ''"
+  - get: L:INI_MCDU1_D
+    set: "value == 1 ? '1 (>L:INI_MCDU1_D)' : ''"
+  - get: L:INI_MCDU1_DATA
+    set: "value == 1 ? '1 (>L:INI_MCDU1_DATA)' : ''"
+  - get: L:INI_MCDU1_DECIMAL
+    set: "value == 1 ? '1 (>L:INI_MCDU1_DECIMAL)' : ''"
+  - get: L:INI_MCDU1_DIR
+    set: "value == 1 ? '1 (>L:INI_MCDU1_DIR)' : ''"
+  - get: L:INI_MCDU1_DOWN
+    set: "value == 1 ? '1 (>L:INI_MCDU1_DOWN)' : ''"
+  - get: L:INI_MCDU1_E
+    set: "value == 1 ? '1 (>L:INI_MCDU1_E)' : ''"
+  - get: L:INI_MCDU1_F
+    set: "value == 1 ? '1 (>L:INI_MCDU1_F)' : ''"
+  - get: L:INI_MCDU1_FPLAN
+    set: "value == 1 ? '1 (>L:INI_MCDU1_FPLAN)' : ''"
+  - get: L:INI_MCDU1_FUEL
+    set: "value == 1 ? '1 (>L:INI_MCDU1_FUEL)' : ''"
+  - get: L:INI_MCDU1_G
+    set: "value == 1 ? '1 (>L:INI_MCDU1_G)' : ''"
+  - get: L:INI_MCDU1_H
+    set: "value == 1 ? '1 (>L:INI_MCDU1_H)' : ''"
+  - get: L:INI_MCDU1_I
+    set: "value == 1 ? '1 (>L:INI_MCDU1_I)' : ''"
+  - get: L:INI_MCDU1_INIT
+    set: "value == 1 ? '1 (>L:INI_MCDU1_INIT)' : ''"
+  - get: L:INI_MCDU1_J
+    set: "value == 1 ? '1 (>L:INI_MCDU1_J)' : ''"
+  - get: L:INI_MCDU1_K
+    set: "value == 1 ? '1 (>L:INI_MCDU1_K)' : ''"
+  - get: L:INI_MCDU1_L
+    set: "value == 1 ? '1 (>L:INI_MCDU1_L)' : ''"
+  - get: L:INI_MCDU1_LSK1L
+    set: "value == 1 ? '1 (>L:INI_MCDU1_LSK1L)' : ''"
+  - get: L:INI_MCDU1_LSK1R
+    set: "value == 1 ? '1 (>L:INI_MCDU1_LSK1R)' : ''"
+  - get: L:INI_MCDU1_LSK2L
+    set: "value == 1 ? '1 (>L:INI_MCDU1_LSK2L)' : ''"
+  - get: L:INI_MCDU1_LSK2R
+    set: "value == 1 ? '1 (>L:INI_MCDU1_LSK2R)' : ''"
+  - get: L:INI_MCDU1_LSK3L
+    set: "value == 1 ? '1 (>L:INI_MCDU1_LSK3L)' : ''"
+  - get: L:INI_MCDU1_LSK3R
+    set: "value == 1 ? '1 (>L:INI_MCDU1_LSK3R)' : ''"
+  - get: L:INI_MCDU1_LSK4L
+    set: "value == 1 ? '1 (>L:INI_MCDU1_LSK4L)' : ''"
+  - get: L:INI_MCDU1_LSK4R
+    set: "value == 1 ? '1 (>L:INI_MCDU1_LSK4R)' : ''"
+  - get: L:INI_MCDU1_LSK5L
+    set: "value == 1 ? '1 (>L:INI_MCDU1_LSK5L)' : ''"
+  - get: L:INI_MCDU1_LSK5R
+    set: "value == 1 ? '1 (>L:INI_MCDU1_LSK5R)' : ''"
+  - get: L:INI_MCDU1_LSK6L
+    set: "value == 1 ? '1 (>L:INI_MCDU1_LSK6L)' : ''"
+  - get: L:INI_MCDU1_LSK6R
+    set: "value == 1 ? '1 (>L:INI_MCDU1_LSK6R)' : ''"
+  - get: L:INI_MCDU1_M
+    set: "value == 1 ? '1 (>L:INI_MCDU1_M)' : ''"
+  - get: L:INI_MCDU1_MENU
+    set: "value == 1 ? '1 (>L:INI_MCDU1_MENU)' : ''"
+  - get: L:INI_MCDU1_N
+    set: "value == 1 ? '1 (>L:INI_MCDU1_N)' : ''"
+  - get: L:INI_MCDU1_NEXT
+    set: "value == 1 ? '1 (>L:INI_MCDU1_NEXT)' : ''"
+  - get: L:INI_MCDU1_O
+    set: "value == 1 ? '1 (>L:INI_MCDU1_O)' : ''"
+  - get: L:INI_MCDU1_OVERFLY
+    set: "value == 1 ? '1 (>L:INI_MCDU1_OVERFLY)' : ''"
+  - get: L:INI_MCDU1_P
+    set: "value == 1 ? '1 (>L:INI_MCDU1_P)' : ''"
+  - get: L:INI_MCDU1_PERF
+    set: "value == 1 ? '1 (>L:INI_MCDU1_PERF)' : ''"
+  - get: L:INI_MCDU1_PLUS
+    set: "value == 1 ? '1 (>L:INI_MCDU1_PLUS)' : ''"
+  - get: L:INI_MCDU1_PREV
+    set: "value == 1 ? '1 (>L:INI_MCDU1_PREV)' : ''"
+  - get: L:INI_MCDU1_PROG
+    set: "value == 1 ? '1 (>L:INI_MCDU1_PROG)' : ''"
+  - get: L:INI_MCDU1_Q
+    set: "value == 1 ? '1 (>L:INI_MCDU1_Q)' : ''"
+  - get: L:INI_MCDU1_R
+    set: "value == 1 ? '1 (>L:INI_MCDU1_R)' : ''"
+  - get: L:INI_MCDU1_RADNAV
+    set: "value == 1 ? '1 (>L:INI_MCDU1_RADNAV)' : ''"
+  - get: L:INI_MCDU1_S
+    set: "value == 1 ? '1 (>L:INI_MCDU1_S)' : ''"
+  - get: L:INI_MCDU1_SEC
+    set: "value == 1 ? '1 (>L:INI_MCDU1_SEC)' : ''"
+  - get: L:INI_MCDU1_SLASH
+    set: "value == 1 ? '1 (>L:INI_MCDU1_SLASH)' : ''"
+  - get: L:INI_MCDU1_SPACE
+    set: "value == 1 ? '1 (>L:INI_MCDU1_SPACE)' : ''"
+  - get: L:INI_MCDU1_T
+    set: "value == 1 ? '1 (>L:INI_MCDU1_T)' : ''"
+  - get: L:INI_MCDU1_U
+    set: "value == 1 ? '1 (>L:INI_MCDU1_U)' : ''"
+  - get: L:INI_MCDU1_UARROW
+    set: "value == 1 ? '1 (>L:INI_MCDU1_UARROW)' : ''"
+  - get: L:INI_MCDU1_V
+    set: "value == 1 ? '1 (>L:INI_MCDU1_V)' : ''"
+  - get: L:INI_MCDU1_W
+    set: "value == 1 ? '1 (>L:INI_MCDU1_W)' : ''"
+  - get: L:INI_MCDU1_X
+    set: "value == 1 ? '1 (>L:INI_MCDU1_X)' : ''"
+  - get: L:INI_MCDU1_Y
+    set: "value == 1 ? '1 (>L:INI_MCDU1_Y)' : ''"
+  - get: L:INI_MCDU1_Z
+    set: "value == 1 ? '1 (>L:INI_MCDU1_Z)' : ''"
+  - get: L:INI_MCDU2_0
+    set: "value == 1 ? '1 (>L:INI_MCDU2_0)' : ''"
+  - get: L:INI_MCDU2_1
+    set: "value == 1 ? '1 (>L:INI_MCDU2_1)' : ''"
+  - get: L:INI_MCDU2_2
+    set: "value == 1 ? '1 (>L:INI_MCDU2_2)' : ''"
+  - get: L:INI_MCDU2_3
+    set: "value == 1 ? '1 (>L:INI_MCDU2_3)' : ''"
+  - get: L:INI_MCDU2_4
+    set: "value == 1 ? '1 (>L:INI_MCDU2_4)' : ''"
+  - get: L:INI_MCDU2_5
+    set: "value == 1 ? '1 (>L:INI_MCDU2_5)' : ''"
+  - get: L:INI_MCDU2_6
+    set: "value == 1 ? '1 (>L:INI_MCDU2_6)' : ''"
+  - get: L:INI_MCDU2_7
+    set: "value == 1 ? '1 (>L:INI_MCDU2_7)' : ''"
+  - get: L:INI_MCDU2_8
+    set: "value == 1 ? '1 (>L:INI_MCDU2_8)' : ''"
+  - get: L:INI_MCDU2_9
+    set: "value == 1 ? '1 (>L:INI_MCDU2_9)' : ''"
+  - get: L:INI_MCDU2_A
+    set: "value == 1 ? '1 (>L:INI_MCDU2_A)' : ''"
+  - get: L:INI_MCDU2_AIRPORT
+    set: "value == 1 ? '1 (>L:INI_MCDU2_AIRPORT)' : ''"
+  - get: L:INI_MCDU2_ATC
+    set: "value == 1 ? '1 (>L:INI_MCDU2_ATC)' : ''"
+  - get: L:INI_MCDU2_B
+    set: "value == 1 ? '1 (>L:INI_MCDU2_B)' : ''"
+  - get: L:INI_MCDU2_BRT_SWITCH
+  - get: L:INI_MCDU2_C
+    set: "value == 1 ? '1 (>L:INI_MCDU2_C)' : ''"
+  - get: L:INI_MCDU2_CLR
+    set: "value == 1 ? '1 (>L:INI_MCDU2_CLR)' : ''"
+  - get: L:INI_MCDU2_D
+    set: "value == 1 ? '1 (>L:INI_MCDU2_D)' : ''"
+  - get: L:INI_MCDU2_DATA
+    set: "value == 1 ? '1 (>L:INI_MCDU2_DATA)' : ''"
+  - get: L:INI_MCDU2_DECIMAL
+    set: "value == 1 ? '1 (>L:INI_MCDU2_DECIMAL)' : ''"
+  - get: L:INI_MCDU2_DIR
+    set: "value == 1 ? '1 (>L:INI_MCDU2_DIR)' : ''"
+  - get: L:INI_MCDU2_DOWN
+    set: "value == 1 ? '1 (>L:INI_MCDU2_DOWN)' : ''"
+  - get: L:INI_MCDU2_E
+    set: "value == 1 ? '1 (>L:INI_MCDU2_E)' : ''"
+  - get: L:INI_MCDU2_F
+    set: "value == 1 ? '1 (>L:INI_MCDU2_F)' : ''"
+  - get: L:INI_MCDU2_FPLAN
+    set: "value == 1 ? '1 (>L:INI_MCDU2_FPLAN)' : ''"
+  - get: L:INI_MCDU2_FUEL
+    set: "value == 1 ? '1 (>L:INI_MCDU2_FUEL)' : ''"
+  - get: L:INI_MCDU2_G
+    set: "value == 1 ? '1 (>L:INI_MCDU2_G)' : ''"
+  - get: L:INI_MCDU2_H
+    set: "value == 1 ? '1 (>L:INI_MCDU2_H)' : ''"
+  - get: L:INI_MCDU2_I
+    set: "value == 1 ? '1 (>L:INI_MCDU2_I)' : ''"
+  - get: L:INI_MCDU2_INIT
+    set: "value == 1 ? '1 (>L:INI_MCDU2_INIT)' : ''"
+  - get: L:INI_MCDU2_J
+    set: "value == 1 ? '1 (>L:INI_MCDU2_J)' : ''"
+  - get: L:INI_MCDU2_K
+    set: "value == 1 ? '1 (>L:INI_MCDU2_K)' : ''"
+  - get: L:INI_MCDU2_L
+    set: "value == 1 ? '1 (>L:INI_MCDU2_L)' : ''"
+  - get: L:INI_MCDU2_LSK1L
+    set: "value == 1 ? '1 (>L:INI_MCDU2_LSK1L)' : ''"
+  - get: L:INI_MCDU2_LSK1R
+    set: "value == 1 ? '1 (>L:INI_MCDU2_LSK1R)' : ''"
+  - get: L:INI_MCDU2_LSK2L
+    set: "value == 1 ? '1 (>L:INI_MCDU2_LSK2L)' : ''"
+  - get: L:INI_MCDU2_LSK2R
+    set: "value == 1 ? '1 (>L:INI_MCDU2_LSK2R)' : ''"
+  - get: L:INI_MCDU2_LSK3L
+    set: "value == 1 ? '1 (>L:INI_MCDU2_LSK3L)' : ''"
+  - get: L:INI_MCDU2_LSK3R
+    set: "value == 1 ? '1 (>L:INI_MCDU2_LSK3R)' : ''"
+  - get: L:INI_MCDU2_LSK4L
+    set: "value == 1 ? '1 (>L:INI_MCDU2_LSK4L)' : ''"
+  - get: L:INI_MCDU2_LSK4R
+    set: "value == 1 ? '1 (>L:INI_MCDU2_LSK4R)' : ''"
+  - get: L:INI_MCDU2_LSK5L
+    set: "value == 1 ? '1 (>L:INI_MCDU2_LSK5L)' : ''"
+  - get: L:INI_MCDU2_LSK5R
+    set: "value == 1 ? '1 (>L:INI_MCDU2_LSK5R)' : ''"
+  - get: L:INI_MCDU2_LSK6L
+    set: "value == 1 ? '1 (>L:INI_MCDU2_LSK6L)' : ''"
+  - get: L:INI_MCDU2_LSK6R
+    set: "value == 1 ? '1 (>L:INI_MCDU2_LSK6R)' : ''"
+  - get: L:INI_MCDU2_M
+    set: "value == 1 ? '1 (>L:INI_MCDU2_M)' : ''"
+  - get: L:INI_MCDU2_MENU
+    set: "value == 1 ? '1 (>L:INI_MCDU2_MENU)' : ''"
+  - get: L:INI_MCDU2_N
+    set: "value == 1 ? '1 (>L:INI_MCDU2_N)' : ''"
+  - get: L:INI_MCDU2_NEXT
+    set: "value == 1 ? '1 (>L:INI_MCDU2_NEXT)' : ''"
+  - get: L:INI_MCDU2_O
+    set: "value == 1 ? '1 (>L:INI_MCDU2_O)' : ''"
+  - get: L:INI_MCDU2_OVERFLY
+    set: "value == 1 ? '1 (>L:INI_MCDU2_OVERFLY)' : ''"
+  - get: L:INI_MCDU2_P
+    set: "value == 1 ? '1 (>L:INI_MCDU2_P)' : ''"
+  - get: L:INI_MCDU2_PERF
+    set: "value == 1 ? '1 (>L:INI_MCDU2_PERF)' : ''"
+  - get: L:INI_MCDU2_PLUS
+    set: "value == 1 ? '1 (>L:INI_MCDU2_PLUS)' : ''"
+  - get: L:INI_MCDU2_PREV
+    set: "value == 1 ? '1 (>L:INI_MCDU2_PREV)' : ''"
+  - get: L:INI_MCDU2_PROG
+    set: "value == 1 ? '1 (>L:INI_MCDU2_PROG)' : ''"
+  - get: L:INI_MCDU2_Q
+    set: "value == 1 ? '1 (>L:INI_MCDU2_Q)' : ''"
+  - get: L:INI_MCDU2_R
+    set: "value == 1 ? '1 (>L:INI_MCDU2_R)' : ''"
+  - get: L:INI_MCDU2_RADNAV
+    set: "value == 1 ? '1 (>L:INI_MCDU2_RADNAV)' : ''"
+  - get: L:INI_MCDU2_S
+    set: "value == 1 ? '1 (>L:INI_MCDU2_S)' : ''"
+  - get: L:INI_MCDU2_SEC
+    set: "value == 1 ? '1 (>L:INI_MCDU2_SEC)' : ''"
+  - get: L:INI_MCDU2_SLASH
+    set: "value == 1 ? '1 (>L:INI_MCDU2_SLASH)' : ''"
+  - get: L:INI_MCDU2_SPACE
+    set: "value == 1 ? '1 (>L:INI_MCDU2_SPACE)' : ''"
+  - get: L:INI_MCDU2_T
+    set: "value == 1 ? '1 (>L:INI_MCDU2_T)' : ''"
+  - get: L:INI_MCDU2_U
+    set: "value == 1 ? '1 (>L:INI_MCDU2_U)' : ''"
+  - get: L:INI_MCDU2_UARROW
+    set: "value == 1 ? '1 (>L:INI_MCDU2_UARROW)' : ''"
+  - get: L:INI_MCDU2_V
+    set: "value == 1 ? '1 (>L:INI_MCDU2_V)' : ''"
+  - get: L:INI_MCDU2_W
+    set: "value == 1 ? '1 (>L:INI_MCDU2_W)' : ''"
+  - get: L:INI_MCDU2_X
+    set: "value == 1 ? '1 (>L:INI_MCDU2_X)' : ''"
+  - get: L:INI_MCDU2_Y
+    set: "value == 1 ? '1 (>L:INI_MCDU2_Y)' : ''"
+  - get: L:INI_MCDU2_Z
+    set: "value == 1 ? '1 (>L:INI_MCDU2_Z)' : ''"
+  - get: L:INI_MCDU3_0
+    set: "value == 1 ? '1 (>L:INI_MCDU3_0)' : '0 (>L:INI_MCDU3_0)'"
+  - get: L:INI_MCDU3_1
+    set: "value == 1 ? '1 (>L:INI_MCDU3_1)' : '0 (>L:INI_MCDU3_1)'"
+  - get: L:INI_MCDU3_2
+    set: "value == 1 ? '1 (>L:INI_MCDU3_2)' : '0 (>L:INI_MCDU3_2)'"
+  - get: L:INI_MCDU3_3
+    set: "value == 1 ? '1 (>L:INI_MCDU3_3)' : '0 (>L:INI_MCDU3_3)'"
+  - get: L:INI_MCDU3_4
+    set: "value == 1 ? '1 (>L:INI_MCDU3_4)' : '0 (>L:INI_MCDU3_4)'"
+  - get: L:INI_MCDU3_5
+    set: "value == 1 ? '1 (>L:INI_MCDU3_5)' : '0 (>L:INI_MCDU3_5)'"
+  - get: L:INI_MCDU3_6
+    set: "value == 1 ? '1 (>L:INI_MCDU3_6)' : '0 (>L:INI_MCDU3_6)'"
+  - get: L:INI_MCDU3_7
+    set: "value == 1 ? '1 (>L:INI_MCDU3_7)' : '0 (>L:INI_MCDU3_7)'"
+  - get: L:INI_MCDU3_8
+    set: "value == 1 ? '1 (>L:INI_MCDU3_8)' : '0 (>L:INI_MCDU3_8)'"
+  - get: L:INI_MCDU3_9
+    set: "value == 1 ? '1 (>L:INI_MCDU3_9)' : '0 (>L:INI_MCDU3_9)'"
+  - get: L:INI_MCDU3_A
+    set: "value == 1 ? '1 (>L:INI_MCDU3_A)' : '0 (>L:INI_MCDU3_A)'"
+  - get: L:INI_MCDU3_AIRPORT
+    set: "value == 1 ? '1 (>L:INI_MCDU3_AIRPORT)' : '0 (>L:INI_MCDU3_AIRPORT)'"
+  - get: L:INI_MCDU3_ATC
+    set: "value == 1 ? '1 (>L:INI_MCDU3_ATC)' : '0 (>L:INI_MCDU3_ATC)'"
+  - get: L:INI_MCDU3_B
+    set: "value == 1 ? '1 (>L:INI_MCDU3_B)' : '0 (>L:INI_MCDU3_B)'"
+  - get: L:INI_MCDU3_C
+    set: "value == 1 ? '1 (>L:INI_MCDU3_C)' : '0 (>L:INI_MCDU3_C)'"
+  - get: L:INI_MCDU3_CLR
+    set: "value == 1 ? '1 (>L:INI_MCDU3_CLR)' : '0 (>L:INI_MCDU3_CLR)'"
+  - get: L:INI_MCDU3_D
+    set: "value == 1 ? '1 (>L:INI_MCDU3_D)' : '0 (>L:INI_MCDU3_D)'"
+  - get: L:INI_MCDU3_DATA
+    set: "value == 1 ? '1 (>L:INI_MCDU3_DATA)' : '0 (>L:INI_MCDU3_DATA)'"
+  - get: L:INI_MCDU3_DECIMAL
+    set: "value == 1 ? '1 (>L:INI_MCDU3_DECIMAL)' : '0 (>L:INI_MCDU3_DECIMAL)'"
+  - get: L:INI_MCDU3_DIR
+    set: "value == 1 ? '1 (>L:INI_MCDU3_DIR)' : '0 (>L:INI_MCDU3_DIR)'"
+  - get: L:INI_MCDU3_DOWN
+    set: "value == 1 ? '1 (>L:INI_MCDU3_DOWN)' : '0 (>L:INI_MCDU3_DOWN)'"
+  - get: L:INI_MCDU3_E
+    set: "value == 1 ? '1 (>L:INI_MCDU3_E)' : '0 (>L:INI_MCDU3_E)'"
+  - get: L:INI_MCDU3_F
+    set: "value == 1 ? '1 (>L:INI_MCDU3_F)' : '0 (>L:INI_MCDU3_F)'"
+  - get: L:INI_MCDU3_FPLAN
+    set: "value == 1 ? '1 (>L:INI_MCDU3_FPLAN)' : '0 (>L:INI_MCDU3_FPLAN)'"
+  - get: L:INI_MCDU3_FUEL
+    set: "value == 1 ? '1 (>L:INI_MCDU3_FUEL)' : '0 (>L:INI_MCDU3_FUEL)'"
+  - get: L:INI_MCDU3_G
+    set: "value == 1 ? '1 (>L:INI_MCDU3_G)' : '0 (>L:INI_MCDU3_G)'"
+  - get: L:INI_MCDU3_H
+    set: "value == 1 ? '1 (>L:INI_MCDU3_H)' : '0 (>L:INI_MCDU3_H)'"
+  - get: L:INI_MCDU3_I
+    set: "value == 1 ? '1 (>L:INI_MCDU3_I)' : '0 (>L:INI_MCDU3_I)'"
+  - get: L:INI_MCDU3_INIT
+    set: "value == 1 ? '1 (>L:INI_MCDU3_INIT)' : '0 (>L:INI_MCDU3_INIT)'"
+  - get: L:INI_MCDU3_J
+    set: "value == 1 ? '1 (>L:INI_MCDU3_J)' : '0 (>L:INI_MCDU3_J)'"
+  - get: L:INI_MCDU3_K
+    set: "value == 1 ? '1 (>L:INI_MCDU3_K)' : '0 (>L:INI_MCDU3_K)'"
+  - get: L:INI_MCDU3_L
+    set: "value == 1 ? '1 (>L:INI_MCDU3_L)' : '0 (>L:INI_MCDU3_L)'"
+  - get: L:INI_MCDU3_LSK1L
+    set: "value == 1 ? '1 (>L:INI_MCDU3_LSK1L)' : '0 (>L:INI_MCDU3_LSK1L)'"
+  - get: L:INI_MCDU3_LSK1R
+    set: "value == 1 ? '1 (>L:INI_MCDU3_LSK1R)' : '0 (>L:INI_MCDU3_LSK1R)'"
+  - get: L:INI_MCDU3_LSK2L
+    set: "value == 1 ? '1 (>L:INI_MCDU3_LSK2L)' : '0 (>L:INI_MCDU3_LSK2L)'"
+  - get: L:INI_MCDU3_LSK2R
+    set: "value == 1 ? '1 (>L:INI_MCDU3_LSK2R)' : '0 (>L:INI_MCDU3_LSK2R)'"
+  - get: L:INI_MCDU3_LSK3L
+    set: "value == 1 ? '1 (>L:INI_MCDU3_LSK3L)' : '0 (>L:INI_MCDU3_LSK3L)'"
+  - get: L:INI_MCDU3_LSK3R
+    set: "value == 1 ? '1 (>L:INI_MCDU3_LSK3R)' : '0 (>L:INI_MCDU3_LSK3R)'"
+  - get: L:INI_MCDU3_LSK4L
+    set: "value == 1 ? '1 (>L:INI_MCDU3_LSK4L)' : '0 (>L:INI_MCDU3_LSK4L)'"
+  - get: L:INI_MCDU3_LSK4R
+    set: "value == 1 ? '1 (>L:INI_MCDU3_LSK4R)' : '0 (>L:INI_MCDU3_LSK4R)'"
+  - get: L:INI_MCDU3_LSK5L
+    set: "value == 1 ? '1 (>L:INI_MCDU3_LSK5L)' : '0 (>L:INI_MCDU3_LSK5L)'"
+  - get: L:INI_MCDU3_LSK5R
+    set: "value == 1 ? '1 (>L:INI_MCDU3_LSK5R)' : '0 (>L:INI_MCDU3_LSK5R)'"
+  - get: L:INI_MCDU3_LSK6L
+    set: "value == 1 ? '1 (>L:INI_MCDU3_LSK6L)' : '0 (>L:INI_MCDU3_LSK6L)'"
+  - get: L:INI_MCDU3_LSK6R
+    set: "value == 1 ? '1 (>L:INI_MCDU3_LSK6R)' : '0 (>L:INI_MCDU3_LSK6R)'"
+  - get: L:INI_MCDU3_M
+    set: "value == 1 ? '1 (>L:INI_MCDU3_M)' : '0 (>L:INI_MCDU3_M)'"
+  - get: L:INI_MCDU3_MENU
+    set: "value == 1 ? '1 (>L:INI_MCDU3_MENU)' : '0 (>L:INI_MCDU3_MENU)'"
+  - get: L:INI_MCDU3_N
+    set: "value == 1 ? '1 (>L:INI_MCDU3_N)' : '0 (>L:INI_MCDU3_N)'"
+  - get: L:INI_MCDU3_NEXT
+    set: "value == 1 ? '1 (>L:INI_MCDU3_NEXT)' : '0 (>L:INI_MCDU3_NEXT)'"
+  - get: L:INI_MCDU3_O
+    set: "value == 1 ? '1 (>L:INI_MCDU3_O)' : '0 (>L:INI_MCDU3_O)'"
+  - get: L:INI_MCDU3_OVERFLY
+    set: "value == 1 ? '1 (>L:INI_MCDU3_OVERFLY)' : '0 (>L:INI_MCDU3_OVERFLY)'"
+  - get: L:INI_MCDU3_P
+    set: "value == 1 ? '1 (>L:INI_MCDU3_P)' : '0 (>L:INI_MCDU3_P)'"
+  - get: L:INI_MCDU3_PERF
+    set: "value == 1 ? '1 (>L:INI_MCDU3_PERF)' : '0 (>L:INI_MCDU3_PERF)'"
+  - get: L:INI_MCDU3_PLUS
+    set: "value == 1 ? '1 (>L:INI_MCDU3_PLUS)' : '0 (>L:INI_MCDU3_PLUS)'"
+  - get: L:INI_MCDU3_PREV
+    set: "value == 1 ? '1 (>L:INI_MCDU3_PREV)' : '0 (>L:INI_MCDU3_PREV)'"
+  - get: L:INI_MCDU3_PROG
+    set: "value == 1 ? '1 (>L:INI_MCDU3_PROG)' : '0 (>L:INI_MCDU3_PROG)'"
+  - get: L:INI_MCDU3_Q
+    set: "value == 1 ? '1 (>L:INI_MCDU3_Q)' : '0 (>L:INI_MCDU3_Q)'"
+  - get: L:INI_MCDU3_R
+    set: "value == 1 ? '1 (>L:INI_MCDU3_R)' : '0 (>L:INI_MCDU3_R)'"
+  - get: L:INI_MCDU3_RADNAV
+    set: "value == 1 ? '1 (>L:INI_MCDU3_RADNAV)' : '0 (>L:INI_MCDU3_RADNAV)'"
+  - get: L:INI_MCDU3_S
+    set: "value == 1 ? '1 (>L:INI_MCDU3_S)' : '0 (>L:INI_MCDU3_S)'"
+  - get: L:INI_MCDU3_SEC
+    set: "value == 1 ? '1 (>L:INI_MCDU3_SEC)' : '0 (>L:INI_MCDU3_SEC)'"
+  - get: L:INI_MCDU3_SLASH
+    set: "value == 1 ? '1 (>L:INI_MCDU3_SLASH)' : '0 (>L:INI_MCDU3_SLASH)'"
+  - get: L:INI_MCDU3_SPACE
+    set: "value == 1 ? '1 (>L:INI_MCDU3_SPACE)' : '0 (>L:INI_MCDU3_SPACE)'"
+  - get: L:INI_MCDU3_T
+    set: "value == 1 ? '1 (>L:INI_MCDU3_T)' : '0 (>L:INI_MCDU3_T)'"
+  - get: L:INI_MCDU3_U
+    set: "value == 1 ? '1 (>L:INI_MCDU3_U)' : '0 (>L:INI_MCDU3_U)'"
+  - get: L:INI_MCDU3_UARROW
+    set: "value == 1 ? '1 (>L:INI_MCDU3_UARROW)' : '0 (>L:INI_MCDU3_UARROW)'"
+  - get: L:INI_MCDU3_V
+    set: "value == 1 ? '1 (>L:INI_MCDU3_V)' : '0 (>L:INI_MCDU3_V)'"
+  - get: L:INI_MCDU3_W
+    set: "value == 1 ? '1 (>L:INI_MCDU3_W)' : '0 (>L:INI_MCDU3_W)'"
+  - get: L:INI_MCDU3_X
+    set: "value == 1 ? '1 (>L:INI_MCDU3_X)' : '0 (>L:INI_MCDU3_X)'"
+  - get: L:INI_MCDU3_Y
+    set: "value == 1 ? '1 (>L:INI_MCDU3_Y)' : '0 (>L:INI_MCDU3_Y)'"
+  - get: L:INI_MCDU3_Z
+    set: "value == 1 ? '1 (>L:INI_MCDU3_Z)' : '0 (>L:INI_MCDU3_Z)'"
+  - get: L:INI_MCDU3_BRT_SWITCH
+
+  # --- CPDLC DISPLAYS (DCDU 1, 2) ---
+  - get: L:INI_DCDU1_BRIGHTNESS_SWITCH
+  - get: L:INI_DCDU1_PRINT
+    set: "value == 1 ? '1 (>L:INI_DCDU1_PRINT)' : ''"
+  - get: L:INI_DCDU1_MSG_MINUS
+    set: "value == 1 ? '1 (>L:INI_DCDU1_MSG_MINUS)' : ''"
+  - get: L:INI_DCDU1_MSG_PLUS
+    set: "value == 1 ? '1 (>L:INI_DCDU1_MSG_PLUS)' : ''"
+  - get: L:INI_DCDU1_PAGE_MINUS
+    set: "value == 1 ? '1 (>L:INI_DCDU1_PAGE_MINUS)' : ''"
+  - get: L:INI_DCDU1_PAGE_PLUS
+    set: "value == 1 ? '1 (>L:INI_DCDU1_PAGE_PLUS)' : ''"
+  - get: L:INI_DCDU1_LSK1
+    set: "value == 1 ? '1 (>L:INI_DCDU1_LSK1)' : ''"
+  - get: L:INI_DCDU1_LSK2
+    set: "value == 1 ? '1 (>L:INI_DCDU1_LSK2)' : ''"
+  - get: L:INI_DCDU1_RSK1
+    set: "value == 1 ? '1 (>L:INI_DCDU1_RSK1)' : ''"
+  - get: L:INI_DCDU1_RSK2
+    set: "value == 1 ? '1 (>L:INI_DCDU1_RSK2)' : ''"
+  - get: L:INI_DCDU2_BRIGHTNESS_SWITCH
+  - get: L:INI_DCDU2_PRINT
+    set: "value == 1 ? '1 (>L:INI_DCDU2_PRINT)' : ''"
+  - get: L:INI_DCDU2_MSG_MINUS
+    set: "value == 1 ? '1 (>L:INI_DCDU2_MSG_MINUS)' : ''"
+  - get: L:INI_DCDU2_MSG_PLUS
+    set: "value == 1 ? '1 (>L:INI_DCDU2_MSG_PLUS)' : ''"
+  - get: L:INI_DCDU2_PAGE_MINUS
+    set: "value == 1 ? '1 (>L:INI_DCDU2_PAGE_MINUS)' : ''"
+  - get: L:INI_DCDU2_PAGE_PLUS
+    set: "value == 1 ? '1 (>L:INI_DCDU2_PAGE_PLUS)' : ''"
+  - get: L:INI_DCDU2_LSK1
+    set: "value == 1 ? '1 (>L:INI_DCDU2_LSK1)' : ''"
+  - get: L:INI_DCDU2_LSK2
+    set: "value == 1 ? '1 (>L:INI_DCDU2_LSK2)' : ''"
+  - get: L:INI_DCDU2_RSK1
+    set: "value == 1 ? '1 (>L:INI_DCDU2_RSK1)' : ''"
+  - get: L:INI_DCDU2_RSK2
+    set: "value == 1 ? '1 (>L:INI_DCDU2_RSK2)' : ''"
+
+  # --- RADIO AND AUDIO PANELS ---
+  - get: A:COM ACTIVE FREQUENCY:1, Hz
     set: (>K:COM_RADIO_SET_HZ)
-  - get: A:COM ACTIVE FREQUENCY:2, Hz # COM2 ACTIVE
+  - get: A:COM ACTIVE FREQUENCY:2, Hz
     set: (>K:COM2_RADIO_SET_HZ)
-  - get: A:COM STANDBY FREQUENCY:1, Hz # COM1 STANDBY
+  - get: A:COM STANDBY FREQUENCY:1, Hz
     set: (>K:COM_STBY_RADIO_SET_HZ)
-  - get: A:COM STANDBY FREQUENCY:2, Hz # COM2 STANDBY
+  - get: A:COM STANDBY FREQUENCY:2, Hz
     set: (>K:COM2_STBY_RADIO_SET_HZ)
-  - get: L:INI_RMP1_10_RECEIVE_SEL
-  - get: L:INI_RMP1_10_VOLUME
   - get: L:INI_RMP1_11_RECEIVE_SEL
   - get: L:INI_RMP1_11_VOLUME
   - get: L:INI_RMP1_1_RECEIVE_SEL
@@ -316,14 +1391,11 @@ shared:
   - get: L:INI_RMP1_9_RECEIVE_SEL
   - get: L:INI_RMP1_9_VOLUME
   - get: L:INI_RMP1_ADF_STATE
-  - get: L:INI_RMP1_FAILURE
   - get: L:INI_RMP1_ILS_STATE
   - get: L:INI_RMP1_PA_CHANNEL
   - get: L:INI_RMP1_STATE
   - get: L:INI_RMP1_TRANSMIT_CHANNEL
   - get: L:INI_RMP1_VOR_STATE
-  - get: L:INI_RMP2_10_RECEIVE_SEL
-  - get: L:INI_RMP2_10_VOLUME
   - get: L:INI_RMP2_11_RECEIVE_SEL
   - get: L:INI_RMP2_11_VOLUME
   - get: L:INI_RMP2_1_RECEIVE_SEL
@@ -345,41 +1417,37 @@ shared:
   - get: L:INI_RMP2_9_RECEIVE_SEL
   - get: L:INI_RMP2_9_VOLUME
   - get: L:INI_RMP2_ADF_STATE
-  - get: L:INI_RMP2_FAILURE
   - get: L:INI_RMP2_ILS_STATE
   - get: L:INI_RMP2_PA_CHANNEL
   - get: L:INI_RMP2_STATE
   - get: L:INI_RMP2_TRANSMIT_CHANNEL
   - get: L:INI_RMP2_VOR_STATE
-#  - get: L:INI_RMP3_10_RECEIVE_SEL
-#  - get: L:INI_RMP3_10_VOLUME
-#  - get: L:INI_RMP3_11_RECEIVE_SEL
-#  - get: L:INI_RMP3_11_VOLUME
-#  - get: L:INI_RMP3_1_RECEIVE_SEL
-#  - get: L:INI_RMP3_1_VOLUME
-#  - get: L:INI_RMP3_2_RECEIVE_SEL
-#  - get: L:INI_RMP3_2_VOLUME
-#  - get: L:INI_RMP3_3_RECEIVE_SEL
-#  - get: L:INI_RMP3_3_VOLUME
-#  - get: L:INI_RMP3_4_RECEIVE_SEL
-#  - get: L:INI_RMP3_4_VOLUME
-#  - get: L:INI_RMP3_5_RECEIVE_SEL
-#  - get: L:INI_RMP3_5_VOLUME
-#  - get: L:INI_RMP3_6_RECEIVE_SEL
-#  - get: L:INI_RMP3_6_VOLUME
-#  - get: L:INI_RMP3_7_RECEIVE_SEL
-#  - get: L:INI_RMP3_7_VOLUME
-#  - get: L:INI_RMP3_8_RECEIVE_SEL
-#  - get: L:INI_RMP3_8_VOLUME
-#  - get: L:INI_RMP3_9_RECEIVE_SEL
-#  - get: L:INI_RMP3_9_VOLUME
-#  - get: L:INI_RMP3_ADF_STATE
-#  - get: L:INI_RMP3_FAILURE
-#  - get: L:INI_RMP3_ILS_STATE
-#  - get: L:INI_RMP3_PA_CHANNEL
-#  - get: L:INI_RMP3_STATE
-#  - get: L:INI_RMP3_TRANSMIT_CHANNEL
-#  - get: L:INI_RMP3_VOR_STATE
+  - get: L:INI_RMP3_11_RECEIVE_SEL
+  - get: L:INI_RMP3_11_VOLUME
+  - get: L:INI_RMP3_1_RECEIVE_SEL
+  - get: L:INI_RMP3_1_VOLUME
+  - get: L:INI_RMP3_2_RECEIVE_SEL
+  - get: L:INI_RMP3_2_VOLUME
+  - get: L:INI_RMP3_3_RECEIVE_SEL
+  - get: L:INI_RMP3_3_VOLUME
+  - get: L:INI_RMP3_4_RECEIVE_SEL
+  - get: L:INI_RMP3_4_VOLUME
+  - get: L:INI_RMP3_5_RECEIVE_SEL
+  - get: L:INI_RMP3_5_VOLUME
+  - get: L:INI_RMP3_6_RECEIVE_SEL
+  - get: L:INI_RMP3_6_VOLUME
+  - get: L:INI_RMP3_7_RECEIVE_SEL
+  - get: L:INI_RMP3_7_VOLUME
+  - get: L:INI_RMP3_8_RECEIVE_SEL
+  - get: L:INI_RMP3_8_VOLUME
+  - get: L:INI_RMP3_9_RECEIVE_SEL
+  - get: L:INI_RMP3_9_VOLUME
+  - get: L:INI_RMP3_ADF_STATE
+  - get: L:INI_RMP3_ILS_STATE
+  - get: L:INI_RMP3_PA_CHANNEL
+  - get: L:INI_RMP3_STATE
+  - get: L:INI_RMP3_TRANSMIT_CHANNEL
+  - get: L:INI_RMP3_VOR_STATE
   - get: L:INI_SELECTED_RADIO_CPT
   - get: L:INI_SELECTED_RADIO_FO
   - get: L:INI_RMP_CPT_OFF
@@ -443,583 +1511,88 @@ shared:
   - get: L:XMLVAR_VOR_2_VOLUME_COM3
   - get: L:XMLVAR_VOR_2_VOLUME_CPT
   - get: L:XMLVAR_VOR_2_VOLUME_FO
-  - get: L:INI_POTENTIOMETER_24
-  - get: L:INI_LDG_SYS_TOGGLE_GUARD
-  - get: L:INI_LDG_SYS_TOGGLE
-  - get: L:INI_CKPT_DOOR_CTL_STATE
-  - get: L:INI_CKPT_DOOR_VIDEO_STATE
-  - get: L:INI_APU_FIRE_TEST
-  - get: B:AIRLINER_APU_FIREHANDLE_Cover
-  - get: L:INI_FIRE_HANDLE_APU
-  - get: L:INI_APU_DISCH
-  - get: L:INI_TURB_DAMPER_STATE
-  - get: B:AIRLINER_FLTCTL_PRIM1_Cover_Set
-  - get: L:INI_PRIM1_STATUS
-  - get: B:AIRLINER_FLTCTL_SEC1_Cover_Set
-  - get: L:INI_SEC1_STATUS
-  - get: B:AIRLINER_INR_TK_L_Cover
-  - get: L:INI_INR_TK_L
-  - get: B:AIRLINER_INR_TK_R_Cover
-  - get: L:INI_INR_TK_R
-  - get: B:AIRLINER_JETTISON_ARM_Cover
-  - get: L:INI_FUEL_JETTISON_ARM
-  - get: B:AIRLINER_JETTISON_ACTIVE_Cover
-  - get: L:INI_FUEL_JETTISON_ON
-  - get: B:AIRLINER_EVAC_COMMAND_Cover
-  - get: L:INI_EVAC_COMMAND_BUTTON
-  - get: L:INI_EVAC_HORN
-  - get: L:INI_EVAC_CPT_TOGGLE
-  - get: L:INI_EMER_GEN_TEST_BUTTON_GUARD
-  - get: L:INI_EMER_GEN_TEST
-  - get: L:INI_LAND_RECOVERY
-  - get: L:INI_MAN_ON_GUARD
-  - get: L:INI_EMERG_ELEC_MAN_ON
-  - get: L:INI_GPWS_TERR_STATE
-  - get: L:INI_GPWS_SYS_STATE
-  - get: L:INI_GPWS_GS_STATE
-  - get: L:INI_GPWS_FLAP_STATE
-  - get: L:INI_OXYGEN_MASK_MAN_GUARD
-  - get: L:INI_OXYGEN_MASK_MAN
-  - get: L:INI_CALLS_MECH
-  - get: B:AIRLINER_EMER_CALL_Cover_Set
-  - get: L:INI_EMER_CALL
-  - get: L:INI_WIPER_RAIN_RPLNT_LEFT
-  - get: L:INI_TMR_RESET_STATE
-  - get: L:INI_SVCE_OVRD_STATE
-  - get: B:AIRLINER_LEAK_G_Cover_Set
-  - get: L:INI_LEAK_G_STATE
-  - get: B:AIRLINER_LEAK_B_Cover_Set
-  - get: L:INI_LEAK_B_STATE
-  - get: B:AIRLINER_LEAK_Y_Cover_Set
-  - get: L:INI_LEAK_Y_STATE
-  - get: L:INI_POTENTIOMETER_19
-  - get: L:INI_POTENTIOMETER_20
-  - get: B:AIRLINER_FADEC_ENG1_Cover_Set
-  - get: L:INI_FADEC1_GND_POWER_STATE
-  - get: B:AIRLINER_FADEC_ENG2_Cover_Set
-  - get: L:INI_FADEC2_GND_POWER_STATE
-  - get: B:AIRLINER_FADEC_ENG3_Cover_Set
-  - get: L:INI_FADEC3_GND_POWER_STATE
-  - get: B:AIRLINER_FADEC_ENG4_Cover_Set
-  - get: L:INI_FADEC4_GND_POWER_STATE
-  - get: L:INI_APU_EXTING_RESET_BUTTON
-  - get: B:AIRLINER_CMC1_Cover_Set
-  - get: L:INI_CMC1_STATE
-  - get: L:INI_AIRCOND_RESET
-  - get: L:DATA_LOADER_B_STATE
-  - get: L:DATA_LOADER_A_STATE
-  - get: B:AIRLINER_ENG1_FIRE_HANDLE_Cover_Set
-  - get: L:INI_FIRE_ENG_1_FIRE_PB
-  - get: L:INI_FIRE_ENG_1_AGENT_1_DISCH
-  - get: L:INI_FIRE_ENG_1_AGENT_2_DISCH
-  - get: B:AIRLINER_ENG2_FIRE_HANDLE_Cover_Set
-  - get: L:INI_FIRE_ENG_2_FIRE_PB
-  - get: L:INI_FIRE_ENG_2_AGENT_1_DISCH
-  - get: L:INI_FIRE_ENG_2_AGENT_2_DISCH
-  - get: B:AIRLINER_ENG3_FIRE_HANDLE_Cover_Set
-  - get: L:INI_FIRE_ENG_3_FIRE_PB
-  - get: L:INI_FIRE_ENG_3_AGENT_1_DISCH
-  - get: L:INI_FIRE_ENG_3_AGENT_2_DISCH
-  - get: B:AIRLINER_ENG4_FIRE_HANDLE_Cover_Set
-  - get: L:INI_FIRE_ENG_4_FIRE_PB
-  - get: L:INI_FIRE_ENG_4_AGENT_1_DISCH
-  - get: L:INI_FIRE_ENG_4_AGENT_2_DISCH
-  - get: L:INI_FIRE_TEST
-  - get: B:AIRLINER_HYD_GREEN_ELEC_Cover_Set
-  - get: L:INI_HYD_ELEC1_OVERRIDE
-  - get: B:AIRLINER_HYD_BLUE_ELEC_Cover_Set
-  - get: L:INI_HYD_ELEC2_OVERRIDE
-  - get: B:AIRLINER_HYD_YELLOW_ELEC_Cover_Set
-  - get: L:INI_HYD_ELEC3_OVERRIDE
-  - get: L:INI_HYD_ELEC1_STATE
-  - get: B:AIRLINER_HYD_GREEN_Cover_Set
-  - get: L:INI_HYD_PUMP_GREEN_1_STATE
-  - get: L:INI_HYD_ELEC2_STATE
-  - get: B:AIRLINER_HYD_BLUE_Cover_Set
-  - get: L:INI_HYD_PUMP_BLUE_1_STATE
-  - get: L:INI_HYD_ELEC3_STATE
-  - get: B:AIRLINER_HYD_YELLOW_Cover_Set
-  - get: L:INI_HYD_PUMP_YELLOW_1_STATE
-  - get: B:AIRLINER_HYD_GREEN_ENG2_COVER_SET
-  - get: L:INI_HYD_PUMP_GREEN_2_STATE
-  - get: B:AIRLINER_HYD_RAT_MAN_Cover_Set
-  - get: L:INI_HYD_RAT1_STATE
-  - get: L:INI_XFEED_TRANSFER_ON
-  - get: L:INI_XFEED_TRANSFER2_ON
-  - get: L:INI_XFEED_TRANSFER3_ON
-  - get: L:INI_XFEED_TRANSFER4_ON
-  - get: L:INI_OUTER_TANK_LEFT
-  - get: L:INI_OUTER_TANK_LEFT_STBY_PUMP
-  - get: L:INI_INNER_TANK_LEFT
-  - get: L:INI_INNER_TANK_LEFT_STBY_PUMP
-  - get: L:INI_CENTER_TANK_LEFT
-  - get: L:INI_CENTER_TANK_FUEL_XFR
-  - get: L:INI_CENTER_TANK_RIGHT
-  - get: L:INI_TRIM_TANK_MODE
-  - get: L:INI_TRIM_TANK_SELECTOR_GUARD
-  - get: L:INI_TRIM_TANK_SELECTOR
-  - get: B:AIRLINER_FUEL_TK_XFR_COVER_Set
-  - get: L:INI_OUTER_FUEL_TK_XFR
-  - get: L:INI_OUTER_TANK_RIGHT
-  - get: L:INI_OUTER_TANK_RIGHT_STBY_PUMP
-  - get: L:INI_INNER_TANK_RIGHT
-  - get: L:INI_INNER_TANK_RIGHT_STBY_PUMP
-  - get: L:INI_BATTERY_APU_SWITCH
-  - get: L:INI_GALLEY_CAB
-  - get: L:INI_COMMERCIAL_ON
-  - get: B:AIRLINER_ELEC_AC_ESS_Cover_Set
-  - get: L:INI_AC_ESS_FEED
-  - get: L:INI_GEN_APU_GEN_SWITCH
-  - get: B:AIRLINER_ELEC_IDG1_Cover_Set
-  - get: B:AIRLINER_ELEC_IDG2_Cover_Set
-  - get: B:AIRLINER_ELEC_IDG3_Cover_Set
-  - get: B:AIRLINER_ELEC_IDG4_Cover_Set
-  - get: L:INI_GPU1_CMD
-  - get: L:INI_GPU2_CMD
-  - get: B:AIRLINER_RAM_AIR_Cover_State
-  - get: L:INI_CAB_PRESS_VALVE_SEL_SWITCH_GUARD
-  - get: L:INI_CAB_PRESS_VALVE_SEL_SWITCH
-  - get: L:INI_MAN_VS_CONTROL_SWITCH
-  - get: L:INI_CABIN_MAN_PRESS_BUTTON
-#  - get: L:INI_LDG_ELEV_KNOB_ANIM
-#    set: (>B:AIRLINER_LDG_ELEV_SET)
-  - get: B:AIRLINER_DITCHING_Cover_Set
-  - get: L:INI_AIR_BLEED_APU
-  - get: L:INI_APU_MASTER_SWITCH_CMD
-  - get: L:INI_APU_START_BUTTON_CMD
-  - get: L:INI_STANDBY_COMPASS_SWITCH
-  - get: L:INI_TURNOFF_LIGHT_SWITCH
-  - get: L:INI_LANDING_LIGHT_SWITCH
-  - get: L:INI_TAXI_LIGHT_SWITCH
-  - get: L:INI_DOME_LIGHT_SWITCH
-  - get: L:INI_STORM_LIGHT_SWITCH
-  - get: L:INI_CVRD_TEST
-  - get: L:INI_GND_HF_DATA_STATE
-  - get: L:INI_IFEC_STATE
-  - get: L:INI_PAX_SYS_STATE
-  - get: L:INI_SEC2_STATUS
-  - get: L:INI_FWD_ISO_VALVE
-  - get: L:INI_BULK_ISO_VALVE
-  - get: L:INI_CARGO_COOLING_FLOW
-  - get: L:INI_HOT_AIR
-  - get: L:INI_TEMP_KNOB3
-  - get: L:INI_TEMP_KNOB4
-  - get: B:AIRLINER_FWD_AGENT_Cover_Set
-  - get: L:INI_FWD_AGENT_STATE
-  - get: B:AIRLINER_AFT_AGENT_Cover_Set
-  - get: L:INI_AFT_AGENT_STATE
-  - get: L:INI_CARGO_SMOKE_TEST_STATE
-  - get: L:INI_CABIN_EXTRACT_VALVE_BUTTON
-  - get: L:INI_VENT_CAB_STATE
-  - get: B:AIRLINER_MAN_START_1_Cover_Set
-  - get: L:INI_ENG1_MAN_START
-  - get: B:AIRLINER_MAN_START_2_Cover_Set
-  - get: L:INI_ENG2_MAN_START
-  - get: B:AIRLINER_MAN_START_3_Cover_Set
-  - get: L:INI_ENG3_MAN_START
-  - get: B:AIRLINER_MAN_START_4_Cover_Set
-  - get: L:INI_ENG4_MAN_START
-  - get: L:INI_WIPER_RAIN_RPLNT_RIGHT
-  - get: L:INI_POTENTIOMETER_25
-  - get: L:INI_VISOR_CPT_REAR
-  - get: L:INI_VISOR_CPT_WINDOW
-  - get: L:INI_CPT_SUN_VISOR_STATE
-  - get: L:INI_CTR_SUN_VISOR_STATE
-  - get: L:INI_FO_SUN_VISOR_STATE
-  - get: L:INI_VISOR_FO_WINDOW
-  - get: L:INI_VISOR_FO_REAR
-  - get: L:INI_OXYTEST_HATCH_CPT
-  - get: L:INI_OXYTEST_BLINKER_CPT
-  - get: L:INI_OXYTEST_CPT_N
-  - get: L:INI_OXYTEST_EMER_CPT
-  - get: L:INI_OXYTEST_HATCH_FO
-  - get: L:INI_OXYTEST_BLINKER_FO
-  - get: L:INI_OXYTEST_FO_N
-  - get: L:INI_OXYTEST_EMER_FO
-  - get: L:INI_OXYTEST_BLINKER_3
-  - get: L:INI_OXYTEST_3_N
-  - get: L:INI_OXYTEST_EMER_3
-  - get: L:INI_OXYTEST_BLINKER_4
-  - get: L:INI_OXYTEST_4_N
-  - get: L:INI_OXYTEST_EMER_4
-  - get: L:INI_AUTOLAND_LIGHT_TEST
-  - get: L:INI_PVI_DEV
-  - get: L:INI_PVI_POWERED
-  - get: L:INI_PVI_SHOW
-  - get: L:INI_PVI_SWITCH
-  - get: L:INI_PVI_TEST
-  - get: A:KOHLSMAN SETTING MB:1, Millibars # ALTIMETER CALIBRATION
-    set: "`1 ${value * 16} (>K:2:KOHLSMAN_SET) 1`"
-  - get: A:KOHLSMAN SETTING MB:2, Millibars # ALTIMETER CALIBRATION
-    set: "`2 ${value * 16} (>K:2:KOHLSMAN_SET) 2`"
-  - get: A:KOHLSMAN SETTING MB:3, Millibars # ALTIMETER CALIBRATION
-    set: "`3 ${value * 16} (>K:2:KOHLSMAN_SET) 3`"
-  - get: L:XMLVAR_BARO_SELECTOR_HPA_1
-  - get: L:INI_MAP_RANGE_CAPT_SWITCH
-  - get: L:INI_VOR_ADF1_CAPT_STATE
-  - get: L:INI_VOR_ADF2_CAPT_STATE
-  - get: L:INI_VOR_ADF1_FO_STATE
-  - get: L:INI_VOR_ADF2_FO_STATE
-  - get: L:XMLVAR_BARO_SELECTOR_HPA_2
-  - get: L:INI_MAP_RANGE_FO_SWITCH
-  - get: L:INI_POTENTIOMETER_16
-  - get: L:INI_POTENTIOMETER_17
-  - get: L:INI_TERR_ON_CAPT
-  - get: L:INI_ECAM_DMC_MODE
-  - get: L:INI_ECAM_ND_NORM_MODE
-  - get: L:INI_STANDBY_HORIZON_CAGED_CMD
-  - get: L:INI_ISIS_BARO_MINUS_COMMAND
-  - get: L:INI_ISIS_BARO_PLUS_COMMAND
-  - get: L:INI_ISIS_BARO_PUSH_COMMAND
-  - get: L:INI_ISIS_BRIGHTNESS
-  - get: L:INI_ISIS_BUGS_COMMAND
+  - get: A:COM ACTIVE FREQUENCY:3, Hz
+    set: (>K:COM3_RADIO_SET_HZ)
+  - get: A:COM STANDBY FREQUENCY:3, Hz
+    set: (>K:COM3_STBY_RADIO_SET_HZ)
+  - get: L:INI_SELECTED_RADIO_COM3
+  - get: L:INI_COMM_NAV_CPT_COMMAND
+    set: "value == 1 ? '1 (>L:INI_COMM_NAV_CPT_COMMAND)' : ''"
+  - get: L:INI_COMM_AM_CPT
+  - get: L:INI_COMM_VOR_CPT_COMMAND
+    set: "value == 1 ? '1 (>L:INI_COMM_VOR_CPT_COMMAND)' : ''"
+  - get: L:INI_COMM_VOR_CPT, Bool
+    set: "value == 1 ? '1 (>L:INI_COMM_VOR_CPT_COMMAND)' : ''"
+    repair: true
+  - get: L:INI_COMM_LS_CPT_COMMAND
+    set: "value == 1 ? '1 (>L:INI_COMM_LS_CPT_COMMAND)' : ''"
+  - get: L:INI_COMM_LS_CPT, Bool
+    set: "value == 1 ? '1 (>L:INI_COMM_LS_CPT_COMMAND)' : ''"
+    repair: true
+  - get: L:INI_COMM_ADF_CPT_COMMAND
+    set: "value == 1 ? '1 (>L:INI_COMM_ADF_CPT_COMMAND)' : ''"
+  - get: L:INI_COMM_ADF_CPT, Bool
+    set: "value == 1 ? '1 (>L:INI_COMM_ADF_CPT_COMMAND)' : ''"
+    repair: true
+  - get: L:INI_COMM_BFO_CPT_COMMAND
+    set: "value == 1 ? '1 (>L:INI_COMM_BFO_CPT_COMMAND)' : ''"
+  - get: L:INI_COMM_BFO_CPT, Bool
+    set: 1 (>L:INI_COMM_BFO_CPT_COMMAND)
+    repair: true
+  - get: L:INI_COMM_NAV_FO_COMMAND
+    set: "value == 1 ? '1 (>L:INI_COMM_NAV_FO_COMMAND)' : ''"
+  - get: L:INI_COMM_AM_FO
+  - get: L:INI_COMM_VOR_FO_COMMAND
+    set: "value == 1 ? '1 (>L:INI_COMM_VOR_FO_COMMAND)' : ''"
+  - get: L:INI_COMM_VOR_FO, Bool
+    set: "value == 1 ? '1 (>L:INI_COMM_VOR_FO_COMMAND)' : ''"
+    repair: true
+  - get: L:INI_COMM_LS_FO_COMMAND
+    set: "value == 1 ? '1 (>L:INI_COMM_LS_FO_COMMAND)' : ''"
+  - get: L:INI_COMM_LS_FO, Bool
+    set: "value == 1 ? '1 (>L:INI_COMM_LS_FO_COMMAND)' : ''"
+    repair: true
+  - get: L:INI_COMM_ADF_FO_COMMAND
+    set: "value == 1 ? '1 (>L:INI_COMM_ADF_FO_COMMAND)' : ''"
+  - get: L:INI_COMM_ADF_FO, Bool
+    set: "value == 1 ? '1 (>L:INI_COMM_ADF_FO_COMMAND)' : ''"
+    repair: true
+  - get: L:INI_COMM_BFO_FO_COMMAND
+    set: "value == 1 ? '1 (>L:INI_COMM_BFO_FO_COMMAND)' : ''"
+  - get: L:INI_COMM_BFO_FO, Bool
+    set: 1 (>L:INI_COMM_BFO_FO_COMMAND)
+    repair: true
+  - get: L:INI_COMM_NAV_COM3_COMMAND
+    set: "value == 1 ? '1 (>L:INI_COMM_NAV_COM3_COMMAND)' : '0 (>L:INI_COMM_NAV_COM3_COMMAND)'"
+  - get: L:INI_COMM_AM_COM3
+  - get: L:INI_COMM_VOR_COM3_COMMAND
+    set: "value == 1 ? '1 (>L:INI_COMM_VOR_COM3_COMMAND)' : '0 (>L:INI_COMM_VOR_COM3_COMMAND)'"
+  - get: L:INI_COMM_VOR_COM3, Bool
+    set: "value == 1 ? '1 (>L:INI_COMM_VOR_COM3_COMMAND)' : ''"
+    repair: true
+  - get: L:INI_COMM_LS_COM3_COMMAND
+    set: "value == 1 ? '1 (>L:INI_COMM_LS_COM3_COMMAND)' : '0 (>L:INI_COMM_LS_COM3_COMMAND)'"
+  - get: L:INI_COMM_LS_COM3, Bool
+    set: "value == 1 ? '1 (>L:INI_COMM_LS_COM3_COMMAND)' : ''"
+    repair: true
+  - get: L:INI_COMM_ADF_COM3_COMMAND
+    set: "value == 1 ? '1 (>L:INI_COMM_ADF_COM3_COMMAND)' : '0 (>L:INI_COMM_ADF_COM3_COMMAND)'"
+  - get: L:INI_COMM_ADF_COM3, Bool
+    set: "value == 1 ? '1 (>L:INI_COMM_ADF_COM3_COMMAND)' : ''"
+    repair: true
+  - get: L:INI_COMM_BFO_COM3_COMMAND
+    set: "value == 1 ? '1 (>L:INI_COMM_BFO_COM3_COMMAND)' : '0 (>L:INI_COMM_BFO_COM3_COMMAND)'"
+  - get: L:INI_COMM_BFO_COM3, Bool
+    set: 1 (>L:INI_COMM_BFO_COM3_COMMAND)
+    repair: true
+
+  # --- FAILURES (set on the tablet) ---
+  - get: L:INI_RMP1_FAILURE
+  - get: L:INI_RMP2_FAILURE
+  - get: L:INI_RMP3_FAILURE
   - get: L:INI_ISIS_FAILURE
-  - get: L:INI_ISIS_LC_ACTIVE
-  - get: L:INI_ISIS_LS_ACTIVE
-  - get: L:INI_ISIS_MINUS_COMMAND
-  - get: L:INI_ISIS_PAGE
-  - get: L:INI_ISIS_PLUS_COMMAND
-  - get: L:INI_ISIS_RST_COMMAND
-  - get: L:INI_ISIS_SELECTED_INDEX
-  - get: L:INI_BRAKE_FAN_ON
-  - get: L:INI_VOR_ADF1_RMI_STATE
-  - get: L:INI_VOR_ADF2_RMI_STATE
-  - get: L:INI_CHR_RESET_COMMAND
-  - get: L:INI_CHR_START_COMMAND
-  - get: L:INI_CLOCK_DATE_BUTTON
-  - get: L:INI_CLOCK_GPS_STATE
-  - get: L:INI_CLOCK_RUN_STATE
-  - get: L:INI_DCDU1_BRIGHTNESS_SWITCH
-  - get: L:INI_DCDU1_PRINT
-  - get: L:INI_DCDU1_MSG_MINUS
-  - get: L:INI_DCDU1_MSG_PLUS
-  - get: L:INI_DCDU1_PAGE_MINUS
-  - get: L:INI_DCDU1_PAGE_PLUS
-  - get: L:INI_DCDU1_LSK1
-  - get: L:INI_DCDU1_LSK2
-  - get: L:INI_DCDU1_RSK1
-  - get: L:INI_DCDU1_RSK2
-  - get: L:INI_DCDU2_BRIGHTNESS_SWITCH
-  - get: L:INI_DCDU2_PRINT
-  - get: L:INI_DCDU2_MSG_MINUS
-  - get: L:INI_DCDU2_MSG_PLUS
-  - get: L:INI_DCDU2_PAGE_MINUS
-  - get: L:INI_DCDU2_PAGE_PLUS
-  - get: L:INI_DCDU2_LSK1
-  - get: L:INI_DCDU2_LSK2
-  - get: L:INI_DCDU2_RSK1
-  - get: L:INI_DCDU2_RSK2
-  - get: L:INI_AUTOBRAKE_LEVEL_LO
-  - get: L:INI_AUTOBRAKE_LEVEL_MED
-  - get: L:INI_AUTOBRAKE_LEVEL_HI
-  - get: L:INI_ANTISKID_SWITCH
-  - get: L:INI_TERR_ON_FO
-  - get: L:INI_GRAVITY_GEAR_OUTER_GUARD
-  - get: L:INI_GRAVITY_GEAR_LEFT_GUARD
-  - get: L:INI_GRAVITY_GEAR_RIGHT_GUARD
-  - get: L:INI_MCDU1_0
-  - get: L:INI_MCDU1_1
-  - get: L:INI_MCDU1_2
-  - get: L:INI_MCDU1_3
-  - get: L:INI_MCDU1_4
-  - get: L:INI_MCDU1_5
-  - get: L:INI_MCDU1_6
-  - get: L:INI_MCDU1_7
-  - get: L:INI_MCDU1_8
-  - get: L:INI_MCDU1_9
-  - get: L:INI_MCDU1_A
-  - get: L:INI_MCDU1_AIRPORT
-  - get: L:INI_MCDU1_ATC
-  - get: L:INI_MCDU1_B
-  - get: L:INI_MCDU1_BACKSPACE
-  - get: L:INI_MCDU1_BRT_SWITCH
-  - get: L:INI_MCDU1_C
-  - get: L:INI_MCDU1_CLR
-  - get: L:INI_MCDU1_CLR_KEY
-  - get: L:INI_MCDU1_CL_MENU
-  - get: L:INI_MCDU1_D
-  - get: L:INI_MCDU1_DATA
-  - get: L:INI_MCDU1_DECIMAL
-  - get: L:INI_MCDU1_DEST
-  - get: L:INI_MCDU1_DIR
-  - get: L:INI_MCDU1_DIR_TO
-  - get: L:INI_MCDU1_DOT
-  - get: L:INI_MCDU1_DOWN
-  - get: L:INI_MCDU1_E
-  - get: L:INI_MCDU1_ENGOUT
-  - get: L:INI_MCDU1_ENTER
-  - get: L:INI_MCDU1_ESC
-  - get: L:INI_MCDU1_F
   - get: L:INI_MCDU1_FAILURE
-  - get: L:INI_MCDU1_FPLAN
-  - get: L:INI_MCDU1_FUEL
-  - get: L:INI_MCDU1_G
-  - get: L:INI_MCDU1_H
-  - get: L:INI_MCDU1_I
-  - get: L:INI_MCDU1_INIT
-  - get: L:INI_MCDU1_J
-  - get: L:INI_MCDU1_K
-  - get: L:INI_MCDU1_KBD
-  - get: L:INI_MCDU1_L
-  - get: L:INI_MCDU1_LEFT
-  - get: L:INI_MCDU1_LSK1L
-  - get: L:INI_MCDU1_LSK1R
-  - get: L:INI_MCDU1_LSK2L
-  - get: L:INI_MCDU1_LSK2R
-  - get: L:INI_MCDU1_LSK3L
-  - get: L:INI_MCDU1_LSK3R
-  - get: L:INI_MCDU1_LSK4L
-  - get: L:INI_MCDU1_LSK4R
-  - get: L:INI_MCDU1_LSK5L
-  - get: L:INI_MCDU1_LSK5R
-  - get: L:INI_MCDU1_LSK6L
-  - get: L:INI_MCDU1_LSK6R
-  - get: L:INI_MCDU1_M
-  - get: L:INI_MCDU1_MAILBOX
-  - get: L:INI_MCDU1_MENU
-  - get: L:INI_MCDU1_MFD
-  - get: L:INI_MCDU1_MINUS
-  - get: L:INI_MCDU1_MODE
-  - get: L:INI_MCDU1_N
-  - get: L:INI_MCDU1_ND
-  - get: L:INI_MCDU1_NEXT
-  - get: L:INI_MCDU1_NOTEPAD
-  - get: L:INI_MCDU1_O
-  - get: L:INI_MCDU1_OIS
-  - get: L:INI_MCDU1_OVERFLY
-  - get: L:INI_MCDU1_P
-  - get: L:INI_MCDU1_PERF
-  - get: L:INI_MCDU1_PLUS
-  - get: L:INI_MCDU1_PREV
-  - get: L:INI_MCDU1_PROG
-  - get: L:INI_MCDU1_Q
-  - get: L:INI_MCDU1_R
-  - get: L:INI_MCDU1_RADNAV
-  - get: L:INI_MCDU1_REF
-  - get: L:INI_MCDU1_RIGHT
-  - get: L:INI_MCDU1_S
-  - get: L:INI_MCDU1_SCROLL_DOWN
-  - get: L:INI_MCDU1_SCROLL_UP
-  - get: L:INI_MCDU1_SEC
-  - get: L:INI_MCDU1_SEC_PLAN
-  - get: L:INI_MCDU1_SLASH
-  - get: L:INI_MCDU1_SPACE
-  - get: L:INI_MCDU1_SURV
-  - get: L:INI_MCDU1_T
-  - get: L:INI_MCDU1_TACT_MODE
-  - get: L:INI_MCDU1_TO_APPR
-  - get: L:INI_MCDU1_U
-  - get: L:INI_MCDU1_UARROW
-  - get: L:INI_MCDU1_UP
-  - get: L:INI_MCDU1_V
-  - get: L:INI_MCDU1_W
-  - get: L:INI_MCDU1_X
-  - get: L:INI_MCDU1_Y
-  - get: L:INI_MCDU1_Z
-  - get: L:INI_MCDU2_0
-  - get: L:INI_MCDU2_1
-  - get: L:INI_MCDU2_2
-  - get: L:INI_MCDU2_3
-  - get: L:INI_MCDU2_4
-  - get: L:INI_MCDU2_5
-  - get: L:INI_MCDU2_6
-  - get: L:INI_MCDU2_7
-  - get: L:INI_MCDU2_8
-  - get: L:INI_MCDU2_9
-  - get: L:INI_MCDU2_A
-  - get: L:INI_MCDU2_AIRPORT
-  - get: L:INI_MCDU2_ATC
-  - get: L:INI_MCDU2_B
-  - get: L:INI_MCDU2_BACKSPACE
-  - get: L:INI_MCDU2_BRT_SWITCH
-  - get: L:INI_MCDU2_C
-  - get: L:INI_MCDU2_CLR
-  - get: L:INI_MCDU2_CLR_KEY
-  - get: L:INI_MCDU2_CL_MENU
-  - get: L:INI_MCDU2_D
-  - get: L:INI_MCDU2_DATA
-  - get: L:INI_MCDU2_DECIMAL
-  - get: L:INI_MCDU2_DEST
-  - get: L:INI_MCDU2_DIR
-  - get: L:INI_MCDU2_DIR_TO
-  - get: L:INI_MCDU2_DOT
-  - get: L:INI_MCDU2_DOWN
-  - get: L:INI_MCDU2_E
-  - get: L:INI_MCDU2_ENGOUT
-  - get: L:INI_MCDU2_ENTER
-  - get: L:INI_MCDU2_ESC
-  - get: L:INI_MCDU2_F
   - get: L:INI_MCDU2_FAILURE
-  - get: L:INI_MCDU2_FPLAN
-  - get: L:INI_MCDU2_FUEL
-  - get: L:INI_MCDU2_G
-  - get: L:INI_MCDU2_H
-  - get: L:INI_MCDU2_I
-  - get: L:INI_MCDU2_INIT
-  - get: L:INI_MCDU2_J
-  - get: L:INI_MCDU2_K
-  - get: L:INI_MCDU2_KBD
-  - get: L:INI_MCDU2_L
-  - get: L:INI_MCDU2_LEFT
-  - get: L:INI_MCDU2_LSK1L
-  - get: L:INI_MCDU2_LSK1R
-  - get: L:INI_MCDU2_LSK2L
-  - get: L:INI_MCDU2_LSK2R
-  - get: L:INI_MCDU2_LSK3L
-  - get: L:INI_MCDU2_LSK3R
-  - get: L:INI_MCDU2_LSK4L
-  - get: L:INI_MCDU2_LSK4R
-  - get: L:INI_MCDU2_LSK5L
-  - get: L:INI_MCDU2_LSK5R
-  - get: L:INI_MCDU2_LSK6L
-  - get: L:INI_MCDU2_LSK6R
-  - get: L:INI_MCDU2_M
-  - get: L:INI_MCDU2_MAILBOX
-  - get: L:INI_MCDU2_MENU
-  - get: L:INI_MCDU2_MFD
-  - get: L:INI_MCDU2_MINUS
-  - get: L:INI_MCDU2_MODE
-  - get: L:INI_MCDU2_N
-  - get: L:INI_MCDU2_ND
-  - get: L:INI_MCDU2_NEXT
-  - get: L:INI_MCDU2_NOTEPAD
-  - get: L:INI_MCDU2_O
-  - get: L:INI_MCDU2_OIS
-  - get: L:INI_MCDU2_OVERFLY
-  - get: L:INI_MCDU2_P
-  - get: L:INI_MCDU2_PERF
-  - get: L:INI_MCDU2_PLUS
-  - get: L:INI_MCDU2_PREV
-  - get: L:INI_MCDU2_PROG
-  - get: L:INI_MCDU2_Q
-  - get: L:INI_MCDU2_R
-  - get: L:INI_MCDU2_RADNAV
-  - get: L:INI_MCDU2_REF
-  - get: L:INI_MCDU2_RIGHT
-  - get: L:INI_MCDU2_S
-  - get: L:INI_MCDU2_SCROLL_DOWN
-  - get: L:INI_MCDU2_SCROLL_UP
-  - get: L:INI_MCDU2_SEC
-  - get: L:INI_MCDU2_SEC_PLAN
-  - get: L:INI_MCDU2_SLASH
-  - get: L:INI_MCDU2_SPACE
-  - get: L:INI_MCDU2_SURV
-  - get: L:INI_MCDU2_T
-  - get: L:INI_MCDU2_TACT_MODE
-  - get: L:INI_MCDU2_TO_APPR
-  - get: L:INI_MCDU2_U
-  - get: L:INI_MCDU2_UARROW
-  - get: L:INI_MCDU2_UP
-  - get: L:INI_MCDU2_V
-  - get: L:INI_MCDU2_W
-  - get: L:INI_MCDU2_X
-  - get: L:INI_MCDU2_Y
-  - get: L:INI_MCDU2_Z
-#  - get: L:INI_MCDU3_0
-#  - get: L:INI_MCDU3_1
-#  - get: L:INI_MCDU3_2
-#  - get: L:INI_MCDU3_3
-#  - get: L:INI_MCDU3_4
-#  - get: L:INI_MCDU3_5
-#  - get: L:INI_MCDU3_6
-#  - get: L:INI_MCDU3_7
-#  - get: L:INI_MCDU3_8
-#  - get: L:INI_MCDU3_9
-#  - get: L:INI_MCDU3_A
-#  - get: L:INI_MCDU3_AIRPORT
-#  - get: L:INI_MCDU3_ATC
-#  - get: L:INI_MCDU3_B
-#  - get: L:INI_MCDU3_BRT_SWITCH
-#  - get: L:INI_MCDU3_C
-#  - get: L:INI_MCDU3_CLR
-#  - get: L:INI_MCDU3_D
-#  - get: L:INI_MCDU3_DATA
-#  - get: L:INI_MCDU3_DECIMAL
-#  - get: L:INI_MCDU3_DIR
-#  - get: L:INI_MCDU3_DOWN
-#  - get: L:INI_MCDU3_E
-#  - get: L:INI_MCDU3_F
-#  - get: L:INI_MCDU3_FAILURE
-#  - get: L:INI_MCDU3_FPLAN
-#  - get: L:INI_MCDU3_FUEL
-#  - get: L:INI_MCDU3_G
-#  - get: L:INI_MCDU3_H
-#  - get: L:INI_MCDU3_I
-#  - get: L:INI_MCDU3_INIT
-#  - get: L:INI_MCDU3_J
-#  - get: L:INI_MCDU3_K
-#  - get: L:INI_MCDU3_L
-#  - get: L:INI_MCDU3_LSK1L
-#  - get: L:INI_MCDU3_LSK1R
-#  - get: L:INI_MCDU3_LSK2L
-#  - get: L:INI_MCDU3_LSK2R
-#  - get: L:INI_MCDU3_LSK3L
-#  - get: L:INI_MCDU3_LSK3R
-#  - get: L:INI_MCDU3_LSK4L
-#  - get: L:INI_MCDU3_LSK4R
-#  - get: L:INI_MCDU3_LSK5L
-#  - get: L:INI_MCDU3_LSK5R
-#  - get: L:INI_MCDU3_LSK6L
-#  - get: L:INI_MCDU3_LSK6R
-#  - get: L:INI_MCDU3_M
-#  - get: L:INI_MCDU3_MENU
-#  - get: L:INI_MCDU3_N
-#  - get: L:INI_MCDU3_NEXT
-#  - get: L:INI_MCDU3_O
-#  - get: L:INI_MCDU3_OVERFLY
-#  - get: L:INI_MCDU3_P
-#  - get: L:INI_MCDU3_PERF
-#  - get: L:INI_MCDU3_PLUS
-#  - get: L:INI_MCDU3_PREV
-#  - get: L:INI_MCDU3_PROG
-#  - get: L:INI_MCDU3_Q
-#  - get: L:INI_MCDU3_R
-#  - get: L:INI_MCDU3_RADNAV
-#  - get: L:INI_MCDU3_S
-#  - get: L:INI_MCDU3_SEC
-#  - get: L:INI_MCDU3_SLASH
-#  - get: L:INI_MCDU3_SPACE
-#  - get: L:INI_MCDU3_T
-#  - get: L:INI_MCDU3_U
-#  - get: L:INI_MCDU3_UARROW
-#  - get: L:INI_MCDU3_V
-#  - get: L:INI_MCDU3_W
-#  - get: L:INI_MCDU3_X
-#  - get: L:INI_MCDU3_Y
-#  - get: L:INI_MCDU3_Z
-  - get: L:PUSH_ECAM_TOCONFIG
-  - get: L:INI_ECAM_EMERCANC_GUARD
-  - get: L:PUSH_ECAM_EMERCANC
-  - get: L:PUSH_ECAM_ENG
-  - get: L:PUSH_ECAM_BLEED
-  - get: L:PUSH_ECAM_PRESS
-  - get: L:PUSH_ECAM_ELEC_AC
-  - get: L:PUSH_ECAM_ELEC_DC
-  - get: L:PUSH_ECAM_HYD
-  - get: L:PUSH_ECAM_CB
-  - get: L:PUSH_ECAM_APU
-  - get: L:PUSH_ECAM_COND
-  - get: L:PUSH_ECAM_DOOR
-  - get: L:PUSH_ECAM_WHEEL
-  - get: L:PUSH_ECAM_FCTL
-  - get: L:PUSH_ECAM_FUEL
-  - get: L:PUSH_ECAM_ALL
-  - get: L:PUSH_ECAM_CLR
-  - get: L:PUSH_ECAM_STS
-  - get: L:PUSH_ECAM_RCL
-  - get: L:PUSH_ECAM_CLR1
-  - get: L:INI_WX_SYS_SWITCH
-  - get: L:INI_WX_CTRL_SWITCH
-  - get: L:INI_IGNITION_KNOB
-  - get: L:INI_TRIGGER_IDENT
-  - get: L:INI_SPOILERS_ARMED
-    set: (>K:SPOILERS_ARM_SET)
-  - get: L:ATHR_OFF_REQ
-  - get: B:AIRLINER_PAPER_ALARM_Set
-  - get: B:AIRLINER_PRINTER_TEST_Set
-  - get: B:AIRLINER_PRINTER_SLEW_Set
-  - get: B:AIRLINER_PRINTER_OFF_Set
-#Failures
   - get: L:INI_ENG1_FAIL_REQ
   - get: L:INI_ENG2_FAIL_REQ
   - get: L:INI_ENG3_FAIL_REQ
@@ -1046,17 +1619,11 @@ shared:
   - get: L:INI_FMGC1_FAILURE
   - get: L:INI_FMGC2_FAILURE
   - get: L:INI_FCU_FAILURE
-  - get: L:INI_MCDU1_FAILURE
-  - get: L:INI_MCDU2_FAILURE
-  - get: L:INI_MCDU3_FAILURE
   - get: L:INI_VHF1_FAILURE
   - get: L:INI_VHF2_FAILURE
   - get: L:INI_VHF3_FAILURE
   - get: L:INI_HF1_FAILURE
   - get: L:INI_HF2_FAILURE
-  - get: L:INI_RMP1_FAILURE
-  - get: L:INI_RMP2_FAILURE
-  - get: L:INI_RMP3_FAILURE
   - get: L:INI_ACP1_FAILURE
   - get: L:INI_ACP2_FAILURE
   - get: L:INI_ACP3_FAILURE
@@ -1080,15 +1647,8 @@ shared:
   - get: L:INI_SEC2_FAILURE
   - get: L:INI_RATE_GYRO1_FAILURE
   - get: L:INI_RATE_GYRO2_FAILURE
-  - get: L:INI_PITCH_TRIM_ACTUATOR1_FAILURE
-  - get: L:INI_PITCH_TRIM_ACTUATOR2_FAILURE
-  - get: L:INI_PITCH_TRIM_ACTUATOR3_FAILURE
-  - get: L:INI_RUDDER_TRIM_ACTUATOR1_FAILURE
-  - get: L:INI_RUDDER_TRIM_ACTUATOR2_FAILURE
   - get: L:INI_SFCC1_SLATS_FAILURE
   - get: L:INI_SFCC2_SLATS_FAILURE
-  - get: L:INI_SFCC1_FLAPS_FAILURE
-  - get: L:INI_SFCC2_FLAPS_FAILURE
   - get: L:INI_FCMC1_FAILURE
   - get: L:INI_FCMC2_FAILURE
   - get: L:INI_INNER_TANK_L1_FAILURE
@@ -1108,7 +1668,6 @@ shared:
   - get: L:INI_AFT_XFR_R_VALVE_FAILURE
   - get: L:INI_TRIM_TANK_ISOL_VALVE_FAILURE
   - get: L:INI_TRIM_TANK_AUX_FWD_XFR_FAILURE
-  - get: L:INI_TRIM_XFR_VALVES_FAILURE
   - get: L:INI_APU_FWD_PUMP_FAILURE
   - get: L:INI_APU_AFT_PUMP_FAILURE
   - get: L:INI_APU_ISOL_VALVE_FAILURE
@@ -1137,7 +1696,6 @@ shared:
   - get: L:INI_ND1_FAILURE
   - get: L:INI_ND2_FAILURE
   - get: L:INI_EWD_FAILURE
-  - get: L:INI_ECAM_FAILURE
   - get: L:INI_DMC1_FAILURE
   - get: L:INI_DMC2_FAILURE
   - get: L:INI_DMC3_FAILURE
@@ -1146,14 +1704,12 @@ shared:
   - get: L:INI_SDAC1_FAILURE
   - get: L:INI_SDAC2_FAILURE
   - get: L:INI_ECP_FAILURE
-  - get: L:INI_CLOCK_FAILURE
   - get: L:INI_LGCIU1_FAILURE
   - get: L:INI_LGCIU2_FAILURE
   - get: L:INI_LDG_SAFETY_VALVE_FAILURE
   - get: L:INI_LDG_INDICATOR_PANEL_FAILURE
   - get: L:INI_BSCU1_FAILURE
   - get: L:INI_BSCU2_FAILURE
-  - get: L:INI_PARKING_BRAKE_CTL_FAILURE
   - get: L:INI_BRK_FAN_CTL_FAILURE
   - get: L:INI_BRK_FAN_LEFT_FAILURE
   - get: L:INI_BRK_FAN_RIGHT_FAILURE
@@ -1183,14 +1739,10 @@ shared:
   - get: L:INI_ADIRU2_FAILURE
   - get: L:INI_ADIRU3_FAILURE
   - get: L:INI_STBY_COMPASS_FAILURE
-  - get: L:INI_ISIS_FAILURE
   - get: L:INI_RA1_FAILURE
   - get: L:INI_RA2_FAILURE
   - get: L:INI_ATC1_FAILURE
   - get: L:INI_ATC2_FAILURE
-  - get: L:INI_WXR_RADAR1_FAILURE
-  - get: L:INI_WXR_RADAR2_FAILURE
-  - get: L:INI_TCAS_FAILURE
   - get: L:INI_BLEED_VALVES1_FAILURE
   - get: L:INI_BLEED_VALVES2_FAILURE
   - get: L:INI_HP_VALVES1_FAILURE
@@ -1208,11 +1760,8 @@ shared:
   - get: L:INI_HP_VALVES_FAILURE
   - get: L:INI_OIL_PRESS1_FAILURE
   - get: L:INI_OIL_PRESS2_FAILURE
-  - get: L:INI_ENG1_IGNITION_A_FAILURE
-  - get: L:INI_ENG2_IGNITION_A_FAILURE
-  - get: L:INI_ENG1_IGNITION_B_FAILURE
-  - get: L:INI_ENG2_IGNITION_B_FAILURE
-#Cabin Features
+
+  # --- CABIN ---
   - get: L:INI_CAV_AFT_Table_02_CLICK_000_STATE
   - get: L:INI_CAV_Cab_CL_Door_Handle_CLICK_000_STATE
   - get: L:INI_CAV_Cab_CL_Door_Handle_CLICK_001_STATE
@@ -1234,7 +1783,7 @@ shared:
   - get: L:INI_CAV_Cab_Staff_BC_AFT_Handle_CLICK_000_STATE
   - get: L:INI_CAV_Cab_Staff_BC_AFT_Handle_CLICK_001_STATE
   - get: L:INI_CAV_Cab_State_Office_Door_Handle_CLICK_000_STATE
-  - get: L:INI_CAV_Conference_Door_Handle2_CLICK_000_STATE
+  - get: L:INI_CAV_Cab_Conference_Door_Handle2_CLICK_000_STATE
   - get: L:INI_CAV_Conference_Table_01_CLICK_001_STATE
   - get: L:INI_CAV_Dinning_Table_02_CLICK_000_STATE
   - get: L:INI_CAV_VIP_Conf_Lav_Door_Handle_CLICK_STATE
@@ -1243,7 +1792,6 @@ shared:
   - get: L:INI_CAV_VIP_Dining_CLICK_014_STATE
   - get: L:INI_CAV_VIP_Lav_AFT_L_Door_Handle_CLICK_STATE
   - get: L:INI_CAV_VIP_Lav_AFT_R_Door_Handle_CLICK_STATE
-  - get: L:INI_CAV_VIP_Lav_Afr_L_Flush_CLICK_STATE
   - get: L:INI_CAV_VIP_Lav_Aft_L_Flush_CLICK_STATE
   - get: L:INI_CAV_VIP_Lav_Aft_R_Flush_CLICK_STATE
   - get: L:INI_CAV_VIP_Lav_FWD_Door_CLICK_STATE
@@ -1257,7 +1805,6 @@ shared:
   - get: L:INI_CAV_VIP_WaterFlowA_001
   - get: L:INI_CAV_VIP_WaterFlowB_000
   - get: L:INI_CAV_VIP_WaterFlowB_001
-  - get: L:INI_CAV_VIP_WaterFlowB_000
   - get: L:INI_CAV_VIP_WaterFlowC_000
   - get: L:INI_CAV_VIP_WaterFlowC_001
   - get: L:INI_CAV_VIP_WaterFlowC_002
@@ -1291,75 +1838,55 @@ shared:
   - get: L:INI_CC_SKEL_VIP_Galley_D2R_MID_Cur1
   - get: L:INI_CC_SKEL_VIP_Staff_AFT_Cur1
   - get: L:INI_CC_SKEL_VIP_Staff_AFT_Cur2
-  - get: L:FLAPS_INTERNAL_CONFIG
-  - get: A:BRAKE PARKING POSITION, Bool # PARKING BRAKE
-    set: (>K:PARKING_BRAKE_SET)
-  - get: L:INI_GEAR_HANDLE_STATUS
-#Ground Services
+  - get: L:INI_CAV_AFT_SEAT_SOFT_1_2_CLICK_020_STATE
+  - get: L:INI_CAV_CAB_SEAT_ATT_V2_SEATFLAP_STATE
+  - get: L:INI_CAV_VIP_BUS_SEATS_PART_331_CLICK_STATE
+  - get: L:INI_CAV_VIP_BUS_SEATS_PART_338_CLICK_STATE
+  - get: L:INI_CAV_VIP_CR_BUS_SEATS_PART_02_CLICK_STATE
+  - get: L:INI_CAV_VIP_CR_BUS_SEATS_PART_053_CLICK_STATE
+  - get: L:INI_CAV_VIP_CR_BUS_SEATS_PART_27_CLICK_STATE
+  - get: L:INI_CAV_VIP_CR_BUS_SEATS_PART_32_CLICK_STATE
+  - get: L:INI_CAV_VIP_SEAT_10_CLICK_000_STATE
+  - get: L:INI_CAV_VIP_SEAT_10_CLICK_012_STATE
+  - get: L:INI_CAV_VIP_SEAT_10_CLICK_019_STATE
+  - get: L:INI_CAV_VIP_WATERFLOWF_001
+  - get: L:INI_CC_SKEL_VIP_CR_CUR1
+  - get: L:INI_CC_SKEL_VIP_GALLEY_AFT_CURT1
+  - get: L:INI_CC_SKEL_VIP_GALLEY_AFT_CURT2
+
+  # --- DOORS AND OUTSIDE ---
+  - get: A:INTERACTIVE POINT GOAL:0, Bool
+    set: "1 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: A:INTERACTIVE POINT GOAL:1, Bool
+    set: "2 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: A:INTERACTIVE POINT GOAL:2, Bool
+    set: "3 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: A:INTERACTIVE POINT GOAL:3, Bool
+    set: "4 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: A:INTERACTIVE POINT GOAL:4, Bool
+    set: "5 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: A:INTERACTIVE POINT GOAL:5, Bool
+    set: "6 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: A:INTERACTIVE POINT GOAL:6, Bool
+    set: "7 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: A:INTERACTIVE POINT GOAL:7, Bool
+    set: "8 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: A:INTERACTIVE POINT GOAL:8, Bool
+    set: "9 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: A:INTERACTIVE POINT GOAL:9, Bool
+    set: "10 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: A:INTERACTIVE POINT GOAL:10, Bool
+    set: "11 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: L:INI_DOOR0_ARMED
+  - get: L:INI_DOOR1_ARMED
+  - get: L:INI_DOOR2_ARMED
+  - get: L:INI_DOOR3_ARMED
+  - get: L:INI_DOOR4_ARMED
+  - get: L:INI_DOOR5_ARMED
+  - get: L:INI_DOOR8_ARMED
+  - get: L:INI_DOOR9_ARMED
   - get: L:INI_COVERS_ENABLED
-#Cosmetic visuals
-  - get: L:INI_DIRT_LEVEL
-  - get: L:INI_WEATHERING
-  - get: L:SNOW_VISIBILITY
-  - get: L:SNOW_HEAVY_VISIBILITY
-#STBY Bugs
-  - get: L:INI_SPEED_BUG1
-  - get: L:INI_SPEED_BUG2
-  - get: L:INI_SPEED_BUG3
-  - get: L:INI_ALT_BUG1
-  - get: L:INI_ALT_BUG2
-  - get: L:INI_ALT_BUG3
-  - get: L:INI_ALT_BUG4
-#Ground Service events
   - get: L:INI_CHOCKS_ENABLED
-  - get: L:INI_GPU_DOOR_ANIM
   - get: L:INI_GPU_AVAIL
-  - get: L:INI_GPU_CABLE_SHOWN
   - get: L:INI_ASU_AVAIL
   - get: L:INI_ACU_AVAIL
-#Misc   controls
-  - get: L:INI_SPOILERS_HANDLE_POSITION
-    set: "`${(value * 32767 - 16384)} (>K:AXIS_SPOILER_SET)`"
-  - get: L:LEFT_BRAKE_PEDAL_INPUT
-    set: "`${(value * 32767 - 16384)} (>K:AXIS_LEFT_BRAKE_SET)`"
-  - get: L:RIGHT_BRAKE_PEDAL_INPUT
-    set: "`${(value * 32767 - 16384)} (>K:AXIS_RIGHT_BRAKE_SET)`"
-#Tyre wear
-  - get: L:INI_TIRE0_NG_WEAR
-  - get: L:INI_TIRE0_WEAR
-  - get: L:INI_TIRE1_NG_WEAR
-  - get: L:INI_TIRE1_WEAR
-  - get: L:INI_TIRE2_WEAR
-  - get: L:INI_TIRE3_WEAR
-  - get: L:INI_TIRE4_WEAR
-  - get: L:INI_TIRE5_WEAR
-  - get: L:INI_TIRE6_WEAR
-  - get: L:INI_TIRE7_WEAR
-  - get: L:INI_TIRE8_WEAR
-  - get: L:INI_TIRE9_WEAR
-#CONFIG OPTIONS
-  - get: L:INI_OPTION_BRAKE_FANS
-  - get: L:INI_OPTION_EIS1_PVI
-  - get: L:INI_OPTION_GEAR_WEAR
-  - get: L:INI_OPTION_ICE_DETECTORS
-  - get: L:INI_OPTION_ISIS
-  - get: L:INI_OPTION_SATCOM
-  - get: L:INI_AUTO_GPU_DISCONNECT
-  - get: L:INI_IRS_ALIGNMENT_TIME
-master:
-  - get: L:INI_AUTOTHRUST_TLA:1
-    set: (>L:INI_TLA1_REQUEST)
-  - get: L:INI_AUTOTHRUST_TLA:2
-    set: (>L:INI_TLA2_REQUEST)
-  - get: L:INI_AUTOTHRUST_TLA:3
-    set: (>L:INI_TLA3_REQUEST)
-  - get: L:INI_AUTOTHRUST_TLA:4
-    set: (>L:INI_TLA4_REQUEST)
-  - get: A:ELEVATOR TRIM PCT, Percent scaler 16k # TRIM
-    set: (>K:ELEVATOR_TRIM_SET)
-  - get: L:ELEV_TRIM_RATIO
-  - get: L:ELEV_TRIM_RATIO_ANIM
-  - get: L:AUGMENTED_PITCH_TRIM_RATIO
-  - get: L:INI_TRIM_WHEEL_INDICATOR
-  - get: L:INI_TRIM_ANIM_DEG
-  - get: L:INI_PREFERRED_SEAT

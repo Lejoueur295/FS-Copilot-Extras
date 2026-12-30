@@ -279,6 +279,9 @@ public sealed class RelayNetwork : INetwork, IDisposable
         Thread.Sleep(grace < RelaySettle ? grace : RelaySettle);
     }
 
+    // Someone is connected to the relay who isn't one of these.
+    public bool HasOther(IReadOnlyCollection<string> reached) => _peers.Keys.Any(id => id != _peerId && !reached.Contains(id));
+
     public void SendAll<TPacket>(TPacket packet, bool unreliable = false) where TPacket : notnull =>
         SendAll(packet, unreliable ? Delivery.Sequenced : Delivery.Reliable);
 

@@ -40,8 +40,11 @@ public class MainViewModel : ReactiveObject, IDisposable
         {
             _aircraft = value;
             this.RaisePropertyChanged(nameof(ErrorMessage));
+            this.RaisePropertyChanged(nameof(FenixAircraftLoaded));
         }
     }
+
+    public bool FenixAircraftLoaded => FenixAirbusSupport.IsSupportedAircraft(_aircraft);
 
     private ViewErrors Errors
     {
@@ -229,7 +232,7 @@ public class MainViewModel : ReactiveObject, IDisposable
         _errors.HasFlag(ViewErrors.NotLoadedBridge) ? "Bridge package is not loaded. Check your Community folder." :
         _errors.HasFlag(ViewErrors.BridgeMismatch) ? $"Bridge version mismatch: the sim loaded bridge {_bridgeVersion}, this app needs {SimClient.WasmVersion}. Restart the sim after the app has installed its bridge." :
         _errors.HasFlag(ViewErrors.NotSupported) ? $"No profile available for the {_aircraft}." :
-        _errors.HasFlag(ViewErrors.Rejected) ? "Both sides must use the same FS Copilot version." :
+        _errors.HasFlag(ViewErrors.Rejected) ? $"Your co-pilot runs a different FS Copilot build: you both need the same copy (this one is build {Simulation.CrewCheck.Build})." :
         _errors.HasFlag(ViewErrors.Conflict) ? "Conflict detected with YourControls package." :
         _errors.HasFlag(ViewErrors.PanelChannel) ? "Panel channel unavailable - ports 9020-9024 are in use." :
         string.Empty;
@@ -240,6 +243,9 @@ public class MainViewModel : ReactiveObject, IDisposable
     /// <summary>Raised by <see cref="CopyCodeCommand"/>; the window owns the clipboard.</summary>
     public event Func<string, Task>? CopyRequested;
     public ShareViewModel Share { get; }
+    public FenixViewModel Fenix { get; }
+    // Whoever pressed Join is the guest, the other one made the session. A lost connection keeps it.
+    private volatile bool _joined;
     public ObservableCollection<SyncLogItem> SyncLog { get; } = [];
     public ReactiveCommand<Unit, Unit> JoinCommand { get; }
     public ReactiveCommand<Unit, Unit> LeaveCommand { get; }
@@ -258,8 +264,13 @@ public class MainViewModel : ReactiveObject, IDisposable
         ShareViewModel share,
         EnvironmentSync environmentSync,
         WeatherSync weatherSync,
-        AircraftStateSync aircraftStateSync)
+        AircraftStateSync aircraftStateSync,
+        WeightSync weightSync,   // only has to be made
+        FenixViewModel fenix)
     {
+        Fenix = fenix;
+        fenix.Sync.Settled += coordinator.SetSimbrief;
+        coordinator.SetSimbrief(fenix.Sync.SettledId, fenix.Sync.Role);
         ClientName = name;
         IsDirectMode = net is DirectNetwork;
         if (net is DirectNetwork directNet)
@@ -281,7 +292,7 @@ public class MainViewModel : ReactiveObject, IDisposable
 
         var definitions = new BehaviorSubject<Definitions?>(null);
        sim.Aircraft
-            .Select(Definitions.Load)
+            .Select(FenixAirbusSupport.LoadProfile)
             .Subscribe(defs => definitions.OnNext(defs))
             .DisposeWith(_d);
 
@@ -306,7 +317,9 @@ public class MainViewModel : ReactiveObject, IDisposable
         definitions
             .Where(defs => defs != null)
             .SelectMany(defs => Observable.FromAsync(ct => updater.Check(defs!.Name, ct))
-                .Select(updatedAt => updatedAt != null && updatedAt > defs!.UpdatedAt))
+                .Select(updatedAt => updatedAt != null && updatedAt > defs!.UpdatedAt
+                    // Fenix: the public profile also sends the MCDU keys, which would double them here.
+                    && defs.Name != FenixAirbusSupport.SharedDefinitionName))
             .ObserveOn(RxApp.MainThreadScheduler)
             .Subscribe(updateAvailable => NewProfileAvailable = updateAvailable).DisposeWith(_d);
 
@@ -367,7 +380,16 @@ public class MainViewModel : ReactiveObject, IDisposable
         connectedPeers
             .Sample(TimeSpan.FromMilliseconds(250))
             .ObserveOn(RxApp.MainThreadScheduler)
-            .Subscribe(UpdateConnections)
+            .Subscribe(peers =>
+            {
+                UpdateConnections(peers);
+                Fenix.Sync.Role = !Connected ? "none" : _joined ? "guest" : "creator";
+            })
+            .DisposeWith(_d);
+        net.PeerLeft
+            .Delay(TimeSpan.FromMilliseconds(500))
+            .ObserveOn(RxApp.MainThreadScheduler)
+            .Subscribe(_ => { if (!Connected && !IsBusy) _joined = false; })
             .DisposeWith(_d);
 
         connectedPeers
@@ -439,6 +461,7 @@ public class MainViewModel : ReactiveObject, IDisposable
             {
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
 
+                _joined = true;
                 masterSwitch.Join();
                 environmentSync.Join();
                 weatherSync.Reset();
@@ -453,6 +476,7 @@ public class MainViewModel : ReactiveObject, IDisposable
             // Join() made us slave before the attempt.
             if (result != ConnectionResult.Success)
             {
+                _joined = false;
                 masterSwitch.TakeControl();
                 environmentSync.Leave();
                 weatherSync.Reset();
@@ -477,6 +501,7 @@ public class MainViewModel : ReactiveObject, IDisposable
         LeaveCommand = ReactiveCommand.Create(() =>
         {
             _leftAt = DateTime.UtcNow;
+            _joined = false;
             Announcer.Say("Left the session.");
             environmentSync.Leave();
             weatherSync.Reset();

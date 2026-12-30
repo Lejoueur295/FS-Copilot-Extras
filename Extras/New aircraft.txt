@@ -1,0 +1,86 @@
+# For profile makers: copy this file and give it a name ending in .yaml, it does nothing until then.
+# Remove the # (and the space after it) on the lines you want to use.
+# Delete what your aircraft doesn't have, and don't touch the spaces at the start of the lines.
+# README.txt explains every line and how to find the names.
+# It works as soon as you save. You both need the same file.
+name: My aircraft
+aircraft: part-of-the-folder-name
+
+# 1. Both pilots on the controls (yoke or stick, pedals, tiller, brakes). Usually this is enough:
+# controls: yes
+
+# or with more options (use this one instead of the line above, not both):
+# controls:
+#   linked: yes            # or only some of them: [rudder, tiller]
+#   share: [pitch, roll, rudder, tiller, brakes]
+#   callouts: no
+#   seat: L:NAME
+#   priority_button:
+#     captain: L:NAME
+#     first_officer: L:NAME
+#     signal: held
+#   priority_lights:
+#     captain_red: L:NAME
+#     captain_green: L:NAME
+#     first_officer_red: L:NAME
+#     first_officer_green: L:NAME
+#   drawn_sticks:
+#     captain_roll: L:NAME
+#     captain_pitch: L:NAME
+#     first_officer_roll: L:NAME
+#     first_officer_pitch: L:NAME
+#     reversed: no
+
+# 2. Share what you type in the FMS with your keyboard
+# typing:
+#   key: H:FMC_{side}_BTN_{key}
+#   field: L:NAME{side}
+#   sides: [1, 2]
+#   names:
+#     DECIMAL: DOT
+
+# 3. Things you want a tick box for, so each pilot can choose to share them or not
+# switches:
+#   - name: Share the radio panels
+#     about: Volume knobs and receive buttons
+#     on: no
+#     variables: [L:RADIO_*, L:NAME]
+
+# 4. Throttles, last one to move them has them
+# levers: [L:THRUST_LEVER_1, L:THRUST_LEVER_2]
+
+# 5. Screens. wasm: is for the ones made by a .wasm file, "yes" shares clicks and mouse on all of them.
+#    The other lines are for html screens. Check FS Copilot's log to see which ones you have.
+# screens:
+#   wasm: yes
+#   mouse: [DISPLAY_NAME]
+#   pages:
+#     - screen: DISPLAY_NAME
+#       value: map.range
+#       set: map/setRange
+#       with: "{range: value}"
+#   private: [settings]
+#   tabs:
+#     - screen: DISPLAY_NAME
+#       buttons: ".menu .button"
+#       lit: active
+#   avionics:
+#     screen: DISPLAY_NAME
+#     settings: [mapRange_3]
+#     flight_plans: [0]
+
+# 6. SimBrief ID and aircraft options, same on both PCs during the session, then yours come back
+# session:
+#   simbrief:
+#     screens: [TABLET_NAME]
+#     field: simbrief_input
+#   settings:
+#     - L:NAME_OF_UNITS
+#     - L:NAME_OF_ALIGNMENT_TIME
+
+# 7. Passengers and cargo from the host, once boarding is done
+# weights: yes
+# boarding: L:NAME
+
+# 8. Position from whoever is hand flying (needs controls)
+# position: yes

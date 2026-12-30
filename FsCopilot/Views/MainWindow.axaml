@@ -1,16 +1,18 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:FsCopilot.ViewModels"
+        xmlns:views="using:FsCopilot.Views"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:fsCopilot="clr-namespace:FsCopilot"
         xmlns:a11y="using:FsCopilot.Accessibility"
         mc:Ignorable="d"
-        d:DesignWidth="500"
+        d:DesignWidth="540"
         d:DesignHeight="840"
-        Width="500"
+        Width="540"
         Height="840"
-        CanResize="False"
+        MinWidth="460"
+        MinHeight="420"
         RequestedThemeVariant="Dark"
         x:Class="FsCopilot.Views.MainWindow"
         x:DataType="vm:MainViewModel"
@@ -40,7 +42,8 @@
     <!--     <vm:DesignMainViewModel /> -->
     <!-- </Design.DataContext> -->
 
-    <Panel>
+    <!-- Maximized, Windows lets a window stick out over the edges of the screen. -->
+    <Panel Margin="{Binding $parent[Window].OffScreenMargin}">
         <ExperimentalAcrylicBorder IsHitTestVisible="False">
             <ExperimentalAcrylicBorder.Material>
                 <ExperimentalAcrylicMaterial
@@ -51,7 +54,7 @@
             </ExperimentalAcrylicBorder.Material>
         </ExperimentalAcrylicBorder>
 
-        <Grid Classes="Wrapper" RowDefinitions="Auto,Auto,Auto,*,Auto,Auto">
+        <Grid Classes="Wrapper" RowDefinitions="Auto,*,Auto">
             <Border Grid.Row="0"
                     Classes="Card">
                 <DockPanel>
@@ -100,8 +103,12 @@
                 </DockPanel>
             </Border>
 
-            <Border Grid.Row="1"
-                    Classes="Card">
+            <!-- One page became tabs: the connection, then what belongs to one thing each. -->
+            <TabControl x:Name="Tabs" Grid.Row="1" Classes="Main">
+                <TabItem x:Name="MainTab" Header="Main">
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="10">
+            <Border Classes="Card">
                 <StackPanel Spacing="10">
                     <DockPanel>
                         <PathIcon Classes="CardTitle"
@@ -146,6 +153,29 @@
                         </TextBox>
                     </DockPanel>
 
+                    <DockPanel Classes="ShareRow">
+                        <ToggleSwitch x:Name="SeatSwitch"
+                                      DockPanel.Dock="Right"
+                                      OffContent="Captain"
+                                      OnContent="First Officer"
+                                      AutomationProperties.Name="My seat: off is Captain, on is First Officer" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Classes="ShareLabel"
+                                       Text="My seat" />
+                            <TextBlock Classes="Note"
+                                       TextWrapping="Wrap"
+                                       Text="Your side of the cockpit: sidestick and pedals, radio panel, cursor shape and the EFB's seat." />
+                        </StackPanel>
+                    </DockPanel>
+                    <TextBlock x:Name="CrewProblem"
+                               Classes="Note ErrorNote"
+                               TextWrapping="Wrap"
+                               IsVisible="False" />
+                    <TextBlock x:Name="ServerProblem"
+                               Classes="Note ErrorNote"
+                               TextWrapping="Wrap"
+                               IsVisible="False" />
+
                     <TextBlock Classes="Note"
                                Text="{Binding ControlStatus}" />
 
@@ -173,139 +203,8 @@
                 </StackPanel>
             </Border>
 
-            <!-- <Border Grid.Row="2" -->
-            <!--         Classes="Card"> -->
-            <!--     <StackPanel Spacing="10"> -->
-            <!--         <DockPanel> -->
-            <!--             <PathIcon Classes="CardTitle" -->
-            <!--                       Data="{StaticResource settings_regular}" /> -->
-            <!--             <TextBlock Classes="CardTitle" -->
-            <!--                        Text="Configure" /> -->
-            <!--         </DockPanel> -->
-            <!-- -->
-            <!--         <DockPanel> -->
-            <!--             <Button DockPanel.Dock="Right" -->
-            <!--                     Classes="TakeControl" -->
-            <!--                     Content="Take Control" -->
-            <!--                     IsEnabled="{Binding ShowTakeControl}" -->
-            <!--                     Command="{Binding TakeControlCommand}"/> -->
-            <!--             <TextBlock Classes="Aircraft" -->
-            <!--                        IsVisible="{Binding Aircraft, Converter={StaticResource NotEmpty}}" -->
-            <!--                        Text="{Binding Aircraft, StringFormat='Loaded {0}'}" /> -->
-            <!--             ~1~ <ComboBox Classes="Aircraft"  @1@ -->
-            <!--             ~1~           ItemsSource="{Binding Configurations}" @1@ -->
-            <!--             ~1~           SelectedItem="{Binding SelectedConfiguration}" /> @1@ -->
-            <!--         </DockPanel> -->
-            <!--         <TextBlock Classes="Note ErrorNote" -->
-            <!--                    IsVisible="{Binding NotSupported}" -->
-            <!--                    Text="Aircraft is not supported." /> -->
-            <!--     </StackPanel> -->
-            <!-- </Border> -->
-
-            <Border Grid.Row="2"
-                    Classes="Card">
-                <StackPanel Spacing="10">
-                    <DockPanel>
-                        <PathIcon Classes="CardTitle"
-                                  Data="{StaticResource headset_regular}" />
-                        <TextBlock Classes="CardTitle"
-                                   Text="ATC &amp; Traffic" />
-                    </DockPanel>
-
-                    <!-- Traffic: our toggle, or who shares it -->
-                    <DockPanel Classes="ShareRow">
-                        <ToggleSwitch DockPanel.Dock="Right"
-                                      Classes="Share"
-                                      AutomationProperties.Name="Share traffic"
-                                      AutomationProperties.HelpText="One pilot at a time"
-                                      IsChecked="{Binding Share.TrafficOn}"
-                                      IsEnabled="{Binding Share.TrafficCanHost}"
-                                      IsVisible="{Binding Share.TrafficSharedBy, Converter={StaticResource Empty}}" />
-                        <StackPanel VerticalAlignment="Center">
-                            <StackPanel Classes="ShareHeading">
-                                <TextBlock Classes="ShareLabel"
-                                           Text="Traffic" />
-                                <TextBlock Classes="ShareStatus"
-                                           Text="{Binding Share.TrafficHint}"
-                                           IsVisible="{Binding Share.TrafficHint, Converter={StaticResource NotEmpty}}" />
-                                <TextBlock Classes="ShareStatus"
-                                           Text="{Binding Share.TrafficSharedBy}"
-                                           IsVisible="{Binding Share.TrafficSharedBy, Converter={StaticResource NotEmpty}}" />
-                            </StackPanel>
-                            <TextBlock Classes="ShareStatus Warning"
-                                       Text="Detected existing AI traffic in your sim. Disable to avoid duplicates."
-                                       IsVisible="{Binding Share.ForeignTrafficWarning}" />
-                        </StackPanel>
-                    </DockPanel>
-
-                    <!-- ATC audio: our toggle and app, or who shares it and our volume -->
-                    <StackPanel Spacing="6">
-                        <DockPanel Classes="ShareRow">
-                            <ToggleSwitch DockPanel.Dock="Right"
-                                          Classes="Share"
-                                          AutomationProperties.Name="Share ATC"
-                                          IsChecked="{Binding Share.AtcOn}"
-                                          IsEnabled="{Binding Share.AtcCanHost}"
-                                          IsVisible="{Binding Share.AtcSharedBy, Converter={StaticResource Empty}}" />
-                            <StackPanel Classes="ShareHeading" VerticalAlignment="Center">
-                                <TextBlock Classes="ShareLabel"
-                                           Text="ATC Audio" />
-                                <TextBlock Classes="ShareStatus"
-                                           Text="{Binding Share.AtcStatus}"
-                                           IsVisible="{Binding Share.AtcOn}" />
-                                <TextBlock Classes="ShareStatus"
-                                           Text="{Binding Share.AtcSharedBy}"
-                                           IsVisible="{Binding Share.AtcSharedBy, Converter={StaticResource NotEmpty}}" />
-                            </StackPanel>
-                        </DockPanel>
-
-                        <ComboBox Classes="Share"
-                                  IsVisible="{Binding Share.AtcOn}"
-                                  AutomationProperties.Name="ATC app"
-                                  ItemsSource="{Binding Share.AtcApps}"
-                                  IsDropDownOpen="{Binding Share.AtcDropDownOpen, Mode=TwoWay}"
-                                  SelectedItem="{Binding Share.SelectedAtcApp}" />
-
-                        <DockPanel Classes="VolumeRow"
-                                   IsVisible="{Binding Share.AtcReceiving}">
-                            <Button DockPanel.Dock="Right"
-                                    Classes="Icon"
-                                    AutomationProperties.Name="{Binding Share.MuteLabel}"
-                                    Command="{Binding Share.ToggleMute}">
-                                <Panel>
-                                    <PathIcon Data="{StaticResource speaker_2_regular}"
-                                              IsVisible="{Binding Share.AtcMuted, Converter={StaticResource Inverse}}" />
-                                    <PathIcon Data="{StaticResource speaker_mute_regular}"
-                                              IsVisible="{Binding Share.AtcMuted}" />
-                                </Panel>
-                            </Button>
-                            <Slider Classes="Share"
-                                    AutomationProperties.Name="ATC volume"
-                                    Minimum="0"
-                                    Maximum="100"
-                                    SmallChange="5"
-                                    LargeChange="10"
-                                    Value="{Binding Share.AtcVolumePercent}" />
-                        </DockPanel>
-                    </StackPanel>
-
-                    <TextBlock Classes="Note ErrorNote"
-                               Text="{Binding Share.Notice}"
-                               IsVisible="{Binding Share.Notice, Converter={StaticResource NotEmpty}}" />
-
-                    <TextBlock Classes="Note"
-                               Text="Join a session to share."
-                               IsVisible="{Binding Share.NeedsSession}" />
-
-                    <TextBlock Classes="Note"
-                               TextWrapping="Wrap"
-                               Text="Make sure everyone is on the same traffic pack and scenery to avoid traffic issues."
-                               IsVisible="{Binding Share.ShowNote}" />
-                </StackPanel>
-            </Border>
-
-            <Border Grid.Row="3"
-                    Classes="Card Connections">
+            <Border Classes="Card Connections"
+                    MinHeight="200">
                 <DockPanel>
 
                     <DockPanel Classes="ConnectionsCardTitle"
@@ -418,8 +317,34 @@
                 </DockPanel>
             </Border>
 
-            <Border Grid.Row="4"
-                    Classes="Card SyncLog">
+            <Border Classes="Card">
+                <StackPanel Spacing="8">
+                    <DockPanel>
+                        <PathIcon Classes="CardTitle"
+                                  Data="{StaticResource arrow_sync_regular}" />
+                        <TextBlock Classes="CardTitle"
+                                   Text="Share with the other pilot" />
+                    </DockPanel>
+                    <WrapPanel>
+                        <CheckBox x:Name="WeatherBox"
+                                  Margin="0,0,20,0"
+                                  Content="Weather"
+                                  AutomationProperties.Name="Share the weather" />
+                        <CheckBox x:Name="TimeBox"
+                                  Margin="0,0,20,0"
+                                  Content="Time"
+                                  AutomationProperties.Name="Share the time" />
+                        <CheckBox x:Name="PauseBox"
+                                  Content="Pause"
+                                  AutomationProperties.Name="Share pause" />
+                    </WrapPanel>
+                    <TextBlock Classes="Note"
+                               TextWrapping="Wrap"
+                               Text="Off: your sim keeps its own. Each one works only if both pilots leave it on." />
+                </StackPanel>
+            </Border>
+
+            <Border x:Name="LogCard" Classes="Card SyncLog">
                 <DockPanel>
                     <DockPanel DockPanel.Dock="Top"
                                Margin="0,0,0,8">
@@ -439,6 +364,7 @@
                         <!-- A list box so each entry is one item a screen reader can arrow through. -->
                         <ListBox ItemsSource="{Binding SyncLog}"
                                  Classes="SyncLog"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                  AutomationProperties.Name="Sync log, newest first">
                             <ListBox.Styles>
                                 <Style Selector="ListBoxItem" x:DataType="vm:MainViewModel+SyncLogItem">
@@ -451,21 +377,94 @@
                             </ListBox.Styles>
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="vm:MainViewModel+SyncLogItem">
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <TextBlock Classes="SyncLogTime"
+                                    <DockPanel HorizontalSpacing="8">
+                                        <TextBlock DockPanel.Dock="Left"
+                                                   Classes="SyncLogTime"
                                                    Text="{Binding Time, StringFormat='{}{0:HH:mm:ss}'}" />
                                         <TextBlock Classes="SyncLogMessage"
                                                    Foreground="{Binding Brush}"
                                                    Text="{Binding Message}" />
-                                    </StackPanel>
+                                    </DockPanel>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
                     </ScrollViewer>
                 </DockPanel>
             </Border>
-
-            <StackPanel Grid.Row="5" Spacing="10">
+                    </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+                <TabItem x:Name="AircraftTab" Header="Aircraft">
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="10">
+            <!-- An aircraft whose Extras file says where its tablet takes the SimBrief ID. (The Fenix panel has its own.) -->
+            <Border x:Name="SimbriefCard" Classes="Card">
+                <StackPanel Spacing="8">
+                    <DockPanel>
+                        <PathIcon Classes="CardTitle"
+                                  Data="{StaticResource airplane_regular}" />
+                        <TextBlock Classes="CardTitle"
+                                   Text="SimBrief" />
+                    </DockPanel>
+                    <TextBox x:Name="SimbriefBox"
+                             Watermark="SimBrief username or ID"
+                             AutomationProperties.Name="SimBrief username or ID"
+                             MaxLength="64"
+                             Text="{Binding Fenix.Sync.SimbriefId}" />
+                    <TextBlock Classes="Note"
+                               TextWrapping="Wrap"
+                               Text="Typed by the pilot who makes the session. It is filled into both tablets for the session, then each pilot's own ID comes back." />
+                </StackPanel>
+            </Border>
+            <!-- A350 extras (FsCopilotExtras.exe, a350 mode): keyboard typing, dual input. -->
+            <Border x:Name="A350Card"
+                    Classes="Card">
+                <StackPanel Spacing="8">
+                    <DockPanel>
+                        <PathIcon Classes="CardTitle"
+                                  Data="{StaticResource airplane_regular}" />
+                        <TextBlock x:Name="ExtrasTitle" Classes="CardTitle"
+                                   Text="A350 extras" />
+                    </DockPanel>
+                    <StackPanel x:Name="ExtraSwitches" Spacing="8" />
+                    <Expander x:Name="A350Expander"
+                              HorizontalAlignment="Stretch"
+                              AutomationProperties.Name="Extras options">
+                        <Expander.Header>
+                            <TextBlock x:Name="A350Summary" Classes="Note" TextWrapping="Wrap" />
+                        </Expander.Header>
+                    </Expander>
+                </StackPanel>
+            </Border>
+            <!-- Fenix A319 / A320 / A321: takes the A350 card's place. -->
+            <views:FenixPanel DataContext="{Binding Fenix}"
+                              IsVisible="{Binding FenixAircraftLoaded}" />
+            <Border x:Name="PositionCard" Classes="Card">
+                <StackPanel Spacing="8">
+                    <DockPanel>
+                        <PathIcon Classes="CardTitle"
+                                  Data="{StaticResource airplane_regular}" />
+                        <TextBlock Classes="CardTitle"
+                                   Text="Aircraft position" />
+                    </DockPanel>
+                    <DockPanel Classes="ShareRow">
+                        <ToggleSwitch x:Name="PositionAutoSwitch"
+                                      DockPanel.Dock="Right"
+                                      AutomationProperties.Name="Aircraft position follows the pilot flying" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Classes="ShareLabel"
+                                       Text="Position follows the pilot flying" />
+                            <TextBlock Classes="Note"
+                                       TextWrapping="Wrap"
+                                       Text="The sim of whoever hand-flies (priority, or the only one moving the controls) runs the aircraft, and a sim that keeps freezing hands it over. Changes only above 1,000 ft or below 30 kt on the ground. Off: it stays with the pilot in control." />
+                            <TextBlock x:Name="PositionStatus"
+                                       Classes="Note"
+                                       TextWrapping="Wrap"
+                                       IsVisible="False" />
+                        </StackPanel>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
                 <Border x:Name="NotesCard"
                         IsVisible="{Binding Notes, Converter={StaticResource NotEmpty}}"
                         Classes="Card">
@@ -476,13 +475,248 @@
                             <TextBlock Classes="CardTitle"
                                        Text="Profile Notes" />
                         </DockPanel>
-                        <ScrollViewer Classes="Notes">
+                        <ScrollViewer x:Name="NotesScroll" Classes="Notes">
                             <TextBlock Classes="NotesText"
                                        Text="{Binding Notes}" />
                         </ScrollViewer>
                     </StackPanel>
                 </Border>
+                    </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+                <TabItem x:Name="GsxTab" Header="GSX">
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="10">
+            <views:GsxPanel />
+            <Border Classes="Card">
+                <StackPanel Spacing="8">
+                    <DockPanel>
+                        <PathIcon Classes="CardTitle"
+                                  Data="{StaticResource arrow_sync_regular}" />
+                        <TextBlock Classes="CardTitle"
+                                   Text="iniBuilds jetways" />
+                    </DockPanel>
+                    <CheckBox x:Name="JetwayBox"
+                              Content="Share iniBuilds jetways (iniB Jetways app)"
+                              AutomationProperties.Name="Share iniBuilds jetways" />
+                    <TextBlock x:Name="JetwayStatus"
+                               Classes="Note"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+                    </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+                <TabItem x:Name="AtcTab" Header="BATC">
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="10">
+            <Border Classes="Card">
+                <StackPanel Spacing="10">
+                    <DockPanel>
+                        <PathIcon Classes="CardTitle"
+                                  Data="{StaticResource headset_regular}" />
+                        <TextBlock Classes="CardTitle"
+                                   Text="ATC &amp; Traffic" />
+                    </DockPanel>
 
+                    <TextBlock Classes="Note"
+                               Text="Join a session to share."
+                               IsVisible="{Binding Share.NeedsSession}" />
+
+                    <!-- One switch: this PC runs the ATC app (BeyondATC, SayIntentions.AI...). Takes ATC audio and
+                         traffic over from the other pilot; push-to-talk and CPDLC follow. -->
+                    <DockPanel Classes="ShareRow">
+                        <ToggleSwitch DockPanel.Dock="Right"
+                                      Classes="Share"
+                                      AutomationProperties.Name="ATC app on this PC"
+                                      IsChecked="{Binding Share.BeyondHere}" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Classes="ShareLabel"
+                                       Text="ATC app on this PC" />
+                            <TextBlock Classes="Note"
+                                       TextWrapping="Wrap"
+                                       Text="BeyondATC or SayIntentions.AI: shares its voice and your traffic, and the other pilot talks through it. Only the pilot who runs it switches this on." />
+                            <TextBlock Classes="Note"
+                                       TextWrapping="Wrap"
+                                       Text="{Binding Share.AtcAppFound}" />
+                        </StackPanel>
+                    </DockPanel>
+
+                    <!-- Traffic: our toggle, or who shares it -->
+                    <DockPanel Classes="ShareRow">
+                        <ToggleSwitch DockPanel.Dock="Right"
+                                      Classes="Share"
+                                      AutomationProperties.Name="Share traffic"
+                                      AutomationProperties.HelpText="One pilot at a time"
+                                      IsChecked="{Binding Share.TrafficOn}"
+                                      IsEnabled="{Binding Share.TrafficCanHost}"
+                                      IsVisible="{Binding Share.TrafficSharedBy, Converter={StaticResource Empty}}" />
+                        <StackPanel VerticalAlignment="Center">
+                            <StackPanel Classes="ShareHeading">
+                                <TextBlock Classes="ShareLabel"
+                                           Text="Traffic" />
+                                <TextBlock Classes="ShareStatus"
+                                           Text="{Binding Share.TrafficHint}"
+                                           IsVisible="{Binding Share.TrafficHint, Converter={StaticResource NotEmpty}}" />
+                                <TextBlock Classes="ShareStatus"
+                                           Text="{Binding Share.TrafficSharedBy}"
+                                           IsVisible="{Binding Share.TrafficSharedBy, Converter={StaticResource NotEmpty}}" />
+                            </StackPanel>
+                            <TextBlock Classes="ShareStatus Warning"
+                                       Text="Detected existing AI traffic in your sim. Disable to avoid duplicates."
+                                       IsVisible="{Binding Share.ForeignTrafficWarning}" />
+                        </StackPanel>
+                    </DockPanel>
+
+                    <!-- ATC audio: our toggle and app, or who shares it and our volume -->
+                    <StackPanel Spacing="6">
+                        <DockPanel Classes="ShareRow">
+                            <ToggleSwitch DockPanel.Dock="Right"
+                                          Classes="Share"
+                                          AutomationProperties.Name="Share ATC"
+                                          IsChecked="{Binding Share.AtcOn}"
+                                          IsEnabled="{Binding Share.AtcCanHost}"
+                                          IsVisible="{Binding Share.AtcSharedBy, Converter={StaticResource Empty}}" />
+                            <StackPanel Classes="ShareHeading" VerticalAlignment="Center">
+                                <TextBlock Classes="ShareLabel"
+                                           Text="ATC Audio" />
+                                <TextBlock Classes="ShareStatus"
+                                           Text="{Binding Share.AtcStatus}"
+                                           IsVisible="{Binding Share.AtcOn}" />
+                                <TextBlock Classes="ShareStatus"
+                                           Text="{Binding Share.AtcSharedBy}"
+                                           IsVisible="{Binding Share.AtcSharedBy, Converter={StaticResource NotEmpty}}" />
+                            </StackPanel>
+                        </DockPanel>
+
+                        <ComboBox Classes="Share"
+                                  IsVisible="{Binding Share.AtcOn}"
+                                  AutomationProperties.Name="ATC app"
+                                  ItemsSource="{Binding Share.AtcApps}"
+                                  IsDropDownOpen="{Binding Share.AtcDropDownOpen, Mode=TwoWay}"
+                                  SelectedItem="{Binding Share.SelectedAtcApp}" />
+
+                        <DockPanel Classes="VolumeRow"
+                                   IsVisible="{Binding Share.AtcReceiving}">
+                            <Button DockPanel.Dock="Right"
+                                    Classes="Icon"
+                                    AutomationProperties.Name="{Binding Share.MuteLabel}"
+                                    Command="{Binding Share.ToggleMute}">
+                                <Panel>
+                                    <PathIcon Data="{StaticResource speaker_2_regular}"
+                                              IsVisible="{Binding Share.AtcMuted, Converter={StaticResource Inverse}}" />
+                                    <PathIcon Data="{StaticResource speaker_mute_regular}"
+                                              IsVisible="{Binding Share.AtcMuted}" />
+                                </Panel>
+                            </Button>
+                            <Slider Classes="Share"
+                                    AutomationProperties.Name="ATC volume"
+                                    Minimum="0"
+                                    Maximum="100"
+                                    SmallChange="5"
+                                    LargeChange="10"
+                                    Value="{Binding Share.AtcVolumePercent}" />
+                        </DockPanel>
+                        <TextBlock x:Name="RadioStatus"
+                                   Classes="Note"
+                                   TextWrapping="Wrap"
+                                   IsVisible="False" />
+                    </StackPanel>
+
+                    <!-- Both pilots talk to the ATC app (voice relay). -->
+                    <Separator />
+                    <TextBlock Classes="SubHeading"
+                               AutomationProperties.HeadingLevel="3"
+                               Text="Talking to ATC" />
+                    <StackPanel Spacing="4">
+                        <CheckBox x:Name="AtcTalkBox"
+                                  Content="Both pilots can talk to ATC"
+                                  AutomationProperties.Name="Both pilots can talk to ATC" />
+                        <DockPanel>
+                            <Button x:Name="AtcMyPttButton"
+                                    DockPanel.Dock="Right"
+                                    Classes="TakeControl"
+                                    Content="Change"
+                                    AutomationProperties.Name="Change my push-to-talk" />
+                            <TextBlock x:Name="AtcMyPttText"
+                                       Classes="Note"
+                                       TextWrapping="Wrap"
+                                       VerticalAlignment="Center" />
+                        </DockPanel>
+                        <DockPanel>
+                            <Button x:Name="AtcPttButton"
+                                    DockPanel.Dock="Right"
+                                    Classes="TakeControl"
+                                    Content="Change"
+                                    AutomationProperties.Name="Change the ATC app's push-to-talk key" />
+                            <TextBlock x:Name="AtcPttText"
+                                       Classes="Note"
+                                       TextWrapping="Wrap"
+                                       VerticalAlignment="Center" />
+                        </DockPanel>
+                        <TextBlock x:Name="AtcVoiceStatus"
+                                   Classes="Note"
+                                   TextWrapping="Wrap"
+                                   IsVisible="{Binding !Share.NeedsSession}" />
+                    </StackPanel>
+                    <Separator />
+                    <TextBlock Classes="SubHeading"
+                               AutomationProperties.HeadingLevel="3"
+                               Text="CPDLC" />
+                    <StackPanel Spacing="4">
+                        <CheckBox x:Name="CpdlcBox"
+                                  Content="Share BeyondATC's CPDLC with the other aircraft"
+                                  AutomationProperties.Name="Share BeyondATC's CPDLC with the other aircraft" />
+                        <TextBlock Classes="Note"
+                                   TextWrapping="Wrap"
+                                   Text="SayIntentions.AI's CPDLC can't be shared: each pilot logs on with their own account." />
+                        <TextBlock x:Name="CpdlcStatus"
+                                   Classes="Note"
+                                   TextWrapping="Wrap"
+                                   IsVisible="{Binding !Share.NeedsSession}" />
+                    </StackPanel>
+
+                    <TextBlock Classes="Note ErrorNote"
+                               Text="{Binding Share.Notice}"
+                               IsVisible="{Binding Share.Notice, Converter={StaticResource NotEmpty}}" />
+
+                    <TextBlock Classes="Note"
+                               TextWrapping="Wrap"
+                               Text="Make sure everyone is on the same traffic pack and scenery to avoid traffic issues."
+                               IsVisible="{Binding Share.ShowNote}" />
+                </StackPanel>
+            </Border>
+                    </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+                <TabItem x:Name="HoppieTab" Header="Hoppie">
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="10">
+            <Border Classes="Card">
+                <StackPanel Spacing="8">
+                    <DockPanel>
+                        <PathIcon Classes="CardTitle"
+                                  Data="{StaticResource headset_regular}" />
+                        <TextBlock Classes="CardTitle"
+                                   Text="Hoppie" />
+                    </DockPanel>
+                        <CheckBox x:Name="HoppieBox"
+                                  Content="Share Hoppie with the other aircraft (by Hurfi)"
+                                  AutomationProperties.Name="Share Hoppie with the other aircraft, by Hurfi" />
+                        <TextBlock Classes="Note"
+                                   TextWrapping="Wrap"
+                                   Text="Both pilots tick it. Windows asks once to trust a certificate, and for administrator rights each time FS Copilot runs. It works for an aircraft that can use Hoppie itself. Your Hoppie code stays in the aircraft." />
+                        <TextBlock x:Name="HoppieStatus"
+                                   Classes="Note"
+                                   TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+                    </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+            </TabControl>
+
+            <StackPanel Grid.Row="2" Spacing="10">
                 <Border IsVisible="{Binding NewProfileAvailable}"
                         Classes="Card Badge Info">
                     <DockPanel>

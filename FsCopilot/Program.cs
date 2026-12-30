@@ -1,4 +1,4 @@
-﻿namespace FsCopilot;
+namespace FsCopilot;
 
 using System.Globalization;
 using System.Reflection;
@@ -36,6 +36,24 @@ sealed class Program
             return;
         }
 
+        // For whoever edits Definitions/gsx.yaml: --check-gsx <aircraft> writes what it says to gsx-check.txt.
+        // Nothing is started.
+        if (Option(args, "--check-gsx") is { } aircraft)
+        {
+            var file = GsxAircraft.Load(aircraft);
+            System.IO.File.WriteAllLines(System.IO.Path.Combine(AppContext.BaseDirectory, "gsx-check.txt"),
+            [
+                $"Aircraft: {aircraft}",
+                $"Decided by gsx.yaml: {(file.Decides.Count == 0 ? "nothing" : string.Join(", ", file.Decides))}",
+                .. file.Set.Select(x => $"Written to GSX: {x.Target}.{x.Name} = {x.Value}"),
+                "Options for this aircraft:",
+                .. file.Over(new GsxOptions()).Lines()
+            ]);
+            return;
+        }
+
+        if (HoppieRedirect.RunHelper(args)) return;   // elevated helper of HoppieSync
+
         CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
         CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
 
@@ -52,10 +70,11 @@ sealed class Program
             .WriteTo.File(
                 path: "log",
                 rollingInterval: RollingInterval.Infinite,
-                rollOnFileSizeLimit: false,
+                // At most about 90 MB in all: three files of 30 MB, the oldest deleted (log, log_001, ...).
+                rollOnFileSizeLimit: true,
                 shared: true,
-                retainedFileCountLimit: null,
-                fileSizeLimitBytes: null,
+                retainedFileCountLimit: 3,
+                fileSizeLimitBytes: 30L * 1024 * 1024,
                 outputTemplate: "[{Timestamp:HH:mm:ss.fff}] {Message:lj}{NewLine}{Exception}",
                 restrictedToMinimumLevel: isDev || isDebug ? LogEventLevel.Verbose : LogEventLevel.Debug
             )
@@ -154,10 +173,29 @@ sealed class Program
                             sp.GetRequiredService<SimClient>(),
                             sp.GetRequiredService<INetwork>(),
                             peerIdOverride ?? ConnectionConfig.Load().PeerId));
+                        services.AddSingleton(sp => new PositionAuthority(
+                            sp.GetRequiredService<SimClient>(),
+                            sp.GetRequiredService<INetwork>(),
+                            sp.GetRequiredService<MasterSwitch>(),
+                            sp.GetRequiredService<Settings>(),
+                            peerIdOverride ?? ConnectionConfig.Load().PeerId,
+                            sp.GetRequiredService<BehaviorControlOverrideState>(),
+                            sp.GetRequiredService<GsxTug>()));
+                        services.AddSingleton<GsxTug>();
                         services.AddSingleton<Coordinator>();
+                        services.AddSingleton<BehaviorControlOverrideState>();
+                        services.AddSingleton<CrewSideState>();
+                        services.AddSingleton<LocalJoystickService>();
+                        services.AddSingleton<FenixSidestickProfileState>();
+                        services.AddSingleton<FenixSidestickSessionState>();
+                        services.AddSingleton<FenixSidestickCoordinator>();
+                        services.AddSingleton<FenixSyncHelper>();
+                        services.AddSingleton<FenixViewModel>();
                         services.AddSingleton<EnvironmentSync>();
                         services.AddSingleton<WeatherSync>();
                         services.AddSingleton<AircraftStateSync>();
+                        services.AddSingleton<WeightSync>();
+                        services.AddSingleton<HoppieSync>();
                         // Registers the sharing packets; constructed after Coordinator so the
                         // packet table is the same on every peer.
                         services.AddSingleton(sp =>
@@ -168,15 +206,28 @@ sealed class Program
                         });
                         services.AddSingleton<TrafficReceiver>();
                         services.AddSingleton<TrafficHost>();
+                        services.AddSingleton<RadioVolume>();
                         services.AddSingleton<AtcHost>();
                         services.AddSingleton<AtcReceiver>();
+                        services.AddSingleton<GsxSync>();
+                        services.AddSingleton<AtcVoice>();
+                        services.AddSingleton<CpdlcSync>();
+                        services.AddSingleton<JetwaySync>();
+                        services.AddSingleton(sp => new CrewCheck(sp.GetRequiredService<INetwork>(),
+                            sp.GetRequiredService<Settings>(), peerIdOverride ?? ConnectionConfig.Load().PeerId));
                         services.AddSingleton<ShareViewModel>();
                         services.AddSingleton(sp =>
                         {
                             sp.GetRequiredService<ShareSwitch>();
                             sp.GetRequiredService<TrafficHost>();
+                            sp.GetRequiredService<GsxSync>();   // registers its packets: same order on every PC
+                            sp.GetRequiredService<AtcVoice>();
+                            sp.GetRequiredService<CpdlcSync>();
+                            sp.GetRequiredService<JetwaySync>();
+                            sp.GetRequiredService<FenixSidestickCoordinator>();   // its packets, whatever the aircraft
+                            sp.GetRequiredService<CrewCheck>();   // last: registers its packet
                             var cfg = ConnectionConfig.Load();
-                            return new MainViewModel(
+                            var main = new MainViewModel(
                                 peerIdOverride ?? cfg.PeerId,
                                 cfg.Username,
                                 sp.GetRequiredService<INetwork>(),
@@ -188,8 +239,15 @@ sealed class Program
                                 sp.GetRequiredService<ShareViewModel>(),
                                 sp.GetRequiredService<EnvironmentSync>(),
                                 sp.GetRequiredService<WeatherSync>(),
-                                sp.GetRequiredService<AircraftStateSync>()
+                                sp.GetRequiredService<AircraftStateSync>(),
+                                sp.GetRequiredService<WeightSync>(),
+                                sp.GetRequiredService<FenixViewModel>()
                             );
+                            sp.GetRequiredService<HoppieSync>();   // its packets after all others
+                            // Not before: asked for earlier, it would register its packets out of order.
+                            var environment = sp.GetRequiredService<EnvironmentSync>();
+                            sp.GetRequiredService<GsxSync>().IsHost = () => environment.IsHost;
+                            return main;
                         });
                     }
                     else

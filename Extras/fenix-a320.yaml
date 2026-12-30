@@ -1,0 +1,193 @@
+# Fenix A319 / A320 / A321 (see README.txt)
+# Same file on both PCs. Restart FS Copilot after a change
+name: Fenix
+aircraft: [FNX_, Fenix]
+
+controls:                       # sidesticks are in the app's Fenix tab
+  share: [rudder, tiller, brakes]
+  linked: [rudder, tiller]      # pedals and tillers are linked like the real one
+
+weights: yes                    # host to the other pilot, once boarding is done
+levers: [L:A_FC_THROTTLE_LEFT_INPUT, L:A_FC_THROTTLE_RIGHT_INPUT]
+lever_travel: 3                 # 2 = idle, 3 = CL, 5 = TOGA
+
+# names inside the Fenix app
+program:
+  kind: fenix
+
+  # not shared unless you both turn it on in the Fenix tab
+  audio_panels: [L:A_ASP*, L:S_ASP*]
+
+  # checked by the lights, the PC that's wrong presses its button
+  external_power:
+    button: L:S_OH_ELEC_EXT_PWR
+    on: L:I_OH_ELEC_EXT_PWR_L
+    available: L:I_OH_ELEC_EXT_PWR_U
+    lamp_test: L:S_OH_IN_LT_ANN_LT
+  autobrake:
+    lo: {button: L:S_MIP_AUTOBRAKE_LO, on: L:I_MIP_AUTOBRAKE_LO_L}
+    med: {button: L:S_MIP_AUTOBRAKE_MED, on: L:I_MIP_AUTOBRAKE_MED_L}
+    max: {button: L:S_MIP_AUTOBRAKE_MAX, on: L:I_MIP_AUTOBRAKE_MAX_L}
+
+  # clicks, push and pull are shared, the numbers in the windows are checked
+  fcu:
+    power: L:B_FCU_POWER
+    loc: L:I_FCU_LOC
+    appr: L:I_FCU_APPR
+    speed:
+      knob: L:E_FCU_SPEED
+      push: L:S_FCU_SPEED
+      window: L:N_FCU_SPEED
+      dashes: L:B_FCU_SPEED_DASHED
+      managed: L:I_FCU_SPEED_MANAGED
+      mach_button: L:S_FCU_SPD_MACH
+      mach: L:B_FCU_SPEED_MACH
+    heading:
+      knob: L:E_FCU_HEADING
+      push: L:S_FCU_HEADING
+      window: L:N_FCU_HEADING
+      dashes: L:B_FCU_HEADING_DASHED
+      managed: L:I_FCU_HEADING_MANAGED
+      track_button: L:S_FCU_HDGVS_TRKFPA
+      track: L:B_FCU_TRACK_FPA_MODE
+    altitude:
+      knob: L:E_FCU_ALTITUDE
+      push: L:S_FCU_ALTITUDE
+      window: L:N_FCU_ALTITUDE
+      step: L:S_FCU_ALTITUDE_SCALE
+    vertical_speed:
+      knob: L:E_FCU_VS
+      push: L:S_FCU_VERTICAL_SPEED
+      window: L:N_FCU_VS
+      dashes: L:B_FCU_VERTICALSPEED_DASHED
+    baro_left:
+      knob: L:E_FCU_EFIS1_BARO
+      push: L:S_FCU_EFIS1_BARO_STD
+      hpa: L:N_FCU_EFIS1_BARO_HPA
+      inches: L:N_FCU_EFIS1_BARO_INCH
+      in_inches: L:B_FCU_EFIS1_BARO_INCH
+      std: L:B_FCU_EFIS1_BARO_STD
+    baro_right:
+      knob: L:E_FCU_EFIS2_BARO
+      push: L:S_FCU_EFIS2_BARO_STD
+      hpa: L:N_FCU_EFIS2_BARO_HPA
+      inches: L:N_FCU_EFIS2_BARO_INCH
+      in_inches: L:B_FCU_EFIS2_BARO_INCH
+      std: L:B_FCU_EFIS2_BARO_STD
+
+  mcdu:
+    key: L:S_CDU{side}_KEY_{key}
+    display: aircraft.mcdu{side}.display
+    page_keys: [AIRPORT, ATC_COM, DATA, DIR, FPLN, FUEL_PRED, INIT, MENU, PERF, PROG, RAD_NAV, SEC_FPLN]
+    keys: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", A, B, C, D, E, F, G, H, I, J, K, L, M, "N", O, P, Q, R, S, T, U, V, W, X, "Y", Z,
+           AIRPORT, ARROW_DOWN, ARROW_LEFT, ARROW_RIGHT, ARROW_UP, ATC_COM, CLEAR, DATA, DIR, DOT, FPLN, FUEL_PRED, INIT,
+           LSK1L, LSK1R, LSK2L, LSK2R, LSK3L, LSK3R, LSK4L, LSK4R, LSK5L, LSK5R, LSK6L, LSK6R,
+           MENU, MINUS, OVFLY, PERF, PROG, RAD_NAV, SEC_FPLN, SLASH, SPACE]
+
+  # Checked on any page, last one to change it wins. With a type it's written directly, without one it's typed
+  # on an MCDU nobody is using. keys: = the page and line key for it, so we know who changed it
+  flight_data:
+    v1: {name: aircraft.fms.perf.takeOff.v1, type: whole, keys: [TAKE OFF LSK1L]}
+    vr: {name: aircraft.fms.perf.takeOff.vr, type: whole, keys: [TAKE OFF LSK2L]}
+    v2: {name: aircraft.fms.perf.takeOff.v2, type: whole, keys: [TAKE OFF LSK3L]}
+    flex: {name: aircraft.fms.perf.takeOff.flexTemp, type: whole, keys: [TAKE OFF LSK4R]}
+    flaps: {name: aircraft.fms.perf.takeOff.flaps, type: whole, keys: [TAKE OFF LSK3R]}
+    trim: {name: aircraft.fms.perf.takeOff.ths, type: decimal, keys: [TAKE OFF LSK3R]}
+    shift: {name: aircraft.fms.perf.takeOff.shift, type: whole, keys: [TAKE OFF LSK2R]}
+    from: {name: aircraft.fms.origin, keys: [INIT LSK1R]}
+    to: {name: aircraft.fms.destination}
+    alternate: {name: aircraft.fms.alternate, keys: [INIT LSK1R, INIT LSK2L]}
+    cruise: {name: aircraft.fms.cruiseAlt, keys: [INIT LSK1R, INIT LSK6L]}
+    landing_flaps: {name: aircraft.fms.perf.landing.flaps, keys: [APPR LSK4R, APPR LSK5R]}
+    phase: {name: aircraft.fms.flightPhase}
+    # STAR, runway and approach. If they're different the other PC picks the same one by name
+    route: {name: aircraft.fms.route, keys: [ARRIVAL LSK6R, TMPY LSK6R]}
+    # same for the departure (runway, SID, transition), only before takeoff
+    departure: {name: aircraft.fms.route, keys: [DEPARTURE LSK6R, TMPY LSK6R]}
+
+  # tablet values: text, yes/no, whole or decimal. Has to be the same list in the same order on both PCs
+  tablet:
+    fenix.efb.simbriefPlanJson: text
+    fenix.efb.simbriefPlanImported: yes/no
+    fenix.efb.ui.appliedSimbriefPlanId: text
+    fenix.efb.ui.plannedCargo: whole
+    fenix.efb.ui.plannedFuel: whole
+    fenix.efb.ui.plannedPassengerCount: whole
+    fenix.efb.plannedCargoKg: decimal
+    aircraft.refuel.fuelTarget.kg: decimal
+    fenix.efb.passengers.booked: text
+    fenix.efb.prelimLoadsheet: text
+    fenix.efb.finalLoadsheet: text
+    fenix.efb.pinnedCharts: text
+
+  # Fenix settings from whoever made the session (on the ground), then yours come back.
+  # Logins and keys are never shared, even if you add them here
+  simbrief: simbrief_id
+  options:
+    - ac_ess_auto_switching_enabled
+    - acp_type
+    - adirs_type
+    - auto_toga_enabled
+    - buss_enabled
+    - cabin_ready_fwc_type
+    - cdls_keypad_beep_type
+    - channel_spacing_type
+    - default_acceleration_altitude_engine_out_ft
+    - default_acceleration_altitude_ft
+    - default_thrust_reduction_altitude_ft
+    - direct_to_default_abeam_enabled
+    - electric_hydraulic_pump_type
+    - fls_enabled
+    - go_around_nav_enabled
+    - ice_detection_enabled
+    - isis_type
+    - lateral_deviation_scales_enabled
+    - single_engine_taxi_without_apu_enabled
+    - start_pack_inhibit_type
+    - tcas_ap_enabled
+    - tpis_enabled
+    - yellow_hydraulic_steering
+    - baro_unit
+    - takeoff_performance_packs_on_enabled
+    - brake_fans_enabled
+    - bulk_cargo_enabled
+    - cargo_heat_enabled
+    - dcdu_enabled
+    - ddrmi_enabled
+    - metric_standby_enabled
+    - standby_type
+    - takeoff_shift_unit
+    - weight_unit
+    - atc_auto_mode_c_on_ground_enabled
+    - ils_signal_source
+    - auto_failure_mode
+    - failure_rate
+    - efis_baro_linking_type
+    - fd_ls_sync_enabled
+    - refuel_rate_type
+    - fcu_readouts_type
+    - cabin_ready_call_enabled
+    - virtual_purser_auto_safety_check_height
+    - virtual_purser_cabin_lights_control_enabled
+    - virtual_purser_cruise_cabin_lights_brightness_in_dark
+    - virtual_purser_doors_arming_enabled
+    - virtual_purser_fap_control_enabled
+    - virtual_purser_lavatories_locking_enabled
+    - virtual_purser_lock_lavatories_during_refueling
+    - gpws_caution_terrain
+    - gpws2500
+    - gpws2500b
+    - gpws2000
+    - gpws1000
+    - gpws500
+    - gpws500_glide_deviation
+    - gpws400
+    - gpws300
+    - gpws200
+    - gpws100
+    - gpws50
+    - gpws40
+    - gpws30
+    - gpws20
+    - gpws10
+    - gpws5

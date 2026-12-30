@@ -34,8 +34,13 @@ public enum PointerKind : byte
 /// Coordinates are fractions of the instrument's bounding rect and are not clamped.
 /// </summary>
 public record PointerEvent(string Key, ulong Session, uint Seq, byte Flags, PointerKind Kind, byte Button,
-    ushort HoldMs, ushort GapMs, float DownX, float DownY, float UpX, float UpY, PointerEvent.Point[] Path)
+    ushort HoldMs, ushort GapMs, float DownX, float DownY, float UpX, float UpY, PointerEvent.Point[] Path,
+    string Extra = "")
 {
+    // Extra: what the panel adds to place the click on the other side (the element that was clicked, or the MFD
+    // page it was made on), passed through as is.
+    public const int MaxExtra = 1024;
+
     public readonly record struct Point(ushort DtMs, float X, float Y);
 
     public static readonly Point[] NoPath = [];
@@ -66,6 +71,7 @@ public record PointerEvent(string Key, ulong Session, uint Seq, byte Flags, Poin
                 bw.Write(packet.Path[i].X);
                 bw.Write(packet.Path[i].Y);
             }
+            bw.Write(packet.Extra.Length <= MaxExtra ? packet.Extra : "");
         }
 
         public PointerEvent Decode(BinaryReader br)
@@ -88,8 +94,10 @@ public record PointerEvent(string Key, ulong Session, uint Seq, byte Flags, Poin
             var path = count == 0 ? NoPath : new Point[count];
             for (var i = 0; i < count; i++)
                 path[i] = new Point(br.ReadUInt16(), br.ReadSingle(), br.ReadSingle());
+            var extra = br.ReadString();
+            if (extra.Length > MaxExtra) extra = "";
             return new PointerEvent(key, session, seq, flags, (PointerKind)kind, button, hold, gap,
-                downX, downY, upX, upY, path);
+                downX, downY, upX, upY, path, extra);
         }
     }
 }

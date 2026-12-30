@@ -32,6 +32,14 @@ public class Screens
 
     public static readonly Screens Empty = new([], false);
 
+    // With the displays an aircraft's Extras file wants the other pilot's mouse on. Clicks stay as they are.
+    public Screens With(IEnumerable<string>? mouse)
+    {
+        var more = (mouse ?? []).Where(m => !_items.Any(i => string.Equals(i.Match, m, StringComparison.OrdinalIgnoreCase)))
+            .Select(m => new Screen(m, m, null, null, null)).ToList();
+        return more.Count == 0 ? this : new Screens([.. _items, .. more], ShareClicks);
+    }
+
     public IReadOnlyList<Screen> Items => _items;
 
     /// <summary>

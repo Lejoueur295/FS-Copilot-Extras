@@ -1,14 +1,14 @@
 namespace FsCopilot.Views;
 
 using Accessibility;
+using Simulation;
+using Splat;
 using ViewModels;
 
 public partial class MainWindow : Window
 {
     private const double RowSpacing = 10;
 
-    private readonly double _baseHeight;
-    private readonly Border _notesCard;
 
     public MainWindow()
     {
@@ -32,18 +32,338 @@ public partial class MainWindow : Window
                     () => Announcer.Say(vm.OpeningLine()), TimeSpan.FromMilliseconds(700));
         };
 
-        _baseHeight = Height;
+        RememberSize();
 
-        // Increase window height when profile notes are visible (SamiSaleh98)
-        _notesCard = this.FindControl<Border>("NotesCard")!;
-        _notesCard.PropertyChanged += (_, e) =>
+        // The cards are drawn up into the title bar, so there is no bar left to grab: a press on any empty part of
+        // the window (not a control, list or scroll bar) moves it instead.
+        AddHandler(PointerPressedEvent, (_, e) =>
         {
-            if (e.Property == BoundsProperty || e.Property == IsVisibleProperty) UpdateHeight();
+            if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+            for (var v = e.Source as Avalonia.Visual; v is not null && v != this; v = Avalonia.VisualTree.VisualExtensions.GetVisualParent(v))
+                if (v is Button or Avalonia.Controls.Primitives.ToggleButton or ToggleSwitch or TextBox or Slider
+                    or TabItem or ComboBox or ListBox or ListBoxItem or NumericUpDown or SelectableTextBlock
+                    or Avalonia.Controls.Primitives.ScrollBar)
+                    return;
+            BeginMoveDrag(e);
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel | Avalonia.Interactivity.RoutingStrategies.Bubble, handledEventsToo: true);
+
+        // A350 extras: options folded in the card, the header sums them up. The card shows only with the A350
+        // loaded (or before any aircraft is).
+        void ShowA350() => Avalonia.Threading.Dispatcher.UIThread.Post(() => A350Summary.Text = A350.A350Helper.Summary(Simulation.ExtraAircraft.For(_aircraft)));
+        ShowA350();
+        A350.A350Helper.Changed += ShowA350;
+        if (Locator.Current.GetService<Connection.SimClient>() is { } sim)
+            sim.Aircraft.WithExtras().Subscribe(a => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                ShowAircraft(a)));
+        ShowAircraft("");
+        // The profile's notes are read a moment after the aircraft.
+        DataContextChanged += (_, _) =>
+        {
+            if (DataContext is ViewModels.MainViewModel vm)
+                vm.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(vm.Notes)) Avalonia.Threading.Dispatcher.UIThread.Post(ShowAircraftTab);
+                };
+        };
+        // What this pilot hears through their own radio panel (A350).
+        if (Locator.Current.GetService<Audio.RadioVolume>() is { } radio)
+        {
+            void ShowRadio() => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                RadioStatus.Text = radio.Status;
+                RadioStatus.IsVisible = radio.Status.Length > 0;
+            });
+            ShowRadio();
+            radio.StatusChanged += ShowRadio;
+        }
+
+        WatchServer();
+
+        // Where the aircraft's position comes from.
+        if (Locator.Current.GetService<Simulation.PositionAuthority>() is { } position &&
+            Locator.Current.GetService<Settings>() is { } s6)
+        {
+            PositionAutoSwitch.IsChecked = s6.PositionAuto;
+            PositionAutoSwitch.IsCheckedChanged += (_, _) =>
+            {
+                s6.PositionAuto = PositionAutoSwitch.IsChecked == true;
+                s6.Save();
+                position.AutoChanged();
+            };
+            void ShowPosition() => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                PositionStatus.Text = position.Status;
+                PositionStatus.IsVisible = position.Status.Length > 0;
+            });
+            ShowPosition();
+            position.Changed += ShowPosition;
+        }
+
+        // Weather, time and pause, each on its own.
+        if (Locator.Current.GetService<Settings>() is { } s7)
+        {
+            WeatherBox.IsChecked = s7.WeatherShare;
+            TimeBox.IsChecked = s7.TimeShare;
+            PauseBox.IsChecked = s7.PauseShare;
+            WeatherBox.IsCheckedChanged += (_, _) =>
+            {
+                s7.WeatherShare = WeatherBox.IsChecked == true;
+                s7.Save();
+                Locator.Current.GetService<Simulation.WeatherSync>()?.Switched();
+            };
+            TimeBox.IsCheckedChanged += (_, _) =>
+            {
+                s7.TimeShare = TimeBox.IsChecked == true;
+                s7.Save();
+                Locator.Current.GetService<Simulation.EnvironmentSync>()?.TimeSwitched();
+            };
+            PauseBox.IsCheckedChanged += (_, _) => { s7.PauseShare = PauseBox.IsChecked == true; s7.Save(); };
+        }
+
+        // Both pilots on one seat, or different builds: said in the Connection card.
+        if (Locator.Current.GetService<Simulation.CrewCheck>() is { } crew)
+        {
+            void ShowCrew() => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                var said = CrewProblem.Text ?? "";
+                CrewProblem.Text = crew.Problem;
+                CrewProblem.IsVisible = crew.Problem.Length > 0;
+                if (crew.Problem.Length > 0 && crew.Problem != said) Announcer.Say(crew.Problem);
+            });
+            ShowCrew();
+            crew.Changed += ShowCrew;
+        }
+
+        // ATC voice: both pilots talk to the ATC app.
+        if (Locator.Current.GetService<Audio.AtcVoice>() is { } voice &&
+            Locator.Current.GetService<Settings>() is { } s2)
+        {
+            void ShowKey()
+            {
+                AtcMyPttText.Text = $"My push-to-talk: {Audio.AtcVoice.Ptt.Parse(s2.AtcMyPtt, s2.AtcPttKey).Name}";
+                AtcPttText.Text = $"ATC app's key: {Audio.AtcVoice.KeyName(s2.AtcPttKey)}";
+                ToolTip.SetTip(AtcPttText, "The key the ATC app listens to. FS Copilot presses it for the other pilot when the ATC app runs on this PC.");
+            }
+            AtcTalkBox.IsChecked = s2.AtcTalk;
+            AtcTalkBox.IsCheckedChanged += (_, _) => { s2.AtcTalk = AtcTalkBox.IsChecked == true; s2.Save(); };
+            ShowKey();
+            AtcMyPttButton.Click += async (_, _) =>
+            {
+                AtcMyPttText.Text = "Press your push-to-talk: a key, mouse button or joystick button…";
+                AtcMyPttButton.IsEnabled = false;
+                var p = await Task.Run(() => Audio.AtcVoice.WaitForPtt(keysOnly: false));
+                if (p is { } got) { s2.AtcMyPtt = got.ToString(); s2.Save(); }
+                AtcMyPttButton.IsEnabled = true;
+                ShowKey();
+            };
+            AtcPttButton.Click += async (_, _) =>
+            {
+                AtcPttText.Text = "Press the ATC app's push-to-talk key…";
+                AtcPttButton.IsEnabled = false;
+                var p = await Task.Run(() => Audio.AtcVoice.WaitForPtt(keysOnly: true));
+                if (p is { Joy: < 0, Vk: > 6 } got) { s2.AtcPttKey = got.Vk; s2.Save(); }
+                AtcPttButton.IsEnabled = true;
+                ShowKey();
+            };
+            void ShowVoice(string t) => Avalonia.Threading.Dispatcher.UIThread.Post(() => AtcVoiceStatus.Text = t);
+            ShowVoice(voice.LastStatus);
+            voice.Status += ShowVoice;
+        }
+
+        // CPDLC.
+        if (Locator.Current.GetService<Simulation.CpdlcSync>() is { } cpdlc &&
+            Locator.Current.GetService<Settings>() is { } s3)
+        {
+            CpdlcBox.IsChecked = s3.CpdlcShare;
+            CpdlcBox.IsCheckedChanged += (_, _) => { s3.CpdlcShare = CpdlcBox.IsChecked == true; s3.Save(); };
+            void ShowCpdlc(string t) => Avalonia.Threading.Dispatcher.UIThread.Post(() => CpdlcStatus.Text = t);
+            ShowCpdlc(cpdlc.LastStatus);
+            cpdlc.Status += ShowCpdlc;
+        }
+
+        // Hoppie, for any aircraft.
+        if (Locator.Current.GetService<Simulation.HoppieSync>() is { } hoppie &&
+            Locator.Current.GetService<Settings>() is { } hs)
+        {
+            HoppieBox.IsChecked = hs.HoppieShare;
+            HoppieBox.IsCheckedChanged += (_, _) => { hs.HoppieShare = HoppieBox.IsChecked == true; hs.Save(); hoppie.Switched(); };
+            void ShowHoppie(string t) => Avalonia.Threading.Dispatcher.UIThread.Post(() => HoppieStatus.Text = t);
+            ShowHoppie(hoppie.LastStatus);
+            hoppie.Status += ShowHoppie;
+        }
+
+        // iniBuilds jetways (in the GSX card).
+        if (Locator.Current.GetService<Simulation.JetwaySync>() is { } jw &&
+            Locator.Current.GetService<Settings>() is { } s4)
+        {
+            JetwayBox.IsChecked = s4.JetwayShare;
+            JetwayBox.IsCheckedChanged += (_, _) => { s4.JetwayShare = JetwayBox.IsChecked == true; s4.Save(); };
+            void ShowJw(string t) => Avalonia.Threading.Dispatcher.UIThread.Post(() => JetwayStatus.Text = t);
+            ShowJw(jw.LastStatus);
+            jw.Status += ShowJw;
+        }
+
+        // A350 EFB seat option, set by the bridge on this PC's tablets.
+        if (Locator.Current.GetService<Connection.PanelServer>() is { } panelServer &&
+            Locator.Current.GetService<Settings>() is { } s5)
+        {
+            // Always one of the two: the switch overrides the seat the EFB has saved.
+            if (s5.Seat is not ("cpt" or "fo")) { s5.Seat = "cpt"; s5.Save(); }
+            SeatSwitch.IsChecked = s5.Seat == "fo";
+            panelServer.SetSeat(s5.Seat);
+            // One seat for everything: the sticks (A350Keys) follow this switch too.
+            void SticksFollow()
+            {
+                var want = s5.Seat == "fo" ? "FO" : "CPT";
+                if (A350.A350Helper.Available && A350.A350Helper.Seat != want) A350.A350Helper.Seat = want;
+            }
+            SticksFollow();
+            SeatSwitch.IsCheckedChanged += (_, _) =>
+            {
+                s5.Seat = SeatSwitch.IsChecked == true ? "fo" : "cpt";
+                s5.Save();
+                panelServer.SetSeat(s5.Seat);
+                SticksFollow();
+                Locator.Current.GetService<Simulation.CrewCheck>()?.SeatChanged();
+                Locator.Current.GetService<Simulation.CrewSideState>()?.SeatChanged();
+                // ATC is heard through this seat's radio panel.
+                Locator.Current.GetService<Audio.RadioVolume>()?.Update();
+            };
+        }
+    }
+
+    // The window opens at the size the pilot gave it last, never larger than the screen.
+    private void RememberSize()
+    {
+        var usual = Height;
+        // A taller window shows more of the two lists that have a height of their own.
+        void Grow(double height)
+        {
+            var more = Math.Max(0, height - usual);
+            LogCard.Height = 150 + more;
+            NotesScroll.MaxHeight = 140 + more;
+        }
+        Grow(usual);
+        SizeChanged += (_, e) => Grow(e.NewSize.Height);
+
+        var settings = Locator.Current.GetService<Settings>();
+        if (settings is { WindowWidth: > 0, WindowHeight: > 0 })
+        {
+            Width = Math.Max(MinWidth, settings.WindowWidth);
+            Height = Math.Max(MinHeight, settings.WindowHeight);
+        }
+        if (settings?.WindowMaximized == true) WindowState = WindowState.Maximized;
+
+        Opened += (_, _) =>
+        {
+            if (WindowState != WindowState.Normal || Screens.ScreenFromWindow(this) is not { } screen) return;
+            var room = screen.WorkingArea.Size.ToSize(screen.Scaling);
+            if (Width <= room.Width && Height <= room.Height) return;
+            Width = Math.Max(MinWidth, Math.Min(Width, room.Width));
+            Height = Math.Max(MinHeight, Math.Min(Height, room.Height));
+            var area = screen.WorkingArea;
+            var right = area.Right - (int)Math.Ceiling(Width * screen.Scaling);
+            Position = new PixelPoint(Math.Max(area.X, Math.Min(Position.X, right)), area.Y);
+        };
+        if (settings is null) return;
+        Resized += (_, e) =>
+        {
+            // By hand, or placed by Windows (snapped to a side), not by this program.
+            if (e.Reason is not (WindowResizeReason.User or WindowResizeReason.Unspecified)) return;
+            // The size comes before the state: a moment later it's known whether it was maximized.
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                if (WindowState != WindowState.Normal || !IsVisible) return;
+                settings.WindowWidth = ClientSize.Width;
+                settings.WindowHeight = ClientSize.Height;
+                settings.Save();
+            }, Avalonia.Threading.DispatcherPriority.Background);
+        };
+        PropertyChanged += (_, e) =>
+        {
+            if (e.Property != WindowStateProperty || WindowState == WindowState.Minimized) return;
+            var maximized = WindowState == WindowState.Maximized;
+            if (settings.WindowMaximized == maximized) return;
+            settings.WindowMaximized = maximized;
+            settings.Save();
         };
     }
 
-    private void UpdateHeight() =>
-        Height = _baseHeight + (_notesCard.IsVisible ? _notesCard.Bounds.Height + RowSpacing : 0);
+    /// <summary>
+    /// The connection server's name must resolve, or nobody can join and nothing says why: checked
+    /// now and every 30 s, shown in the Connection card while it fails. Not in IP direct mode.
+    /// </summary>
+    private void WatchServer()
+    {
+        var cfg = ConnectionConfig.Load();
+        if (cfg.ConnectionMode == ConnectionModes.IpDirect || string.IsNullOrWhiteSpace(cfg.ServerAddress)) return;
+        var host = cfg.ServerAddress.Trim();
+        async Task Check()
+        {
+            string? problem = null;
+            try
+            {
+                var ips = await System.Net.Dns.GetHostAddressesAsync(host);
+                if (ips.Length == 0) problem = "no address";
+            }
+            catch (System.Net.Sockets.SocketException e) when (e.SocketErrorCode is System.Net.Sockets.SocketError.HostNotFound or System.Net.Sockets.SocketError.NoData)
+            {
+                problem = "not found";
+            }
+            catch (Exception) { problem = "offline"; }
+            var text = problem switch
+            {
+                null => "",
+                "offline" => $"Can't reach the server {host}: check your internet connection.",
+                _ => $"The server {host} doesn't exist: check the server address in Settings (normally p2p.fscopilot.com).",
+            };
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                ServerProblem.Text = text;
+                ServerProblem.IsVisible = text.Length > 0;
+            });
+        }
+        _ = Check();
+        var timer = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+        timer.Tick += (_, _) => _ = Check();
+        timer.Start();
+    }
+
+    // The aircraft tab: its name, and only what this aircraft has.
+    private void ShowAircraft(string? aircraft)
+    {
+        var fenix = Simulation.FenixAirbusSupport.IsSupportedAircraft(aircraft ?? "");
+        var extra = Simulation.ExtraAircraft.For(aircraft);
+        _aircraft = aircraft ?? "";
+        AircraftTab.Header = AircraftName(aircraft);
+        ExtrasTitle.Text = $"{extra?.Name} extras";
+        A350Card.IsVisible = extra is { Sticks: not null } or { Typing: not null } or { Switches.Count: > 0 };
+        ExtraSwitches.Children.Clear();
+        ExtraSwitches.Children.AddRange(A350.A350Options.Switches(extra, Locator.Current.GetService<Settings>()));
+        A350Expander.IsVisible = extra is { Sticks: not null } or { Typing: not null };
+        A350Expander.Content = A350.A350Options.Build(extra, Locator.Current.GetService<Settings>());
+        A350Summary.Text = A350.A350Helper.Summary(extra);
+        PositionCard.IsVisible = extra?.Position == true;
+        SimbriefCard.IsVisible = extra is { HasSimbrief: true };
+        _hasExtras = fenix || SimbriefCard.IsVisible || A350Card.IsVisible || PositionCard.IsVisible;
+        ShowAircraftTab();
+    }
+
+    // Only for an aircraft that has something to set in it: extras, the Fenix's part, or notes in its profile.
+    private void ShowAircraftTab()
+    {
+        var any = _hasExtras || !string.IsNullOrWhiteSpace((DataContext as ViewModels.MainViewModel)?.Notes);
+        if (!any && Tabs.SelectedItem == AircraftTab) Tabs.SelectedItem = MainTab;
+        AircraftTab.IsVisible = any;
+    }
+
+    private bool _hasExtras;
+    private string _aircraft = "";
+
+    internal static string AircraftName(string? aircraft) =>
+        string.IsNullOrEmpty(aircraft) ? "Aircraft"
+        : Simulation.FenixAirbusSupport.IsSupportedAircraft(aircraft) ? "Fenix"
+        : Simulation.ExtraAircraft.For(aircraft)?.Name ?? "Aircraft";
 
     /// <summary>
     /// Connection settings again. Server, ID and connection type are fixed when the network

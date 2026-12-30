@@ -1,5 +1,6 @@
 namespace FsCopilot.Network;
 
+using System.Buffers.Binary;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
@@ -46,7 +47,9 @@ public sealed class P2PNetwork : INetwork, IDisposable
 
     public IObservable<string> PeerLeft => _peerLeft;
 
-    public P2PNetwork(string host, string peerId, string name, bool autoConnect = true)
+    public P2PNetwork(string host, string peerId, string name, bool autoConnect = true) : this(host, peerId, name, autoConnect, false) { }
+
+    internal P2PNetwork(string host, string peerId, string name, bool autoConnect, bool localOnly)
     {
         _host = host;
         _peerId = peerId;
@@ -58,6 +61,7 @@ public sealed class P2PNetwork : INetwork, IDisposable
             NatPunchEnabled = true,
             UnconnectedMessagesEnabled = true,
             DisconnectTimeout = 15000,
+            PingInterval = 500,
             ChannelsCount = Transport.ChannelsCount
         };
         _net.NatPunchModule.Init(_natListener);
@@ -67,6 +71,7 @@ public sealed class P2PNetwork : INetwork, IDisposable
         _netListener.PeerConnectedEvent += OnConnectionSuccess;
         _netListener.PeerDisconnectedEvent += OnPeerDisconnected;
         _netListener.NetworkReceiveEvent += OnMessage;
+        _netListener.DeliveryEvent += OnDelivered;
         _netListener.NetworkReceiveUnconnectedEvent += OnUnconnected;
 
         var peers = new List<NetPeer>();
@@ -78,6 +83,8 @@ public sealed class P2PNetwork : INetwork, IDisposable
                     ConnectionState.Connected | ConnectionState.Outgoing | ConnectionState.EndPointChange);
                 return peers
                     .Where(p => p.Tag is string)
+                    .GroupBy(p => (string)p.Tag)
+                    .Select(Shown)
                     .Select(p =>
                     {
                         var peerId = (string)p.Tag;
@@ -99,9 +106,10 @@ public sealed class P2PNetwork : INetwork, IDisposable
         
         Stream<PeerTags>().Subscribe(OnPeerTags, _cts.Token);
 
-        Task.Run(() => Start(_cts.Token), _cts.Token);
+        if (localOnly) _net.Start(IPAddress.Loopback, IPAddress.IPv6Loopback, 0);
+        else Task.Run(() => Start(_cts.Token), _cts.Token);
         Task.Run(() => Loop(_cts.Token), _cts.Token);
-        Task.Run(() => IntroduceLoop(_cts.Token), _cts.Token);
+        if (!localOnly) Task.Run(() => IntroduceLoop(_cts.Token), _cts.Token);
     }
 
     public void ResetPacketLoss()
@@ -183,6 +191,7 @@ public sealed class P2PNetwork : INetwork, IDisposable
             {
                 _net.PollEvents();
                 _net.NatPunchModule.PollEvents();
+                WatchRoutes();
 
                 await Task.Delay(15, ct);
             }
@@ -194,17 +203,42 @@ public sealed class P2PNetwork : INetwork, IDisposable
     private async Task IntroduceLoop(CancellationToken ct)
     {
         await Task.Delay(1000, ct);
+        // A failure waits before trying again, longer each time (2 s up to a minute), and is logged once with its
+        // details, then only as a count: an unknown server address used to retry with no pause and write a stack
+        // trace thousands of times a second.
+        var failures = 0;
         while (!ct.IsCancellationRequested)
         {
             try
             {
                 await EnsureIntroduced(ct);
+                if (failures > 0) Log.Information("[Peer2Peer] Introduction works again after {Count} failures", failures);
+                failures = 0;
                 await Task.Delay(IntroduceInterval, ct);
             }
             catch (OperationCanceledException) { /* normal */ }
-            catch (Exception e) { Log.Error(e, "[Peer2Peer] Failed to introduce"); }
+            catch (Exception e)
+            {
+                failures++;
+                if (failures == 1) Log.Error(e, "[Peer2Peer] Failed to introduce");
+                else if (failures % 20 == 0) Log.Warning("[Peer2Peer] Still failing to introduce ({Count} tries): {Message}", failures, e.Message);
+                try { await Task.Delay(TimeSpan.FromSeconds(Math.Min(60, 2 * failures)), ct); }
+                catch (OperationCanceledException) { }
+            }
         }
     }
+
+    // What both apps must agree on: the packets, and how a direct message is framed.
+    private string Schema => _codecs.Schema + "-2";
+
+    // Tests only: a route to the other app without the server that introduces them.
+    internal void Reach(IPEndPoint endpoint, string targetPeer)
+    {
+        var peer = _net.Connect(endpoint, $"{_peerId}|{targetPeer}|{Schema}");
+        if (peer != null) peer.Tag = targetPeer;
+    }
+
+    internal int Port => _net.LocalPort;
 
     private void OnNatIntroduction(IPEndPoint endpoint, NatAddressType type, string token)
     {
@@ -214,7 +248,7 @@ public sealed class P2PNetwork : INetwork, IDisposable
         var targetPeer = parts.Skip(1).First(p => p != _peerId);
         Log.Debug("[Peer2Peer] NAT {Peer} -> {Address}",targetPeer, endpoint);
 
-        var peer = _net.Connect(endpoint, $"{_peerId}|{targetPeer}|{_codecs.Schema}");
+        var peer = _net.Connect(endpoint, $"{_peerId}|{targetPeer}|{Schema}");
         if (peer == null) return; // already awaiting
         peer.Tag = targetPeer;
     }
@@ -226,7 +260,7 @@ public sealed class P2PNetwork : INetwork, IDisposable
         if (parts.Length < 3) { request.Reject(); return; }
         var targetPeer = parts.First(p => p != _peerId);
         var schema = parts[2];
-        if (!_codecs.Schema.Equals(schema))
+        if (!Schema.Equals(schema))
         {
             request.Reject(NetDataWriter.FromString(_peerId)); 
             return;
@@ -255,7 +289,7 @@ public sealed class P2PNetwork : INetwork, IDisposable
             .Prepend(new(_peerId, _selfName))
             .ToArray());
 
-        var data = _codecs.Encode(peerList);
+        var data = _codecs.Encode(peerList, (byte)Frame.Plain);
         if (data.Length == 0) return;
         peer.Send(data, DeliveryMethod.ReliableUnordered);
     }
@@ -269,6 +303,15 @@ public sealed class P2PNetwork : INetwork, IDisposable
 
         if (string.IsNullOrEmpty(peerId))
             return;
+
+        var others = new List<NetPeer>();
+        _net.GetPeersNonAlloc(others, ConnectionState.Connected);
+        lock (_gate)
+        {
+            // Nobody left to send them to: after a new connection the snapshot brings the state.
+            if (!others.Any(p => p != peer && p.Tag as string == peerId)) _pilots.TryRemove(peerId, out _);
+            else if (_pilots.TryGetValue(peerId, out var pilot)) pilot.Scores.Remove(peer.Id);
+        }
 
         // Clean up loss tracker on disconnect
         _lossTrackers.TryRemove(peerId, out _);
@@ -294,6 +337,35 @@ public sealed class P2PNetwork : INetwork, IDisposable
 
     private void OnMessage(NetPeer peer, NetPacketReader reader, byte channel, DeliveryMethod method)
     {
+        if (reader.AvailableBytes < 1) { reader.Recycle(); return; }
+        switch ((Frame)reader.GetByte())
+        {
+            case Frame.Test when reader.AvailableBytes == 2:
+                peer.Send([(byte)Frame.TestBack, reader.GetByte(), reader.GetByte()], Transport.ControlChannel, DeliveryMethod.Unreliable);
+                reader.Recycle();
+                return;
+            case Frame.TestBack when reader.AvailableBytes == 2:
+                var test = reader.GetByte();
+                var n = reader.GetByte();
+                reader.Recycle();
+                lock (_gate)
+                    if (peer.Tag is string from && _pilots.TryGetValue(from, out var pilot) && pilot.Test?.Id == test)
+                        pilot.Test.Back(peer.Id, n, Environment.TickCount64);
+                return;
+            case Frame.Numbered when reader.AvailableBytes > 8:
+                var instance = reader.GetUInt();
+                var number = reader.GetUInt();
+                if (!_received.TryGetValue(instance, out var received))
+                {
+                    if (_received.Count > 32) _received.Clear();
+                    _received[instance] = received = new();
+                }
+                if (!received.IsNew(number)) { reader.Recycle(); return; }
+                break;
+            case Frame.Plain: break;
+            default: reader.Recycle(); return;
+        }
+
         var packet = _codecs.Decode(reader);
         if (packet == null)
         {
@@ -423,10 +495,140 @@ public sealed class P2PNetwork : INetwork, IDisposable
 
     public void SendAll<TPacket>(TPacket packet, Delivery delivery) where TPacket : notnull
     {
-        var data = _codecs.Encode(packet);
+        var data = _codecs.Encode(packet, (byte)Frame.Plain);
         if (data.Length == 0) return;
         var (channel, method) = Transport.Map(delivery);
-        _net.SendToAll(data, channel, method);
+        lock (_gate)
+        {
+            var links = new List<NetPeer>();
+            _net.GetPeersNonAlloc(links, ConnectionState.Connected);
+            if (links.Count == 0) return;
+
+            var number = 0u;
+            if (delivery is Delivery.Reliable or Delivery.Bulk)
+            {
+                number = ++_number;
+                var numbered = new byte[data.Length + 8];
+                numbered[0] = (byte)Frame.Numbered;
+                BinaryPrimitives.WriteUInt32LittleEndian(numbered.AsSpan(1), _instance);
+                BinaryPrimitives.WriteUInt32LittleEndian(numbered.AsSpan(5), number);
+                data.AsSpan(1).CopyTo(numbered.AsSpan(9));
+                data = numbered;
+            }
+            foreach (var link in links.Where(p => p.Tag is not string)) link.Send(data, channel, method);
+            foreach (var routes in links.Where(p => p.Tag is string).GroupBy(p => (string)p.Tag))
+            {
+                var pilot = _pilots.GetOrAdd(routes.Key, _ => new());
+                var link = RouteTo(routes.Key, pilot, routes.ToArray());
+                if (number == 0) { link.Send(data, channel, method); continue; }
+                pilot.Waiting[number] = new(data, channel, method);
+                link.SendWithDeliveryEvent(data, channel, method, (pilot, number));
+            }
+        }
+    }
+
+    // What the first byte of a direct message says.
+    private enum Frame : byte { Plain, Numbered, Test, TestBack }
+
+    private sealed record Unconfirmed(byte[] Data, byte Channel, DeliveryMethod Method);
+
+    // The same pilot can be reached over several routes at once: both PCs in one home or VPN (their local, router
+    // and internet addresses all answer), or a router that opens a second port. Messages take one of them, so a
+    // press arrives once.
+    private sealed class Pilot
+    {
+        public int? Route;
+        public readonly SortedDictionary<uint, Unconfirmed> Waiting = [];
+        public readonly Dictionary<int, Routes.Score> Scores = [];
+        public RouteTest? Test;
+        public int[] Seen = [];
+        public long SeenAt;
+    }
+
+    private readonly Lock _gate = new();
+    private readonly ConcurrentDictionary<string, Pilot> _pilots = new(StringComparer.Ordinal);
+    private readonly uint _instance = (uint)System.Random.Shared.NextInt64(1, uint.MaxValue);
+    private readonly Dictionary<uint, Received> _received = [];   // poll thread only
+    private uint _number;
+    private byte _tests;
+    // Routes come up one after the other: this long without a new one, and they are tested together.
+    private const int SettleMs = 800;
+
+    private static Routes.Route Of(Pilot pilot, NetPeer p) =>
+        new(p.Id, (int)p.TimeSinceLastPacket, pilot.Scores.TryGetValue(p.Id, out var score) ? score : null);
+
+    private NetPeer RouteTo(string id, Pilot pilot, NetPeer[] links, int? take = null)
+    {
+        var route = take ?? Routes.Pick(links.Select(p => Of(pilot, p)).ToArray(), pilot.Route);
+        var link = links.First(p => p.Id == route);
+        if (pilot.Route == route) return link;
+        var changed = pilot.Route != null;
+        pilot.Route = route;
+        if (!changed) return link;
+        foreach (var (number, m) in pilot.Waiting) link.SendWithDeliveryEvent(m.Data, m.Channel, m.Method, (pilot, number));
+        Log.Information("[Peer2Peer] Route to {Peer} is now {Address}, {Count} message(s) sent again",
+            id, new IPEndPoint(link.Address, link.Port), pilot.Waiting.Count);
+        return link;
+    }
+
+    private void OnDelivered(NetPeer peer, object userData)
+    {
+        if (userData is not ValueTuple<Pilot, uint> sent) return;
+        lock (_gate) sent.Item1.Waiting.Remove(sent.Item2);
+    }
+
+    // Tests the routes to a pilot when there are several, and leaves one that went quiet even when nothing is
+    // being sent.
+    private void WatchRoutes()
+    {
+        lock (_gate)
+        {
+            var links = new List<NetPeer>();
+            _net.GetPeersNonAlloc(links, ConnectionState.Connected);
+            foreach (var routes in links.Where(p => p.Tag is string).GroupBy(p => (string)p.Tag))
+            {
+                var pilot = _pilots.GetOrAdd(routes.Key, _ => new());
+                var all = routes.ToArray();
+                if (all.Length < 2) { RouteTo(routes.Key, pilot, all); pilot.Seen = [all[0].Id]; pilot.Test = null; continue; }
+                var now = Environment.TickCount64;
+                var ids = all.Select(p => p.Id).Order().ToArray();
+                if (!ids.SequenceEqual(pilot.Seen)) { pilot.Seen = ids; pilot.SeenAt = now; pilot.Test = null; }   // all of them in one test
+                RouteTo(routes.Key, pilot, all);
+
+                if (pilot.Test == null)
+                {
+                    if (now - pilot.SeenAt < SettleMs || ids.All(pilot.Scores.ContainsKey)) continue;
+                    pilot.Test = new(++_tests, ids, now);
+                }
+                var test = pilot.Test;
+                foreach (var n in test.Due(now))
+                    foreach (var link in all) link.Send([(byte)Frame.Test, test.Id, n], Transport.ControlChannel, DeliveryMethod.Unreliable);
+                if (!test.Done(now)) continue;
+
+                pilot.Test = null;
+                pilot.Scores.Clear();
+                // Not LiteNetLib's ping: right after connecting it's the average of one or two, often far off.
+                foreach (var link in all) pilot.Scores[link.Id] = new(test.Lost(link.Id), test.Trip(link.Id));
+                var alive = all.Select(p => Of(pilot, p)).Where(r => r.QuietMs < Routes.Quiet).ToArray();
+                var best = alive.Length > 0 ? Routes.Best(alive) : pilot.Route;
+                Log.Information("[Peer2Peer] Routes to {Peer}: {Routes}", routes.Key, string.Join("; ", all.Select(p =>
+                    $"{new IPEndPoint(p.Address, p.Port)} lost {test.Lost(p.Id)} of {RouteTest.Count}, ping {(test.Lost(p.Id) < RouteTest.Count ? test.Trip(p.Id) : "-")} ms{(p.Id == best ? " (taken)" : "")}")));
+                RouteTo(routes.Key, pilot, all, best);
+            }
+        }
+    }
+
+    // The route the messages to this pilot take, for the list of pilots.
+    private NetPeer Shown(IGrouping<string, NetPeer> routes) =>
+        routes.OrderByDescending(p => p.ConnectionState != ConnectionState.Outgoing)
+            .ThenByDescending(p => _pilots.TryGetValue(routes.Key, out var pilot) && pilot.Route == p.Id).First();
+
+    // The pilots a message sent now reaches directly: connected, and heard from in the last seconds.
+    public IReadOnlyCollection<string> Reached()
+    {
+        var links = new List<NetPeer>();
+        _net.GetPeersNonAlloc(links, ConnectionState.Connected);
+        return links.Where(p => p.Tag is string && p.TimeSinceLastPacket < Routes.Quiet).Select(p => (string)p.Tag).ToHashSet(StringComparer.Ordinal);
     }
 
     public IObservable<TPacket> Stream<TPacket>() =>

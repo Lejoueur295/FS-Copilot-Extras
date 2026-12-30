@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="FsCopilot.Views.GsxPanel">
+    <!-- The GSX tab: only what a pilot has a reason to choose. The rest has one good answer, and Definitions/gsx.yaml
+         can give another one for an aircraft. -->
+    <Border Classes="Card">
+        <StackPanel Spacing="8">
+            <DockPanel>
+                <PathIcon Classes="CardTitle" Data="{StaticResource arrow_sync_regular}" />
+                <TextBlock Classes="CardTitle" Text="GSX" />
+            </DockPanel>
+            <CheckBox x:Name="ShareBox"
+                      Content="Share GSX with the other pilot"
+                      AutomationProperties.Name="Share GSX with the other pilot" />
+            <TextBlock x:Name="StatusText" Classes="Note" TextWrapping="Wrap" />
+            <StackPanel x:Name="MorePanel" Spacing="8">
+                <TextBlock Classes="Note" TextWrapping="Wrap"
+                           Text="Services and menu answers go both ways. Tick the same on both PCs:" />
+                <CheckBox x:Name="GateBox" Content="Use the same gate"
+                          AutomationProperties.Name="Use the same gate" />
+                <CheckBox x:Name="TugsBox" Content="Pushback: each aircraft on its own tug"
+                          AutomationProperties.Name="Pushback: each aircraft on its own tug" />
+                <TextBlock x:Name="PushText" Classes="Note" TextWrapping="Wrap" />
+                <TextBlock x:Name="FileText" Classes="Note" TextWrapping="Wrap" IsVisible="False"
+                           Text="This aircraft's file (gsx.yaml) decides what is greyed out." />
+            </StackPanel>
+            <Button x:Name="FollowButton" Classes="TakeControl" Content="Share the position again now" IsVisible="False" />
+        </StackPanel>
+    </Border>
+</UserControl>

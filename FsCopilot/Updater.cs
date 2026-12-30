@@ -85,9 +85,14 @@ public sealed class Updater(string baseAddress)
         return [];
     }
 
+    /// <summary>The GitHub project ("owner/name") whose releases are offered as updates. Empty: never asks.</summary>
+    private const string Repository = "";
+
     public async Task<GitHubReleaseInfo?> CheckForUpdateAsync(string version, CancellationToken ct)
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, "https://api.github.com/repos/francescotissera1211/FsCopilot/releases/latest");
+#pragma warning disable CS0162 // unreachable while Repository is a filled in constant (or empty)
+        if (Repository.Length == 0) return null;
+        var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{Repository}/releases/latest");
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
         request.Headers.UserAgent.ParseAdd("FS-Copilot-Updater");
 

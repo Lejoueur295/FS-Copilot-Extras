@@ -17,43 +17,59 @@ public sealed class ScreenSync : IDisposable
     private readonly Dictionary<string, string> _portable = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _local = new(StringComparer.OrdinalIgnoreCase);
 
+    private readonly Action<IReadOnlyDictionary<string, WasmDisplay>> _tell;
+    private readonly HashSet<string> _pointedAt = new(StringComparer.OrdinalIgnoreCase);
+
     private Screens _config = Screens.Empty;
+    private IReadOnlyList<ExtraWasm> _wasm = [];          // from the aircraft's Extras file
+    private Dictionary<string, WasmDisplay> _drawn = new(StringComparer.OrdinalIgnoreCase);
+    private string _aircraft = string.Empty;
+    private long _newest;                                 // when the last new display was found
+    private string _listed = string.Empty;
     private string _published = string.Empty;
     private int _retries;
 
-    public ScreenSync(SimClient sim)
+    /// <param name="tell">Told which displays the aircraft draws itself (Extras, "wasm:") and what they are called.</param>
+    public ScreenSync(SimClient sim, Action<IReadOnlyDictionary<string, WasmDisplay>>? tell = null)
     {
         _sim = sim;
+        _tell = tell ?? (_ => { });
 
+        // Also when the Extras file is saved: the displays found so far still count then.
         _d.Add(sim.Aircraft
             .DistinctUntilChanged()
+            .WithExtras()
             .Subscribe(aircraft =>
             {
-                _config = Screens.Load(aircraft);
-                _discovered.Clear();
-                _addresses.Clear();
-                _published = string.Empty;
-                _retries = 20;
-                ShareClicks = _config.ShareClicks;
-
-                if (_config.Items.Count == 0)
+                lock (_discovered)
                 {
-                    Log.Debug("[Screens] No shared displays configured for {Aircraft}", aircraft);
-                    return;
+                    var extra = ExtraAircraft.For(aircraft)?.Screens;
+                    _config = Screens.Load(aircraft).With(extra?.Mouse);
+                    _wasm = extra?.Wasm ?? [];
+                    if (aircraft != _aircraft) Forget();
+                    _aircraft = aircraft;
+                    _published = string.Empty;
+                    _retries = 20;
+                    ShareClicks = _config.ShareClicks;
                 }
 
-                Log.Information("[Screens] {Aircraft}: {Count} shared display(s), clicks {Mode}",
+                if (_config.Items.Count > 0) Log.Information("[Screens] {Aircraft}: {Count} shared display(s), clicks {Mode}",
                     aircraft, _config.Items.Count, ShareClicks ? "shared" : "left to the simulator");
-                Publish();
+                lock (_discovered) { Publish(); Number(); }
             }));
 
         _d.Add(sim.Screens.Subscribe(ev =>
         {
+            if (ev.Action.Equals("focus", StringComparison.OrdinalIgnoreCase)) { PointedAt(ev); return; }
             if (!ev.Action.Equals("info", StringComparison.OrdinalIgnoreCase)) return;
             if (string.IsNullOrWhiteSpace(ev.Instrument)) return;
 
-            _discovered[ev.Instrument] = ev;
-            Publish();
+            lock (_discovered)
+            {
+                if (!_discovered.ContainsKey(ev.Instrument)) _newest = Environment.TickCount64;
+                _discovered[ev.Instrument] = ev;
+                Publish();
+            }
         }));
 
         // The bridge reports every display once, shortly after the panel has been created. An app
@@ -61,15 +77,88 @@ public sealed class ScreenSync : IDisposable
         // so ask for it again until the configured displays show up.
         _d.Add(sim.Connected.Where(connected => connected).Subscribe(_ => _retries = 20));
 
-        _d.Add(Observable.Interval(TimeSpan.FromSeconds(3)).Subscribe(_ =>
+        // A restarted flight (same aircraft) makes new displays with new panel numbers. The old ones stay in the
+        // list otherwise, the shared displays resolve to panels that are gone, and the MFDs never get their keys:
+        // start the list again and ask the bridge.
+        _d.Add(sim.SystemEvent("SimStart").Subscribe(_ =>
         {
-            if (_retries <= 0 || _config.Items.Count == 0 || _addresses.Count >= _config.Items.Count) return;
-
-            _retries--;
-            Log.Debug("[Screens] {Found} of {Expected} displays found - asking the bridge again",
-                _addresses.Count, _config.Items.Count);
+            if (_config.Items.Count == 0 && _wasm.Count == 0) return;
+            lock (_discovered)
+            {
+                Forget();
+                _retries = 20;
+            }
+            Log.Information("[Screens] Flight started: finding the displays again");
             _sim.SendScreen("info", "*");
         }));
+
+        _d.Add(Observable.Interval(TimeSpan.FromSeconds(3)).Subscribe(_ =>
+        {
+            bool ask;
+            lock (_discovered)
+            {
+                Number();
+                ask = _retries > 0 && Missing();
+                if (ask) _retries--;
+            }
+            if (!ask) return;
+            Log.Debug("[Screens] {Found} display(s) found, not all of them yet: asking the bridge again", _discovered.Count);
+            _sim.SendScreen("info", "*");
+        }));
+    }
+
+    // A place among the displays only counts once no new one has come for this long: they register one by one.
+    private const int SettleMs = 6000;
+
+    // An aircraft without any of this is asked once, for the list in the log.
+    private bool Missing()
+    {
+        if (_config.Items.Count > 0 && _config.Resolve(Screens.Ordered(_discovered.Values)).Addresses.Length < _config.Items.Count) return true;
+        if (_wasm.Count > 0) return !WasmDisplays.Complete(_wasm, Screens.Ordered(_discovered.Values));
+        return _config.Items.Count == 0 && _discovered.Count == 0 && _aircraft.Length > 0 && _retries == 20;
+    }
+
+    private void Forget()
+    {
+        _discovered.Clear();
+        _addresses.Clear();
+        _pointedAt.Clear();
+        _published = _listed = string.Empty;
+        _newest = Environment.TickCount64;
+        if (_drawn.Count == 0) return;
+        _drawn = new(StringComparer.OrdinalIgnoreCase);
+        _tell(_drawn);
+    }
+
+    // Gives the displays of "wasm:" their names, and writes the list for whoever makes an Extras file.
+    private void Number()
+    {
+        if (_discovered.Count == 0 || Environment.TickCount64 - _newest < SettleMs) return;
+        var ordered = Screens.Ordered(_discovered.Values);
+        if (WasmDisplays.List(ordered) is { } list && list != _listed)
+        {
+            _listed = list;
+            Log.Information("[Screens] Displays the aircraft draws itself, for wasm: in an Extras file: {List}", list);
+        }
+        var drawn = WasmDisplays.Pick(_wasm, ordered);
+        if (drawn.Count == _drawn.Count && drawn.All(d => _drawn.TryGetValue(d.Key, out var was) && was == d.Value)) return;
+        _drawn = drawn;
+        if (drawn.Count > 0) Log.Information("[Screens] Shared: {Keys}", string.Join(", ", drawn.Values.Select(d => d.Key + (d.Clicks ? "" : " (the mouse only)"))));
+        _tell(drawn);
+        Publish();
+    }
+
+    // The first time the mouse is on a display, the log says what it's called.
+    private void PointedAt(ScreenEvent ev)
+    {
+        lock (_discovered)
+        {
+            if (ev.Instrument.Length == 0 || !_discovered.ContainsKey(ev.Instrument) || !_pointedAt.Add(ev.Instrument)) return;
+            var name = _portable.GetValueOrDefault(ev.Instrument, ev.Instrument);
+            if (ExtraWasm.Read(name) is var (gauge, number) && _discovered[ev.Instrument].Gauge.Length > 0)
+                Log.Information("[Screens] The mouse is on {Gauge} number {Number} (drawn by the aircraft, for wasm:)", gauge, number);
+            else Log.Information("[Screens] The mouse is on {Name} (a web page, for pointer: in the profile)", ev.Detail.Length > 0 ? ev.Detail : name);
+        }
     }
 
     /// <summary>Addresses of the displays currently shared with the other pilot.</summary>
@@ -83,6 +172,9 @@ public sealed class ScreenSync : IDisposable
 
     /// <summary>True when the given screen address belongs to one of the shared displays.</summary>
     public bool IsShared(string? instrument) => instrument is not null && _addresses.Contains(instrument);
+
+    // True for a display listed under "wasm:" in the Extras file, by its address on this PC.
+    public bool Draws(string? instrument) => instrument is not null && _drawn.ContainsKey(instrument);
 
     /// <summary>
     /// Decides whether an interaction of the simulator has to travel to the other pilot:
@@ -159,12 +251,11 @@ public sealed class ScreenSync : IDisposable
         var ordered = Screens.Ordered(_discovered.Values);
         RebuildPortable(ordered);
 
-        if (_config.Items.Count == 0) return;
+        _addresses.Clear();
+        if (_config.Items.Count == 0 && _drawn.Count == 0) return;
 
         var resolution = _config.Resolve(ordered);
-
-        _addresses.Clear();
-        foreach (var address in resolution.Addresses) _addresses.Add(address);
+        foreach (var address in resolution.Addresses.Concat(_drawn.Keys)) _addresses.Add(address);
 
         // Push when the resolved set changes, and also when a new display showed up (a panel created
         // later has not seen the previous push yet).

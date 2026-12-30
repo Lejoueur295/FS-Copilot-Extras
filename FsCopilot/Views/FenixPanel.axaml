@@ -1,0 +1,427 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FsCopilot.ViewModels"
+             x:Class="FsCopilot.Views.FenixPanel"
+             x:DataType="vm:FenixViewModel">
+    <!-- Shown by the main window while a Fenix A319 / A320 / A321 is loaded. -->
+    <Border Classes="Card">
+        <StackPanel Spacing="8">
+            <DockPanel>
+                <PathIcon Classes="CardTitle"
+                          Data="{StaticResource airplane_regular}" />
+                <TextBlock Classes="CardTitle"
+                           Text="Fenix A320" />
+            </DockPanel>
+            <TextBox Watermark="SimBrief username or ID"
+                     AutomationProperties.Name="SimBrief username or ID"
+                     MaxLength="64"
+                     Text="{Binding Sync.SimbriefId}" />
+            <TextBlock Classes="Note"
+                       TextWrapping="Wrap"
+                       Text="Typed by the pilot who makes the session. It is filled into both Fenix EFBs for the session, then each pilot's own ID comes back." />
+            <TextBlock Classes="Note"
+                       TextWrapping="Wrap"
+                       Text="{Binding Sync.Status, StringFormat='MCDU and EFB: {0}'}" />
+            <DockPanel Classes="ShareRow">
+                <ToggleSwitch DockPanel.Dock="Right"
+                              Classes="Share"
+                              AutomationProperties.Name="Sync audio panels (ACP)"
+                              IsChecked="{Binding ShareAudioPanels}" />
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Classes="ShareLabel"
+                               Text="Sync audio panels (ACP)" />
+                    <TextBlock Classes="Note"
+                               TextWrapping="Wrap"
+                               Text="Works only if both pilots turn it on. Leave it off if your Fenix audio panel controls programs on your PC (vPilot, Spotify...): the other pilot would change their volume." />
+                </StackPanel>
+            </DockPanel>
+            <Expander HorizontalAlignment="Stretch"
+                      AutomationProperties.Name="Shared sidestick">
+                <Expander.Header>
+                    <TextBlock Classes="Note" TextWrapping="Wrap"
+                               Text="{Binding FenixSidestickSummary}" />
+                </Expander.Header>
+                <Grid>
+                <StackPanel Spacing="16"
+                            Opacity="{Binding FenixSettingsOpacity}"
+                            IsHitTestVisible="{Binding FenixSidestickProfileEnabled}">
+                <Border Classes="A320Hero">
+                    <Grid ColumnDefinitions="*,Auto"
+                          RowDefinitions="Auto,Auto,Auto"
+                          ColumnSpacing="12"
+                          RowSpacing="10">
+                        <StackPanel Grid.Row="0"
+                                    Grid.Column="0"
+                                    Spacing="4">
+                            <TextBlock Classes="CardTitle"
+                                       Text="Fenix A320 Shared Sidestick" />
+                            <TextBlock Classes="A320Subtle"
+                                       Text="Experimental Airbus sidestick takeover, merge and priority handling built directly into FS Copilot." />
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="0"
+                                    Grid.Column="1"
+                                    Orientation="Horizontal"
+                                    Spacing="8"
+                                    VerticalAlignment="Top">
+                            <Border Classes="A320Status A320StatusOn"
+                                    IsVisible="{Binding FenixOperationalArmed}">
+                                <TextBlock Classes="A320Status"
+                                           Text="Armed" />
+                            </Border>
+                            <Border Classes="A320Status A320StatusWait"
+                                    IsVisible="{Binding FenixOperationalStandby}">
+                                <TextBlock Classes="A320Status"
+                                           Text="Standby" />
+                            </Border>
+                            <Border Classes="A320Status A320StatusOff"
+                                    IsVisible="{Binding FenixOperationalDisabled}">
+                                <TextBlock Classes="A320Status"
+                                           Text="Disabled" />
+                            </Border>
+                        </StackPanel>
+
+                        <TextBlock Grid.Row="1"
+                                   Grid.ColumnSpan="2"
+                                   Classes="A320Subtle"
+                                   Text="{Binding FenixLoadedAircraftText}" />
+
+                        <DockPanel Grid.Row="2"
+                                   Grid.ColumnSpan="2">
+                            <Button DockPanel.Dock="Right"
+                                    Classes="Secondary"
+                                    Content="Disable A320 mode"
+                                    IsVisible="{Binding FenixSidestickProfileEnabled}"
+                                    Command="{Binding DisableFenixSidestickProfileCommand}" />
+                            <TextBlock Classes="A320Subtle"
+                                       Text="{Binding FenixOperationalStatusText}" />
+                        </DockPanel>
+                    </Grid>
+                </Border>
+
+                <Border Classes="A320Inset"
+                        IsVisible="{Binding FenixSetupChecklistVisible}">
+                    <StackPanel Spacing="10">
+                        <TextBlock Classes="A320SectionTitle"
+                                   Text="First run checklist" />
+                        <TextBlock Classes="A320Subtle"
+                                   Text="Before you taxi out, make sure both cockpits are aligned the same way as the tab settings below." />
+                        <TextBlock Classes="A320Subtle"
+                                   Text="{Binding FenixSetupSeatText}" />
+                        <TextBlock Classes="A320Subtle"
+                                   Text="{Binding FenixSetupJoystickText}" />
+                        <Button Classes="Secondary"
+                                HorizontalAlignment="Left"
+                                Content="{Binding FenixSetupDismissText}"
+                                Command="{Binding DismissFenixSetupChecklistCommand}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="A320Inset">
+                    <StackPanel Spacing="12">
+                        <TextBlock Classes="A320SectionTitle"
+                                   Text="Capture setup" />
+                        <TextBlock Classes="A320Subtle"
+                                   Text="{Binding FenixSidestickActivationText}" />
+
+                        <Grid ColumnDefinitions="*,*"
+                              ColumnSpacing="14">
+                            <StackPanel Grid.Column="0"
+                                        Spacing="10">
+                                <TextBlock Classes="Note"
+                                           Text="Local joystick device" />
+                                <ComboBox ItemsSource="{Binding FenixJoystickDevices}"
+                                          SelectedIndex="{Binding FenixControllerIndex}" />
+
+                                <TextBlock Classes="Note"
+                                           Text="Takeover / priority source" />
+                                <ComboBox ItemsSource="{Binding FenixTakeoverButtons}"
+                                          SelectedIndex="{Binding FenixTakeoverButtonSelectionIndex}" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1"
+                                        Spacing="8">
+                                <TextBlock Classes="Note"
+                                           Text="{Binding FenixJoystickStatus}" />
+                                <TextBlock Classes="Note"
+                                           Text="{Binding FenixJoystickPreview}" />
+                                <TextBlock Classes="Note"
+                                           Text="{Binding FenixTakeoverButtonStatus}"
+                                           TextWrapping="Wrap" />
+                                <TextBlock Classes="Note"
+                                           Text="{Binding FenixRuntimeStatus}"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Grid>
+
+                        <StackPanel Spacing="6">
+                            <CheckBox IsChecked="{Binding FenixDynamicAuthorityEnabled}"
+                                      IsEnabled="{Binding FenixDynamicAuthorityEditable}"
+                                      Content="Dynamic sidestick authority" />
+                            <TextBlock Classes="A320Subtle"
+                                       Text="{Binding FenixDynamicAuthorityText}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="A320Inset">
+                    <StackPanel Spacing="12">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Left"
+                                       Classes="A320SectionTitle"
+                                       Text="Roll Axis" />
+                            <TextBlock DockPanel.Dock="Right"
+                                       Classes="A320Subtle"
+                                       Text="Joystick L-Axis X" />
+                        </DockPanel>
+                        <TextBlock Classes="A320Subtle"
+                                   Text="The live point follows the selected joystick input, like the MSFS sensitivity screen." />
+
+                        <Border Classes="CurveGraphShell"
+                                Width="220"
+                                Height="220"
+                                HorizontalAlignment="Center">
+                            <Canvas Width="220"
+                                    Height="220">
+                                <Rectangle Width="220"
+                                           Height="220"
+                                           Fill="#2b313b" />
+                                <Line StartPoint="110,0"
+                                      EndPoint="110,220"
+                                      Stroke="#59616d"
+                                      StrokeThickness="1" />
+                                <Line StartPoint="0,110"
+                                      EndPoint="220,110"
+                                      Stroke="#59616d"
+                                      StrokeThickness="1" />
+                                <Line StartPoint="0,220"
+                                      EndPoint="220,0"
+                                      Stroke="#6f8fb3"
+                                      StrokeThickness="1.5"
+                                      Opacity="0.28" />
+                                <Polyline Points="{Binding FenixRollCurvePoints}"
+                                          Stroke="#7dd3fc"
+                                          StrokeThickness="3" />
+                                <Ellipse Width="14"
+                                         Height="14"
+                                         Fill="#BFE8F7FF"
+                                         Canvas.Left="{Binding FenixRollMarkerLeft}"
+                                         Canvas.Top="{Binding FenixRollMarkerTop}" />
+                            </Canvas>
+                        </Border>
+
+                        <Grid ColumnDefinitions="96,*,54,58"
+                              ColumnSpacing="10">
+                            <TextBlock Classes="CurveMetricLabel"
+                                       Text="Sensitivity" />
+                            <Slider Grid.Column="1"
+                                    Classes="A320CurveSlider"
+                                    Minimum="0.25"
+                                    Maximum="2.00"
+                                    TickFrequency="0.05"
+                                    Value="{Binding FenixRollSensitivity}" />
+                            <Border Grid.Column="2"
+                                    Classes="CurveValueBadge">
+                                <TextBlock Classes="CurveValueBadge"
+                                           Text="{Binding FenixRollSensitivity, StringFormat={}{0:0.00}}" />
+                            </Border>
+                            <Button Grid.Column="3"
+                                    Classes="CurveReset"
+                                    Content="Reset"
+                                    Command="{Binding ResetFenixAxisSettingCommand}"
+                                    CommandParameter="roll-sensitivity" />
+                        </Grid>
+
+                        <Grid ColumnDefinitions="96,*,54,58"
+                              ColumnSpacing="10">
+                            <TextBlock Classes="CurveMetricLabel"
+                                       Text="Curve" />
+                            <Slider Grid.Column="1"
+                                    Classes="A320CurveSlider"
+                                    Minimum="0"
+                                    Maximum="1.00"
+                                    TickFrequency="0.05"
+                                    Value="{Binding FenixRollExpo}" />
+                            <Border Grid.Column="2"
+                                    Classes="CurveValueBadge">
+                                <TextBlock Classes="CurveValueBadge"
+                                           Text="{Binding FenixRollExpo, StringFormat={}{0:0.00}}" />
+                            </Border>
+                            <Button Grid.Column="3"
+                                    Classes="CurveReset"
+                                    Content="Reset"
+                                    Command="{Binding ResetFenixAxisSettingCommand}"
+                                    CommandParameter="roll-curve" />
+                        </Grid>
+
+                        <Grid ColumnDefinitions="96,*,54,58"
+                              ColumnSpacing="10">
+                            <TextBlock Classes="CurveMetricLabel"
+                                       Text="Dead zone" />
+                            <Slider Grid.Column="1"
+                                    Classes="A320CurveSlider"
+                                    Minimum="0"
+                                    Maximum="0.20"
+                                    TickFrequency="0.01"
+                                    Value="{Binding FenixRollDeadzone}" />
+                            <Border Grid.Column="2"
+                                    Classes="CurveValueBadge">
+                                <TextBlock Classes="CurveValueBadge"
+                                           Text="{Binding FenixRollDeadzone, StringFormat={}{0:0.00}}" />
+                            </Border>
+                            <Button Grid.Column="3"
+                                    Classes="CurveReset"
+                                    Content="Reset"
+                                    Command="{Binding ResetFenixAxisSettingCommand}"
+                                    CommandParameter="roll-deadzone" />
+                        </Grid>
+
+                        <CheckBox IsChecked="{Binding FenixInvertRoll}"
+                                  Content="Invert roll direction" />
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="A320Inset">
+                    <StackPanel Spacing="12">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Left"
+                                       Classes="A320SectionTitle"
+                                       Text="Pitch Axis" />
+                            <TextBlock DockPanel.Dock="Right"
+                                       Classes="A320Subtle"
+                                       Text="Joystick L-Axis Y" />
+                        </DockPanel>
+                        <TextBlock Classes="A320Subtle"
+                                   Text="The live point follows the selected joystick input, like the MSFS sensitivity screen." />
+
+                        <Border Classes="CurveGraphShell"
+                                Width="220"
+                                Height="220"
+                                HorizontalAlignment="Center">
+                            <Canvas Width="220"
+                                    Height="220">
+                                <Rectangle Width="220"
+                                           Height="220"
+                                           Fill="#2b313b" />
+                                <Line StartPoint="110,0"
+                                      EndPoint="110,220"
+                                      Stroke="#59616d"
+                                      StrokeThickness="1" />
+                                <Line StartPoint="0,110"
+                                      EndPoint="220,110"
+                                      Stroke="#59616d"
+                                      StrokeThickness="1" />
+                                <Line StartPoint="0,220"
+                                      EndPoint="220,0"
+                                      Stroke="#6f8fb3"
+                                      StrokeThickness="1.5"
+                                      Opacity="0.28" />
+                                <Polyline Points="{Binding FenixPitchCurvePoints}"
+                                          Stroke="#7dd3fc"
+                                          StrokeThickness="3" />
+                                <Ellipse Width="14"
+                                         Height="14"
+                                         Fill="#BFE8F7FF"
+                                         Canvas.Left="{Binding FenixPitchMarkerLeft}"
+                                         Canvas.Top="{Binding FenixPitchMarkerTop}" />
+                            </Canvas>
+                        </Border>
+
+                        <Grid ColumnDefinitions="96,*,54,58"
+                              ColumnSpacing="10">
+                            <TextBlock Classes="CurveMetricLabel"
+                                       Text="Sensitivity" />
+                            <Slider Grid.Column="1"
+                                    Classes="A320CurveSlider"
+                                    Minimum="0.25"
+                                    Maximum="2.00"
+                                    TickFrequency="0.05"
+                                    Value="{Binding FenixPitchSensitivity}" />
+                            <Border Grid.Column="2"
+                                    Classes="CurveValueBadge">
+                                <TextBlock Classes="CurveValueBadge"
+                                           Text="{Binding FenixPitchSensitivity, StringFormat={}{0:0.00}}" />
+                            </Border>
+                            <Button Grid.Column="3"
+                                    Classes="CurveReset"
+                                    Content="Reset"
+                                    Command="{Binding ResetFenixAxisSettingCommand}"
+                                    CommandParameter="pitch-sensitivity" />
+                        </Grid>
+
+                        <Grid ColumnDefinitions="96,*,54,58"
+                              ColumnSpacing="10">
+                            <TextBlock Classes="CurveMetricLabel"
+                                       Text="Curve" />
+                            <Slider Grid.Column="1"
+                                    Classes="A320CurveSlider"
+                                    Minimum="0"
+                                    Maximum="1.00"
+                                    TickFrequency="0.05"
+                                    Value="{Binding FenixPitchExpo}" />
+                            <Border Grid.Column="2"
+                                    Classes="CurveValueBadge">
+                                <TextBlock Classes="CurveValueBadge"
+                                           Text="{Binding FenixPitchExpo, StringFormat={}{0:0.00}}" />
+                            </Border>
+                            <Button Grid.Column="3"
+                                    Classes="CurveReset"
+                                    Content="Reset"
+                                    Command="{Binding ResetFenixAxisSettingCommand}"
+                                    CommandParameter="pitch-curve" />
+                        </Grid>
+
+                        <Grid ColumnDefinitions="96,*,54,58"
+                              ColumnSpacing="10">
+                            <TextBlock Classes="CurveMetricLabel"
+                                       Text="Dead zone" />
+                            <Slider Grid.Column="1"
+                                    Classes="A320CurveSlider"
+                                    Minimum="0"
+                                    Maximum="0.20"
+                                    TickFrequency="0.01"
+                                    Value="{Binding FenixPitchDeadzone}" />
+                            <Border Grid.Column="2"
+                                    Classes="CurveValueBadge">
+                                <TextBlock Classes="CurveValueBadge"
+                                           Text="{Binding FenixPitchDeadzone, StringFormat={}{0:0.00}}" />
+                            </Border>
+                            <Button Grid.Column="3"
+                                    Classes="CurveReset"
+                                    Content="Reset"
+                                    Command="{Binding ResetFenixAxisSettingCommand}"
+                                    CommandParameter="pitch-deadzone" />
+                        </Grid>
+
+                        <CheckBox IsChecked="{Binding FenixInvertPitch}"
+                                  Content="Invert pitch direction" />
+                    </StackPanel>
+                </Border>
+                </StackPanel>
+
+                <Border IsVisible="{Binding FenixConsentOverlayVisible}"
+                        Background="#CC090C14">
+                    <Border Classes="A320Inset"
+                            MaxWidth="360"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Top"
+                            Margin="20">
+                        <StackPanel Spacing="12">
+                            <TextBlock Classes="CardTitle"
+                                       Text="{Binding FenixConsentTitle}" />
+                            <TextBlock Classes="A320Subtle"
+                                       Text="{Binding FenixConsentBody}" />
+                            <TextBlock Classes="A320Subtle"
+                                       Text="First setup reminder: set the Fenix EFB control side correctly on each client and pick the correct local joystick here before you fly." />
+                            <Button Classes="PrimaryWide"
+                                    HorizontalAlignment="Stretch"
+                                    Command="{Binding EnableFenixSidestickProfileCommand}"
+                                    Content="{Binding FenixConsentButtonText}" />
+                        </StackPanel>
+                    </Border>
+                </Border>
+            </Grid>
+            </Expander>
+        </StackPanel>
+    </Border>
+</UserControl>

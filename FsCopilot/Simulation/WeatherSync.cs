@@ -25,6 +25,7 @@ public class WeatherSync : IDisposable
     private readonly SimClient _sim;
     private readonly INetwork _net;
     private readonly EnvironmentSync _env;
+    private readonly Settings _settings;
     private readonly CompositeDisposable _d = new();
     private readonly Lock _lock = new();
 
@@ -40,11 +41,12 @@ public class WeatherSync : IDisposable
     private string? _selecting;             // joiner: preset name being applied
     private IDisposable? _selectTimeout;
 
-    public WeatherSync(SimClient sim, INetwork net, EnvironmentSync env)
+    public WeatherSync(SimClient sim, INetwork net, EnvironmentSync env, Settings? settings = null)
     {
         _sim = sim;
         _net = net;
         _env = env;
+        _settings = settings ?? new Settings();
 
         net.RegisterPacket<WeatherState, WeatherState.Codec>();
         net.RegisterPacket<WeatherRequest, WeatherRequest.Codec>();
@@ -78,7 +80,14 @@ public class WeatherSync : IDisposable
         _selectTimeout?.Dispose();
     }
 
-    private bool Active => !_disabled && _env.PeerCount > 0 && _env.HasAircraft;
+    private bool Active => _settings.WeatherShare && !_disabled && _env.PeerCount > 0 && _env.HasAircraft;
+
+    // The pilot turned weather sharing on or off. On: matched at once, as after joining.
+    public void Switched()
+    {
+        Reset();
+        if (Active) InitialSync();
+    }
 
     /// <summary>Resets per-session state; called on join/leave.</summary>
     public void Reset()
@@ -96,7 +105,7 @@ public class WeatherSync : IDisposable
 
     private void InitialSync()
     {
-        if (_disabled) return;
+        if (_disabled || !_settings.WeatherShare) return;
         if (_env.IsHost)
         {
             lock (_lock) _lastSentName = null;
@@ -170,6 +179,7 @@ public class WeatherSync : IDisposable
 
     private void OnLocalState(JsonElement msg)
     {
+        if (!_settings.WeatherShare) return;
         var name = msg.StringOrNull("name");
         var live = msg.TryGetProperty("live", out var l) && l.ValueKind == JsonValueKind.True;
         Log.Debug("[Weather] Selected preset: {Name} (live: {Live}, {Count} presets)", name ?? "none", live,
@@ -220,7 +230,7 @@ public class WeatherSync : IDisposable
     {
         lock (_lock)
         {
-            if (_disabled) return;
+            if (_disabled || !_settings.WeatherShare) return;
             _hostPreset = state;
             if (_selecting != null || state.Name == _localName) return;
         }

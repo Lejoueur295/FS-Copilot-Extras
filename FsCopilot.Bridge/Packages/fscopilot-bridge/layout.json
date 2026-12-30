@@ -1,0 +1,74 @@
+{
+  "content": [
+    {
+      "path": "ContentInfo/fscopilot-bridge/Thumbnail.jpg",
+      "size": 72744,
+      "date": 134426076075472078
+    },
+    {
+      "path": "html_ui/FsCopilot/avionics.js",
+      "size": 28027,
+      "date": 134431365218456896
+    },
+    {
+      "path": "html_ui/FsCopilot/bus.js",
+      "size": 801,
+      "date": 134431002357938958
+    },
+    {
+      "path": "html_ui/FsCopilot/channel.js",
+      "size": 10223,
+      "date": 134431365218456897
+    },
+    {
+      "path": "html_ui/FsCopilot/common.js",
+      "size": 648,
+      "date": 134431002358334084
+    },
+    {
+      "path": "html_ui/FsCopilot/events.js",
+      "size": 11473,
+      "date": 134431002358586920
+    },
+    {
+      "path": "html_ui/FsCopilot/fenixefb.js",
+      "size": 3121,
+      "date": 134431365218456898
+    },
+    {
+      "path": "html_ui/FsCopilot/hook.js",
+      "size": 82613,
+      "date": 134431365218456899
+    },
+    {
+      "path": "html_ui/FsCopilot/jetways.js",
+      "size": 5455,
+      "date": 134431365218456900
+    },
+    {
+      "path": "html_ui/FsCopilot/overlay.js",
+      "size": 7856,
+      "date": 134431002359382572
+    },
+    {
+      "path": "html_ui/FsCopilot/pointer.js",
+      "size": 47543,
+      "date": 134431365218456901
+    },
+    {
+      "path": "html_ui/FsCopilot/weather.js",
+      "size": 7492,
+      "date": 134431002359745248
+    },
+    {
+      "path": "html_ui/Pages/VCockpit/Core/VCockpit.js",
+      "size": 27225,
+      "date": 134431002359984028
+    },
+    {
+      "path": "modules/FsCopilot.wasm",
+      "size": 389581,
+      "date": 134430593929014826
+    }
+  ]
+}
