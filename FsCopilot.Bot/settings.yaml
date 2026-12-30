@@ -1,5 +1,6 @@
 # Settings of the profile bot. Saved changes count right away, no restart needed.
 # IDs: turn on Developer Mode in Discord, then right click a server, channel, role or person > Copy ID.
+# For the channels a copied link works too.
 
 server: "1454265644416765974"
 

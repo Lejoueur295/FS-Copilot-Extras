@@ -90,6 +90,13 @@ public sealed class BotTests : IDisposable
     }
 
     [Fact]
+    public void Channels_can_be_links()
+    {
+        var set = Settings.Parse("command_channel: https://discord.com/channels/10/20\nrocket_channel: \"30\"\n");
+        Assert.Equal(("20", "30"), (set.CommandChannel, set.RocketChannel));
+    }
+
+    [Fact]
     public async Task Everyone_can_be_let_in_but_still_only_in_the_forum()
     {
         _set.PublishBy = Settings.Parse("publish_by: [everyone]").PublishBy;
