@@ -8,11 +8,11 @@ command_channel: "1587967451185021028"
 # posts with a yaml and a 🚀 are looked for here
 rocket_channel: "1454271762534764756"
 
-# who can use /publish: people or roles. Nobody while it's empty
+# who can use /publish: people, roles, or the word everyone. Nobody while it's empty
 publish_by: []
 #  - "123456789012345678"
 
-# whose 🚀 counts: people, roles or another bot. Nobody while it's empty
+# whose 🚀 counts: people, roles, another bot, or the word everyone. Nobody while it's empty
 rocket_by: []
 
 repository: Lejoueur295/FS-Copilot-Extras

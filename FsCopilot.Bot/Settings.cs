@@ -18,7 +18,7 @@ public sealed class Settings
         .WithNamingConvention(UnderscoredNamingConvention.Instance).Build().Deserialize<Settings?>(yaml) ?? new();
 
     public static bool Listed(string[]? list, string user, IEnumerable<string> roles) =>
-        list is { Length: > 0 } && (list.Contains(user) || roles.Any(list.Contains));
+        list is { Length: > 0 } && (list.Contains("everyone", StringComparer.OrdinalIgnoreCase) || list.Contains(user) || roles.Any(list.Contains));
 }
 
 // The two secrets, from keys.txt or from the environment on a server.

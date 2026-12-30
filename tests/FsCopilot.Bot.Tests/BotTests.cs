@@ -89,6 +89,18 @@ public sealed class BotTests : IDisposable
         Assert.Single(_there.Commits);
     }
 
+    [Fact]
+    public async Task Everyone_can_be_let_in_but_still_only_in_the_forum()
+    {
+        _set.PublishBy = Settings.Parse("publish_by: [everyone]").PublishBy;
+        await Command(_there.File("microsoft_pc24.yaml", Newer), who: "6", parent: "99");
+        Assert.Empty(_there.Commits);
+        await Command(_there.File("microsoft_pc24.yaml", Newer), who: "6");
+        Assert.Single(_there.Commits);
+        await RocketOn("1000", _there.File("yak.yaml", Mine), who: "55");
+        Assert.Single(_there.Commits);
+    }
+
     [Theory]
     [InlineData("shared:\n  - get: L:A\n    colour: red\n", "line 3: FS Copilot doesn't know 'colour:'")]
     [InlineData("shared:\n  - get: L:A\n   set: x\n", "can't be read")]

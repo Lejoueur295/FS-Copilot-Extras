@@ -32,7 +32,7 @@ Setup, once
 4. In settings.yaml:
    - publish_by: who can use /publish
    - rocket_by: whose rocket counts
-   Both are lists of Discord IDs of people or roles. Nobody can publish while they're empty.
+   Both are lists of Discord IDs of people or roles, or just the word everyone. Nobody can publish while they're empty.
    Everything published goes to every pilot, so only put people you trust.
 
 5. Start FsCopilotBot.exe again. It shows a link: an admin of the Discord server has to open it to let the bot in.
