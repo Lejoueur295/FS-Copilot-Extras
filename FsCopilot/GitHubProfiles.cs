@@ -4,11 +4,12 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using FsCopilot.Simulation;
-using YamlDotNet.RepresentationModel;
+using YamlDotNet.Core;
+using YamlDotNet.Core.Events;
 
 /// <summary>
-/// The profiles of aircraft with an Extras file come from our GitHub page. A profile, the modules it includes, its Extras
-/// file and the screens list belong together, so they are checked and downloaded together.
+/// Profiles come from our GitHub page. A profile, the modules it includes, its Extras file and the screens list belong
+/// together, so they are checked and downloaded together.
 /// </summary>
 public sealed class GitHubProfiles(HttpClient http, string folder, string version)
 {
@@ -16,18 +17,21 @@ public sealed class GitHubProfiles(HttpClient http, string folder, string versio
     // Which version of each file came from GitHub (or with the app), so a file somebody changed isn't offered all the time.
     private const string SeenFile = "Definitions/from-github.txt";
 
-    /// <summary>The files that are newer on GitHub, empty when there are none or it can't be reached.</summary>
-    public async Task<IReadOnlyList<ProfileFile>> Check(string profile, string? extras, CancellationToken ct)
+    /// <summary>
+    /// The files that are newer on GitHub, empty when there are none or it can't be reached. Null when the page has
+    /// nothing for this aircraft, or only for another version of the app.
+    /// </summary>
+    public async Task<IReadOnlyList<ProfileFile>?> Check(string profile, string? extras, CancellationToken ct)
     {
         try
         {
             // Files for a newer app may use things this one doesn't know. The app has its own update notice.
             var project = await Get("FsCopilot/FsCopilot.csproj", ct);
-            if (project is null || Regex.Match(Text(project), "<Version>(.+?)</Version>").Groups[1].Value != version) return [];
+            if (project is null || Regex.Match(Text(project), "<Version>(.+?)</Version>").Groups[1].Value != version) return null;
 
             var files = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
             var main = $"Definitions/{profile}.yaml";
-            if (await Get(main, ct) is not { } yaml) return [];
+            if (await Get(main, ct) is not { } yaml) return null;
             files[main] = yaml;
             if (extras is not null)
             {
@@ -83,7 +87,7 @@ public sealed class GitHubProfiles(HttpClient http, string folder, string versio
                     var problems = ExtraAircraft.Parse(Text(file.Content), Path.GetFileName(file.RelativePath)).Problems;
                     if (problems.Count > 0) throw new InvalidDataException($"{file.RelativePath}: {problems[0]}");
                 }
-                else Read(file.Content);
+                else Includes(file.Content);
             }
 
             var seen = ReadSeen();
@@ -121,18 +125,29 @@ public sealed class GitHubProfiles(HttpClient http, string folder, string versio
         return await response.Content.ReadAsByteArrayAsync(ct);
     }
 
-    private static YamlMappingNode? Read(byte[] yaml)
+    // Piece by piece: some profiles have the same word twice in a line. The app takes the last one, YamlStream gives up.
+    private static List<string> Includes(byte[] yaml)
     {
-        var stream = new YamlStream();
-        stream.Load(new StringReader(Text(yaml)));
-        return stream.Documents.Count > 0 ? stream.Documents[0].RootNode as YamlMappingNode : null;
+        var names = new List<string>();
+        var parser = new Parser(new StringReader(Text(yaml)));
+        parser.Consume<StreamStart>();
+        if (!parser.TryConsume<DocumentStart>(out _) || !parser.TryConsume<MappingStart>(out _)) return names;
+        while (!parser.TryConsume<MappingEnd>(out _))
+        {
+            var include = parser.Current is Scalar { Value: "include" };
+            parser.SkipThisAndNestedEvents();
+            if (!include || !parser.TryConsume<SequenceStart>(out _)) { parser.SkipThisAndNestedEvents(); continue; }
+            while (!parser.TryConsume<SequenceEnd>(out _))
+            {
+                if (parser.Current is Scalar { Value: var name } && Usable(name.Trim())) names.Add(name.Trim());
+                parser.SkipThisAndNestedEvents();
+            }
+        }
+        return names;
     }
 
-    private static IEnumerable<string> Includes(byte[] yaml) =>
-        Read(yaml)?.Children.FirstOrDefault(c => c.Key is YamlScalarNode { Value: "include" }).Value is YamlSequenceNode list
-            ? list.OfType<YamlScalarNode>().Select(n => n.Value?.Trim() ?? "")
-                .Where(n => n.EndsWith(".yaml", StringComparison.OrdinalIgnoreCase) && !n.Contains("..") && !n.Contains(':') && !n.Contains('\\') && n[0] != '/')
-            : [];
+    private static bool Usable(string name) =>
+        name.EndsWith(".yaml", StringComparison.OrdinalIgnoreCase) && !name.Contains("..") && !name.Contains(':') && !name.Contains('\\') && name[0] != '/';
 
     private string Local(string path) => Path.Combine([folder, .. path.Split('/')]);
 

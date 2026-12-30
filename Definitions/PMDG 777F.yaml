@@ -1700,8 +1700,6 @@ shared:
     set: "`${value === 100 && current === 0 || value === 0 && current === 100 ? 1402501 : 0} (>K:ROTOR_BRAKE)`"
   - get: L:7X7XEEDoor, Number
     set: "`${value === 100 && current === 0 || value === 0 && current === 100 ? 1402601 : 0} (>K:ROTOR_BRAKE)`"
-    set: 113101 (>K:ROTOR_BRAKE)
-    set: 113201 (>K:ROTOR_BRAKE)
 
  # EXTERNAL DOORS/CONNECTIONS/OPTIONS
   - get: L:7X7X_WheelChocks, Number #WHEEL CHOCKS

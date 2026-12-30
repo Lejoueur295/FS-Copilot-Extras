@@ -1,0 +1,899 @@
+# Original author: https://discord.com/channels/1454265644416765974/1563308944103964692/1567988554569744494
+# Updated: 2026-11-05 19:47:28
+
+# MILTECH MH60 HELICOPTER - FS Copilot Profile
+# Version: 0.0.2
+# Created By: DKgolfnut 
+# Special Thanks: 
+# Initial Release: 10/19/2026 
+# Updated: 11/5/2026
+
+# Known Issues:
+    # - 10/20/2026 
+    # - Due to MILTECH duplicating a few vars, the CMPTR PWR 2 and EGI PWR 1&2 are not synched. Each pilot will need to make sue they match each other during all aspects of flight. 
+
+
+# FIXES:
+   # - 11/5/2026 - Removed ROTORBRAKE from Sync due to it turning off immediately
+
+include:
+  - modules/fuel.yaml
+  - modules/payload.yaml
+
+master:
+#  - get: A:YOKE X POSITION
+#  - get: A:YOKE Y POSITION
+  - get: A:TAIL ROTOR PEDAL POSITION
+    set: "`${value * 100 + 100} (>K:RUDDER_SET)`" 
+#    set: "`${value * -1} (>K:AXIS_TAIL_ROTOR_SET)`"
+  - get: B:ENGINE_COLLECTIVE_LEVER_Set
+  - get: A:BRAKE LEFT POSITION EX1, Position 32k
+    set: "`${value - 16384} (>K:AXIS_LEFT_BRAKE_SET)`"
+  - get: A:BRAKE RIGHT POSITION EX1, Position 32k
+    set: "`${value - 16384} (>K:AXIS_RIGHT_BRAKE_SET)`"
+
+shared:
+########### OVERHEAD PANELS RIGHT ###########
+#  - get: L:MH60_TOGGLE_ROTORBRAKE
+#### WINDSHIELD and INT LIGHTS #### 
+  - get: L:MH60_OVD_WSHLD_WIPER_KNOB, number # WSHLD WIPER KNOB
+    set: |
+      switch (value) {
+        case 0: return '(>B:INSTRUMENT_OVD_WSHLD_WIPER_KNOB_ONE)'
+        case 1: return '(>B:INSTRUMENT_OVD_WSHLD_WIPER_KNOB_two)'
+        case 2: return '(>B:INSTRUMENT_OVD_WSHLD_WIPER_KNOB_three)'
+        case 3: return '(>B:INSTRUMENT_OVD_WSHLD_WIPER_KNOB_four)'
+         default:
+          return ''
+      }
+  - get: L:MH60_OVD_WSHLD_WASHER_SWITCH, bool # WSHLD WASHER SWITCH
+    set: (>B:INSTRUMENT_OVD_WSHLD_WASHER_SWITCH_Set)
+  - get: L:MH60_OVD_ENGINE_IGNITION_SWITCH, bool # ENGINE IGNITION SWITCH
+    set: (>B:INSTRUMENT_OVD_ENGINE_IGNITION_SWITCH_Set)
+  - get: L:LIGHT_POTENTIOMETER_14
+    set: (>B:LIGHTING_POTENTIOMETER_14_Set)
+  - get: L:LIGHT_POTENTIOMETER_15
+    set: (>B:LIGHTING_POTENTIOMETER_15_Set)  
+  - get: L:LIGHT_POTENTIOMETER_16
+    set: (>B:LIGHTING_POTENTIOMETER_16_Set)
+  - get: L:LIGHT_POTENTIOMETER_17
+    set: (>B:LIGHTING_POTENTIOMETER_17_Set)
+  - get: L:MH60_OVD_DEICE_MASTER_SWITCH, bool # DEICE MASTER SWITCH
+    set: (>B:INSTRUMENT_OVD_DEICE_MASTER_SWITCH_Set)
+  - get: L:MH60_OVD_WSHOLD_ANTI_ICE_COPILOT_SWITCH, bool # WSHOLD ANTI ICE COPILOT SWITCH
+    set: (>B:INSTRUMENT_OVD_WSHOLD_ANTI_ICE_COPILOT_SWITCH_Set)
+  - get: L:MH60_OVD_WSHOLD_ANTI_ICE_CTR_SWITCH, bool # WSHOLD CTR SWITCH
+    set: (>B:INSTRUMENT_OVD_WSHOLD_ANTI_ICE_CTR_SWITCH_Set)
+  - get: L:MH60_OVD_WSHOLD_ANTI_ICE_PILOT_SWITCH, bool # WSHOLD PILOT SWITCH
+    set: (>B:INSTRUMENT_OVD_WSHOLD_ANTI_ICE_PILOT_SWITCH_Set)
+  - get:  L:MH60_OVD_ENG_ANTI_ICE_NO_1_SWITCH, bool # ENG ANTI ICE NO 1 SWITCH
+    set: (>B:INSTRUMENT_OVD_ENG_ANTI_ICE_NO_1_SWITCH_Set)
+  - get: L:MH60_OVD_ENG_ANTI_ICE_NO_2_SWITCH, bool # ENG ANTI ICE NO 2 SWITCH
+    set: (>B:INSTRUMENT_OVD_ENG_ANTI_ICE_NO_2_SWITCH_Set)    
+  - get: L:MH60_OVD_PILOT_HEAT_SWITCH, bool # PILOT HEAT SWITCH
+    set: (>B:INSTRUMENT_OVD_PILOT_HEAT_SWITCH_Set)
+  - get: L:MH60_OVD_ENG_SPD_TRIM_SWITCH, number # ENG SPD TRIM SWITCH
+    set: |
+      switch (value) {
+        case 0: return '(>B:INSTRUMENT_OVD_ENG_SPD_TRIM_SWITCH_ONE)'
+        case 1: return '(>B:INSTRUMENT_OVD_ENG_SPD_TRIM_SWITCH_two)'
+        case 2: return '(>B:INSTRUMENT_OVD_ENG_SPD_TRIM_SWITCH_three)'
+         default:
+          return ''
+      }
+########### OVERHEAD REAR PANEL ###########
+  - get: L:MH60_OVD_CONSOLE_LIGHTS_SWITCH, number # CONSOLE LIGHTS SWITCH
+    set: |
+      switch (value) {
+        case 0: return '(>B:INSTRUMENT_OVD_CONSOLE_LIGHTS_SWITCH_ONE)'
+        case 1: return '(>B:INSTRUMENT_OVD_CONSOLE_LIGHTS_SWITCH_two)'
+        case 2: return '(>B:INSTRUMENT_OVD_CONSOLE_LIGHTS_SWITCH_three)'
+         default:
+          return ''
+      }
+
+########### OVERHEAD PANELS MIDDLE ###########
+#### OVERHEAD ELECTRICAL PANEL #### 
+  - get: L:MH60_OVD_UTIL_HYD_PUMP_SWITCH, bool # UTIL HYD PUMP SWITCH
+    set: (>B:INSTRUMENT_OVD_UTIL_HYD_PUMP_SWITCH_Set)
+  - get: L:MH60_OVD_CARGO_HOOK_EMERG_REL_TEST_PRESS_TO_TEST_KNOB, bool # CARGO HOOK EMERG REL TEST PRESS TO TEST KNOB
+    set: (>B:INSTRUMENT_OVD_CARGO_HOOK_EMERG_REL_TEST_PRESS_TO_TEST_KNOB_Set)
+  - get: L:MH60_OVD_CARGO_HOOK_EMERG_RLSE_SWITCH, number # CARGO HOOK RLSE SWITCH
+    set: |
+      switch (value) {
+        case 0: return '(>B:INSTRUMENT_OVD_CARGO_HOOK_EMERG_RLSE_SWITCH_ONE)'
+        case 1: return '(>B:INSTRUMENT_OVD_CARGO_HOOK_EMERG_RLSE_SWITCH_two)'
+        case 2: return '(>B:INSTRUMENT_OVD_CARGO_HOOK_EMERG_RLSE_SWITCH_three)'
+         default:
+          return ''
+      }
+  - get: L:MH60_HOOK_ARMED
+  - get: L:MH60_AUDIO_HOOK_ARMED
+  - get: L:MH60_OVD_CARGO_HOOK_CONTR_SWITCH, number # CARGO HOOK CONTR SWITCH
+    set: |
+      switch (value) {
+        case 0: return '(>B:INSTRUMENT_OVD_CARGO_HOOK_CONTR_SWITCH_ONE)'
+        case 1: return '(>B:INSTRUMENT_OVD_CARGO_HOOK_CONTR_SWITCH_two)'
+        case 2: return '(>B:INSTRUMENT_OVD_CARGO_HOOK_CONTR_SWITCH_three)'
+         default:
+          return ''
+      }
+  - get: L:MH60_OVD_RSQ_HOIST_PWR_SWITCH, number # RSQ HOIST PWR SWITCH
+    set: |
+      switch (value) {
+        case 0: return '(>B:INSTRUMENT_OVD_RSQ_HOIST_PWR_SWITCH_ONE)'
+        case 1: return '(>B:INSTRUMENT_OVD_RSQ_HOIST_PWR_SWITCH_two)'
+        case 2: return '(>B:INSTRUMENT_OVD_RSQ_HOIST_PWR_SWITCH_three)'
+         default:
+          return ''
+      }
+  - get: L:MH60_HOIST_POSITION, number # HOIST POSITION
+  - get: L:MH60_OVD_RSQ_HOIST_CONTR_SWITCH
+    set: |
+      switch (value) {
+        case 0: return '(>B:INSTRUMENT_OVD_RSQ_HOIST_CONTR_SWITCH_ONE)'
+        case 1: return '(>B:INSTRUMENT_OVD_RSQ_HOIST_CONTR_SWITCH_two)' 
+        case 2: return '(>B:INSTRUMENT_OVD_RSQ_HOIST_CONTR_SWITCH_three)'
+         default:
+          return ''
+       }
+  - get: L:MH60_OVD_BATT_SWITCH, bool # BATT SWITCH
+    set: (>B:INSTRUMENT_OVD_BATT_SWITCH_Set)
+  - get: L:MH60_OVD_EXT_PWR_SWITCH, bool # EXT PWR SWITCH
+    set: "`${value ? 0 : 1} (>B:INSTRUMENT_OVD_EXT_PWR_SWITCH_Set)`"
+  - get: L:MH60_OVD_APU_TEST_SWITCH, number # APU TEST SWITCH
+    set: |
+      switch (value) {
+        case 0: return '(>B:INSTRUMENT_OVD_APU_TEST_SWITCH_ONE)'
+        case 1: return '(>B:INSTRUMENT_OVD_APU_TEST_SWITCH_two)'
+        case 2: return '(>B:INSTRUMENT_OVD_APU_TEST_SWITCH_three)'
+         default:
+          return ''
+       } 
+  - get: L:MH60_OVD_GENERATORS_NO_1_SWITCH, number # GENERATORS NO 1 SWITCH
+    set: |
+      switch (value) {
+        case 0: return '(>B:INSTRUMENT_OVD_GENERATORS_NO_1_SWITCH_ONE)'
+        case 1: return '(>B:INSTRUMENT_OVD_GENERATORS_NO_1_SWITCH_two)'
+        case 2: return '(>B:INSTRUMENT_OVD_GENERATORS_NO_1_SWITCH_three)'
+         default:
+          return ''
+       }
+  - get: L:MH60_OVD_GENERATORS_NO_2_SWITCH, number # GENERATORS NO 2 SWITCH
+    set: |
+      switch (value) {
+        case 0: return '(>B:INSTRUMENT_OVD_GENERATORS_NO_2_SWITCH_ONE)'
+        case 1: return '(>B:INSTRUMENT_OVD_GENERATORS_NO_2_SWITCH_two)'
+        case 2: return '(>B:INSTRUMENT_OVD_GENERATORS_NO_2_SWITCH_three)'
+         default:
+          return ''
+       }  
+  - get: L:MH60_OVD_NO_1_ENG_OVSP_TEST_A_BUTTON, bool # NO 1 OVSP TEST A BUTTON
+    set: (>B:INSTRUMENT_OVD_NO_1_ENG_OVSP_TEST_A_BUTTON_Set)
+  - get: L:MH60_OVD_NO_1_ENG_OVSP_TEST_B_BUTTON, bool # NO 1 OVSP TEST B BUTTON
+    set: (>B:INSTRUMENT_OVD_NO_1_ENG_OVSP_TEST_B_BUTTON_Set)
+  - get: L:MH60_OVD_NO_2_ENG_OVSP_TEST_A_BUTTON, bool # NO 2 OVSP TEST A BUTTON
+    set: (>B:INSTRUMENT_OVD_NO_2_ENG_OVSP_TEST_A_BUTTON_Set)
+  - get: L:MH60_OVD_NO_2_ENG_OVSP_TEST_B_BUTTON, bool # NO 2 OVSP TEST B BUTTON
+    set: (>B:INSTRUMENT_OVD_NO_2_ENG_OVSP_TEST_B_BUTTON_Set)
+  - get: L:MH60_OVD_FIRE_DETR_TEST_KNOB, number # FIRE DETR TEST KNOB
+    set: |
+      switch (value) {
+        case 0: return '(>B:INSTRUMENT_OVD_FIRE_DETR_TEST_KNOB_ONE)'
+        case 1: return '(>B:INSTRUMENT_OVD_FIRE_DETR_TEST_KNOB_two)'
+        case 2: return '(>B:INSTRUMENT_OVD_FIRE_DETR_TEST_KNOB_three)'
+         default:
+          return ''
+       }
+  - get: L:MH60_OVD_APU_CONTR_SWITCH, bool # APU CONTR SWITCH
+    set: (>B:INSTRUMENT_OVD_APU_CONTR_SWITCH_Set)
+  - get: L:MH60_OVD_AIR_SOURCE_SWITCH, number # AIR SOURCE SWITCH
+    set: |
+      switch (value) {
+        case 0: return '(>B:INSTRUMENT_OVD_AIR_SOURCE_SWITCH_ONE)'
+        case 1: return '(>B:INSTRUMENT_OVD_AIR_SOURCE_SWITCH_two)'
+        case 2: return '(>B:INSTRUMENT_OVD_AIR_SOURCE_SWITCH_three)'
+         default:
+          return ''
+       }  
+  - get: L:MH60_OVD_FUEL_PUMP_SWITCH, number # FUEL PUMP SWITCH
+    set: |
+      switch (value) {
+        case 0: return '(>B:INSTRUMENT_OVD_FUEL_PUMP_SWITCH_ONE)'
+        case 1: return '(>B:INSTRUMENT_OVD_FUEL_PUMP_SWITCH_two)'
+        case 2: return '(>B:INSTRUMENT_OVD_FUEL_PUMP_SWITCH_three)'
+         default:
+          return ''
+        }
+  - get: L:MH60_OVD_FIRE_EXTGSHH_SWITCH, number # FIRE EXTGSHH SWITCH
+    set: |
+      switch (value) {
+        case 0: return '(>B:INSTRUMENT_OVD_FIRE_EXTGSHH_SWITCH_ONE)'
+        case 1: return '(>B:INSTRUMENT_OVD_FIRE_EXTGSHH_SWITCH_two)'
+        case 2: return '(>B:INSTRUMENT_OVD_FIRE_EXTGSHH_SWITCH_three)'
+         default:
+          return ''
+      }
+#### OVERHEAD FUEL AND CROSSFEED LEVERS PANEL #### 
+  - get: L:MH60_OVD_NO_1_ENG_FUEL_HANDLE, number # FUEL LEVER
+    set: |
+      switch (value) {
+        case 0: return '(>B:INSTRUMENT_OVD_NO_1_ENG_FUEL_HANDLE_ONE)'
+        case 1: return '(>B:INSTRUMENT_OVD_NO_1_ENG_FUEL_HANDLE_two)'
+        case 2: return '(>B:INSTRUMENT_OVD_NO_1_ENG_FUEL_HANDLE_three)'
+         default:
+          return ''
+        }
+  - get: L:MH60_OVD_NO_2_ENG_FUEL_HANDLE, number # FUEL LEVER
+    set: |
+      switch (value) {
+        case 0: return '(>B:INSTRUMENT_OVD_NO_2_ENG_FUEL_HANDLE_ONE)'
+        case 1: return '(>B:INSTRUMENT_OVD_NO_2_ENG_FUEL_HANDLE_two)'
+        case 2: return '(>B:INSTRUMENT_OVD_NO_2_ENG_FUEL_HANDLE_three)'
+         default:
+          return ''
+        }
+  - get: L:MH60_OVD_NO_1_ENG_POWER_CONT_DETENT_LIFT, bool # NO 1 ENG POWER CONT DETENT LIFT
+    set: (>B:INSTRUMENT_OVD_NO_1_ENG_POWER_CONT_DETENT_LIFT_Set)
+  - get: L:MH60_OVD_NO_2_ENG_POWER_CONT_DETENT_LIFT, bool # NO 2 ENG POWER CONT DETENT LIFT
+    set: (>B:INSTRUMENT_OVD_NO_2_ENG_POWER_CONT_DETENT_LIFT_Set)
+  - get: L:MH60_OVD_NO_1_ENG_POWER_CONT_HANDLE, number # NO 1 ENG POWER CONT HANDLE
+    set: |
+      switch (value) {
+        case 0: return '(>B:INSTRUMENT_OVD_NO_1_ENG_POWER_CONT_HANDLE_ONE)'
+        case 1: return '(>B:INSTRUMENT_OVD_NO_1_ENG_POWER_CONT_HANDLE_two)'
+        case 2: return '(>B:INSTRUMENT_OVD_NO_1_ENG_POWER_CONT_HANDLE_three)'
+         default:
+          return ''
+        }
+  - get: L:MH60_OVD_NO_2_ENG_POWER_CONT_HANDLE, number # NO 2 ENG POWER CONT HANDLE
+    set: |
+      switch (value) {
+        case 0: return '(>B:INSTRUMENT_OVD_NO_2_ENG_POWER_CONT_HANDLE_ONE)'
+        case 1: return '(>B:INSTRUMENT_OVD_NO_2_ENG_POWER_CONT_HANDLE_two)'
+        case 2: return '(>B:INSTRUMENT_OVD_NO_2_ENG_POWER_CONT_HANDLE_three)'
+         default:
+          return ''
+        }
+  - get: H:PCL_ENG1_OFF # ENG 1 OFF
+  - get: H:PCL_ENG2_OFF # ENG 2 OFF   
+
+########### OVERHEAD PANELS LEFT ###########
+#### DC ESNTL BUS PANEL #### (NON OPERATIONAL)
+#### EXTERNAL LIGHTS PANEL ####
+  - get: L:LIGHTING_POTENTIOMETER_11 # LIGHTING POTENTIOMETER 11
+    set: (>B:LIGHTING_POTENTIOMETER_11_Set) 
+  - get: L:LIGHTING_POTENTIOMETER_1
+    set: (>B:LIGHTING_POTENTIOMETER_1_Set)
+  - get: K:PANEL_LIGHTS_ON # PANEL LIGHTS ON
+  - get: K:PANEL_LIGHTS_OFF # PANEL LIGHTS OFF
+  - get: L:LIGHTING_POTENTIOMETER_2 # LIGHTING POTENTIOMETER 2
+    set: (>B:LIGHTING_POTENTIOMETER_2_Set)
+  - get: L:MH60_GSHLD_BRT, number # GSHLD BRT
+  - get: L:MH60_SW_LGT_POS_DIM, number # SW LGT POS DIM
+    set: |
+      switch (value) {
+        case 1: return '(>B:INSTRUMENT_OVHD_LIGHTS_POSITION_DIM_SWITCH_ONE)'
+        case 2: return '(>B:INSTRUMENT_OVHD_LIGHTS_POSITION_DIM_SWITCH_two)'
+        case 3: return '(>B:INSTRUMENT_OVHD_LIGHTS_POSITION_DIM_SWITCH_three)'
+         default:
+          return ''
+      }
+  - get: L:MH60_SW_LGT_POS_STD, number # SW LGT POS STD    
+  - get: L:MH60_SW_LGT_COL_UPR, number # SW LGT COL UPR
+    set: |
+      switch (value) {
+        case 0: return '(>B:INSTRUMENT_OVHD_LIGHTS_ANTI_COLL_UPPER_SWITCH_ONE)'
+        case 1: return '(>B:INSTRUMENT_OVHD_LIGHTS_ANTI_COLL_UPPER_SWITCH_two)'
+        case 2: return '(>B:INSTRUMENT_OVHD_LIGHTS_ANTI_COLL_UPPER_SWITCH_three)'
+         default:
+          return '' 
+      }
+  - get: L:MH60_SW_LGT_COL_DAY, number # SW LGT COL DAY
+    set: |
+      switch (value) {
+        case 0: return '(>B:INSTRUMENT_OVHD_LIGHTS_ANTI_COLL_DAY_SWITCH_ONE)'
+        case 1: return '(>B:INSTRUMENT_OVHD_LIGHTS_ANTI_COLL_DAY_SWITCH_two)'
+        case 2: return '(>B:INSTRUMENT_OVHD_LIGHTS_ANTI_COLL_DAY_SWITCH_three)'
+         default:
+          return '' 
+      }
+  - get: L:MH60_LIGHTS_CABIN_DOME # LIGHTS CABIN DOME
+    set: |
+      switch (value) {
+        case 1: return '(>B:INSTRUMENT_OVHD_LIGHTS_CABIN_DOME_SWITCH_ONE)'
+        case 2: return '(>B:INSTRUMENT_OVHD_LIGHTS_CABIN_DOME_SWITCH_two)'
+        case 3: return '(>B:INSTRUMENT_OVHD_LIGHTS_CABIN_DOME_SWITCH_three)'
+         default:
+          return ''    
+          }       
+  - get: L:MH60_LIGHTS_ROTORHEAD, number # LIGHTS ROTORHEAD
+  - get: L:MH60_LIGHTS_CARGOHOOK, number # LIGHTS CARGOHOOK
+  - get: L:MH60_LIGHTS_NAVIR, number # LIGHTS NAVIR
+  - get: L:MH60_LIGHTS_HYD_LEAK, number # LIGHTS HYD LEAK
+    set: |
+      switch (value) {
+        case 0: return '(>B:INSTRUMENT_OVHD_HYD_LEAK_TEST_SWITCH_ONE)'
+        case 1: return '(>B:INSTRUMENT_OVHD_HYD_LEAK_TEST_SWITCH_two)'
+        case 2: return '(>B:INSTRUMENT_OVHD_HYD_LEAK_TEST_SWITCH_three)'
+         default:
+          return '' 
+      }
+  - get: L:MH60_LIGHTS_SEARCH, number # LIGHTS SEARCH
+  - get: L:MH60_LIGHTS_LANDING, number # LIGHTS LANDING
+  - get: L:MH60_CMDS, number # CMDS
+
+
+########### PILOT PFD/MFD PANELS LEFT ###########
+#### PILOT PFD ####
+  - get: L:MH60_MAIN_PILOT_SCREEN_PFD_KNOB # PILOT PFD KNOB DAY/NIGHT
+    set: |
+      switch (value) {
+        case 0: return '(>B:INSTRUMENT_MAIN_PILOT_SCREEN_PFD_KNOB_ONE)'
+        case 1: return '(>B:INSTRUMENT_MAIN_PILOT_SCREEN_PFD_KNOB_two)'
+        case 2: return '(>B:INSTRUMENT_MAIN_PILOT_SCREEN_PFD_KNOB_three)'
+        default:
+          return ''
+      }
+  - get: H:PFD_PLT_UCK_TURNED_ccw # PILOT PFD UCK TURNED CCW
+  - get: H:PFD_PLT_UCK_TURNED_cw # PILOT PFD UCK TURNED CW
+  - get: H:PFD_PLT_BUTTON_PRESSED_1 # PILOT PFD BUTTON 1
+  - get: H:PFD_PLT_BUTTON_PRESSED_2 # PILOT PFD BUTTON 2
+  - get: H:PFD_PLT_BUTTON_PRESSED_3 # PILOT PFD BUTTON 3
+  - get: H:PFD_PLT_BUTTON_PRESSED_4 # PILOT PFD BUTTON 4
+  - get: H:PFD_PLT_BUTTON_PRESSED_5 # PILOT PFD BUTTON 5
+  - get: H:PFD_PLT_BUTTON_PRESSED_6 # PILOT PFD BUTTON 6
+  - get: H:PFD_PLT_BUTTON_PRESSED_7 # PILOT PFD BUTTON 7
+  - get: H:PFD_PLT_BUTTON_PRESSED_8 # PILOT PFD BUTTON 8
+  - get: H:PFD_PLT_BUTTON_PRESSED_9 # PILOT PFD BUTTON 9
+  - get: H:PFD_PLT_BUTTON_PRESSED_10 # PILOT PFD BUTTON 10
+  - get: H:PFD_PLT_BUTTON_PRESSED_11 # PILOT PFD BUTTON 11
+  - get: H:PFD_PLT_BUTTON_PRESSED_12 # PILOT PFD BUTTON 12
+  - get: H:PFD_PLT_BUTTON_PRESSED_13 # PILOT PFD BUTTON 13
+  - get: H:PFD_PLT_BUTTON_PRESSED_14 # PILOT PFD BUTTON 14
+  - get: H:PFD_PLT_BUTTON_PRESSED_15 # PILOT PFD BUTTON 15
+  - get: H:PFD_PLT_BUTTON_PRESSED_16 # PILOT PFD BUTTON 16
+  - get: H:MD_MAP_TOGGLE_ROTATION # MAP ROTATION BTN
+  - get: H:PFD_PLT_BUTTON_PRESSED_17 # PILOT PFD BUTTON 17
+  - get: H:PFD_PLT_BUTTON_PRESSED_18 # PILOT PFD BUTTON 18
+  - get: H:PFD_PLT_BUTTON_PRESSED_19 # PILOT PFD BUTTON 19
+  - get: H:PFD_PLT_BUTTON_PRESSED_20 # PILOT PFD BUTTON 20
+  - get: H:PFD_PLT_BUTTON_PRESSED_21 # PILOT PFD BUTTON 21
+  - get: H:PFD_PLT_BUTTON_PRESSED_22 # PILOT PFD BUTTON 22
+  - get: H:PFD_PLT_BUTTON_PRESSED_23 # PILOT PFD BUTTON 23
+  - get: H:PFD_PLT_BUTTON_PRESSED_24 # PILOT PFD BUTTON 24
+  - get: H:PFD_PLT_BUTTON_PRESSED_25 # PILOT PFD BUTTON 25
+  - get: H:PFD_PLT_BUTTON_PRESSED_26 # PILOT PFD BUTTON 26
+
+#### PILOT MFD ####
+  - get: L:MH60_MAIN_PILOT_SCREEN_MFD_KNOB # PILOT MFD KNOB DAY/NIGHT
+    set: |
+      switch (value) {
+        case 0: return '(>B:INSTRUMENT_MAIN_PILOT_SCREEN_MFD_KNOB_ONE)'
+        case 1: return '(>B:INSTRUMENT_MAIN_PILOT_SCREEN_MFD_KNOB_two)'
+        case 2: return '(>B:INSTRUMENT_MAIN_PILOT_SCREEN_MFD_KNOB_three)'
+        default:
+          return ''
+      }
+  - get: L:MH60_MD_1_BRT_HELD # MFD 1 BRT HELD
+  - get: H:H60_MD_1_BUTTON_1 # MFD 1 BUTTON 1
+#  - get: L:MH60_IS_MD_BASE, bool # MFD 1 BASE
+  - get: H:H60_MD_1_BUTTON_2 # MFD 1 BUTTON 2
+  - get: H:H60_MD_1_BUTTON_3 # MFD 1 BUTTON 3 (ZOOM, B2, B9, RDR, INTG, ESM, OVLY BTNS all use this )
+  - get: H:PG_UP # MFD 1 PG UP
+  - get: H:PG_DN # MFD 1 PG DOWN 
+  - get: H:MD_ACK # MFD 1 ACK
+  - get: H:H60_MD_1_BUTTON_10 # MFD 1 BUTTON 10 WCA
+  - get: H:H60_MD_1_BUTTON_11 # MFD 1 BUTTON 11 DIAG 
+  - get: H:H60_MD_1_BUTTON_20 # MFD 1 BUTTON 20 PLAN
+  - get: H:H60_MD_1_BUTTON_13 # MFD 1 BUTTON 13 MAP
+  - get: H:H60_MD_1_BUTTON_15 # MFD 1 BUTTON 15 FLIR
+  - get: H:H60_MD_1_BUTTON_35 # MFD 1 BUTTON 35 ACST
+  - get: H:H60_MD_1_BUTTON_21 # MFD 1 BUTTON 21 TACT 
+  - get: L:MH60_FLIR_LAYER # FLIR LAYER (L1, L2, L3 BTN's)
+
+########### PLT/CPLT PFD/MFD PANELS CENTER ###########
+  - get: A:KOHLSMAN SETTING HG:1, inHg # MH60 backup altimeter
+    set: "`${value} 100 * near (A:KOHLSMAN SETTING HG:1, inHg) 100 * near - sp0 l0 0 > if{ 1 (>B:INSTRUMENT_Altimeter_1_Inc) } l0 0 < if{ 1 (>B:INSTRUMENT_Altimeter_1_Dec) }`"
+  - get: L:MH60_MAIN_BCKUP_ATT_CAGE_KNOB # MH60 backup ADI cage
+    set: "`${value} (>B:INSTRUMENT_MAIN_BCKUP_ATT_CAGE_KNOB_Set)`"
+  - get: H:MH60_CLOCK_RESET # MH60 clock reset
+  - get: H:MH60_CLOCK_MODE # MH60 clock mode
+  - get: H:MH60_CLOCK_STARTSTOP # MH60 clock start/stop
+  - get: L:MH60_MAIN_PB_INDIC_SWITCH # MH60 main panel indicator switch
+    set: |
+      switch (value) {
+        case 0: return '(>B:INSTRUMENT_MAIN_PB_INDIC_SWITCH_ONE)'
+        case 1: return '(>B:INSTRUMENT_MAIN_PB_INDIC_SWITCH_two)'
+        case 2: return '(>B:INSTRUMENT_MAIN_PB_INDIC_SWITCH_three)'
+        default:
+          return ''
+      }
+########### COPILOT PFD/MFD PANELS LEFT ###########
+#### MASTER CAUTION BTNS ####
+  - get: L:MH60_MASTER_CAUTION_IS_ON, number # MASTER CAUTION IS ON
+  - get: L:MH60_AFCS_SYSTEM_DISABLED, number # AFCS SYSTEM DISABLED
+#### COPILOT PFD ####
+  - get: L:MH60_MAIN_COPILOT_SCREEN_PFD_KNOB # COPILOT PFD KNOB DAY/NIGHT
+    set: |
+      switch (value) {
+        case 0: return '(>B:INSTRUMENT_MAIN_COPILOT_SCREEN_PFD_KNOB_ONE)'
+        case 1: return '(>B:INSTRUMENT_MAIN_COPILOT_SCREEN_PFD_KNOB_two)'
+        case 2: return '(>B:INSTRUMENT_MAIN_COPILOT_SCREEN_PFD_KNOB_three)'
+        default:
+          return ''
+      }
+  - get: H:PFD_COPLT_UCK_TURNED_ccw # COPILOT PFD UCK TURNED CCW
+  - get: H:PFD_COPLT_UCK_TURNED_cw # COPILOT PFD UCK TURNED CW
+  - get: H:PFD_COPLT_BUTTON_PRESSED_1 # COPILOT PFD BUTTON 1
+  - get: H:PFD_COPLT_BUTTON_PRESSED_2 # COPILOT PFD BUTTON 2
+  - get: H:PFD_COPLT_BUTTON_PRESSED_3 # COPILOT PFD BUTTON 3
+  - get: H:PFD_COPLT_BUTTON_PRESSED_4 # COPILOT PFD BUTTON 4
+  - get: H:PFD_COPLT_BUTTON_PRESSED_5 # COPILOT PFD BUTTON 5
+  - get: H:PFD_COPLT_BUTTON_PRESSED_6 # COPILOT PFD BUTTON 6
+  - get: H:PFD_COPLT_BUTTON_PRESSED_7 # COPILOT PFD BUTTON 7
+  - get: H:PFD_COPLT_BUTTON_PRESSED_8 # COPILOT PFD BUTTON 8
+  - get: H:PFD_COPLT_BUTTON_PRESSED_9 # COPILOT PFD BUTTON 9
+  - get: H:PFD_COPLT_BUTTON_PRESSED_10 # COPILOT PFD BUTTON 10
+  - get: H:PFD_COPLT_BUTTON_PRESSED_11 # COPILOT PFD BUTTON 11
+  - get: H:PFD_COPLT_BUTTON_PRESSED_12 # COPILOT PFD BUTTON 12
+  - get: H:PFD_COPLT_BUTTON_PRESSED_13 # COPILOT PFD BUTTON 13
+  - get: H:PFD_COPLT_BUTTON_PRESSED_14 # COPILOT PFD BUTTON 14
+  - get: H:PFD_COPLT_BUTTON_PRESSED_15 # COPILOT PFD BUTTON 15
+  - get: H:PFD_COPLT_BUTTON_PRESSED_16 # COPILOT PFD BUTTON 16
+  - get: H:MD_MAP_TOGGLE_ROTATION # MAP ROTATION BTN
+  - get: H:PFD_COPLT_BUTTON_PRESSED_17 # COPILOT PFD BUTTON 17
+  - get: H:PFD_COPLT_BUTTON_PRESSED_18 # COPILOT PFD BUTTON 18
+  - get: H:PFD_COPLT_BUTTON_PRESSED_19 # COPILOT PFD BUTTON 19
+  - get: H:PFD_COPLT_BUTTON_PRESSED_20 # COPILOT PFD BUTTON 20
+  - get: H:PFD_COPLT_BUTTON_PRESSED_21 # COPILOT PFD BUTTON 21
+  - get: H:PFD_COPLT_BUTTON_PRESSED_22 # COPILOT PFD BUTTON 22
+  - get: H:PFD_COPLT_BUTTON_PRESSED_23 # COPILOT PFD BUTTON 23
+  - get: H:PFD_COPLT_BUTTON_PRESSED_24 # COPILOT PFD BUTTON 24
+  - get: H:PFD_COPLT_BUTTON_PRESSED_25 # COPILOT PFD BUTTON 25
+  - get: H:PFD_COPLT_BUTTON_PRESSED_26 # COPILOT PFD BUTTON 26
+#### COPILOT MFD ####
+  - get: L:MH60_MAIN_COPILOT_SCREEN_MFD_KNOB # COPILOT MFD KNOB DAY/NIGHT
+    set: |
+      switch (value) {
+        case 0: return '(>B:INSTRUMENT_MAIN_COPILOT_SCREEN_MFD_KNOB_ONE)'
+        case 1: return '(>B:INSTRUMENT_MAIN_COPILOT_SCREEN_MFD_KNOB_two)'
+        case 2: return '(>B:INSTRUMENT_MAIN_COPILOT_SCREEN_MFD_KNOB_three)'
+        default:
+          return ''
+      }
+  - get: L:MH60_MD_2_BRT_HELD # MFD 2 BRT HELD
+  - get: H:H60_MD_2_BUTTON_1 # MFD 2 BUTTON 1
+  - get: L:MH60_IS_MD_BASE, bool # MFD 2 BASE
+  - get: H:H60_MD_2_BUTTON_2 # MFD 2 BUTTON 2
+  - get: H:H60_MD_2_BUTTON_3 # MFD 2 BUTTON 3 (ZOOM, B2, B9, RDR, INTG, ESM, OVLY BTNS all use this )
+  - get: H:PG_UP # MFD 2 PG UP
+  - get: H:PG_DN # MFD 2 PG DOWN 
+  - get: H:MD_ACK # MFD 2 ACK
+  - get: H:H60_MD_2_BUTTON_10 # MFD 2 BUTTON 10 WCA
+  - get: H:H60_MD_2_BUTTON_11 # MFD 2 BUTTON 11 DIAG 
+  - get: H:H60_MD_2_BUTTON_20 # MFD 2 BUTTON 20 PLAN
+  - get: H:H60_MD_2_BUTTON_13 # MFD 2 BUTTON 13 MAP
+  - get: H:H60_MD_2_BUTTON_15 # MFD 2 BUTTON 15 FLIR
+  - get: H:H60_MD_2_BUTTON_35 # MFD 2 BUTTON 35 ACST
+  - get: H:H60_MD_2_BUTTON_21 # MFD 2 BUTTON 21 TACT 
+  - get: L:MH60_FLIR_LAYER # FLIR LAYER (L1, L2, L3 BTN's)
+
+
+########### MISCELLANEOUS ITEMS ###########
+#### LANDING GEAR - TW LOCK - DOORS - YOKES ####
+  - get: B:LANDING_GEAR_PARKINGBRAKE
+    set: (>B:LANDING_GEAR_PARKINGBRAKE_Set)
+  - get: L:MH60_CENTER_CONSOLE_TAIL_WHEEL_LOCK_SWITCH, bool # TAIL WHEEL LOCK SWITCH
+    set: (>B:INSTRUMENT_CENTER_CONSOLE_TAIL_WHEEL_LOCK_SWITCH_Set)
+  - get: L:MH60_crew_copilot, bool # CREW COPILOT SWITCH
+    set: (>B:INSTRUMENT_Plane043_Detached11_Set)
+  - get: L:MH60_Right_Window # RIGHT WINDOW SWITCH
+    set: (>B:UNKNOWN_DOOR_R_SW_TOGGLE_Set)
+  - get: L:MH60_Left_Window # LEFT WINDOW SWITCH
+    set: (>B:UNKNOWN_DOOR_L_SW_TOGGLE_Set)
+  - get: L:MH60_Right_Door # RIGHT DOOR SWITCH
+    set: (>B:UNKNOWN_DOOR_R_S_TOGGLE_Set)
+  - get: L:MH60_Left_Door # LEFT DOOR SWITCH
+    set: (>B:UNKNOWN_DOOR_L_S_TOGGLE_Set)
+  - get: L:cyclic_l_hider, bool # CYCLIC L HIDER SWITCH 
+  - get: L:cyclic_r_hider, bool # CYCLIC R HIDER SWITCH 
+  - get: L:joystick_wpnrel_guard_r, bool # JOYSTICK WPNREL GUARD R SWITCH 
+  - get: L:joystick_wpnrel_guard_l, bool # JOYSTICK WPNREL GUARD L SWITCH 
+  - get: L:MH60_Beam_roll, number # BEAM ROLL SWITCH
+  - get: L:MH60_Beam_pitch, number # BEAM PITCH SWITCH
+  - get: L:MH60_AUTOPILOT_TARGET_HEADING, degrees # AUTOPILOT TARGET HEADING SWITCH
+  - get: L:hcu_mh60_pilot, bool # HCU PILOT SWITCH
+  - get: L:hcu_mh60_copilot, bool # HCU COPILOT 
+#### EXTERNAL ITEMS WALKAROUND ####
+  - get: A:COVER ON:0, Bool
+    set: 0 (>K:COVER_SET)
+  - get: A:COVER ON:1, Bool
+    set: 1 (>K:COVER_SET)
+  - get: A:COVER ON:2, Bool
+    set: 2 (>K:COVER_SET)
+  - get: A:COVER ON:3, Bool
+    set: 3 (>K:COVER_SET)  
+  - get: L:1:XMLVAR_cnd_mh60s_1, number 
+  - get: L:1:XMLVAR_cnd_mh60s_2, number # EXTERNAL ITEMS WALKAROUND
+  - get: L:1:XMLVAR_wirecutter_mh60s, number # EXTERNAL ITEMS WALKAROUND
+  - get: L:1:XMLVAR_cnd_mh60r_1, number # EXTERNAL ITEMS WALKAROUND
+  - get: L:1:XMLVAR_cnd_mh60r_2, number # EXTERNAL ITEMS WALKAROUND
+  - get: L:1:XMLVAR_cnd_mh60r_3, number # EXTERNAL ITEMS WALKAROUND
+  - get: L:1:XMLVAR_cnd_mh60r_4, number # EXTERNAL ITEMS WALKAROUND
+  - get: L:1:XMLVAR_cnd_mh60r_5, number # EXTERNAL ITEMS WALKAROUND
+  - get: L:1:XMLVAR_cnd_avionics_1, number # EXTERNAL ITEMS WALKAROUND
+  - get: L:1:XMLVAR_cnd_avionics_2, number # EXTERNAL ITEMS WALKAROUND
+  - get: L:1:XMLVAR_cnd_avionics_3, number # EXTERNAL ITEMS WALKAROUND
+  - get: L:1:XMLVAR_wirecutter_mh60r, number # EXTERNAL ITEMS WALKAROUND
+  - get: L:1:XMLVAR_cnd_flir_mh60r, number # EXTERNAL ITEMS WALKAROUND
+############### PEDESTAL PANEL RIGHT ###############
+#### CDU PILOT PANEL #### 
+  - get: L:KEYSET_PLT_BUTTON_PRESSED # COMMON VAR IN ALL INPUT EVENTS except H: Events
+  - get: H:KS_SEL
+  - get: H:KS_ENT  
+  - get: H:ARROW_UP
+  - get: H:ARROW_DOWN
+  - get: H:RANGE_UP
+  - get: H:RANGE_DOWN
+  - get: H:MD_ACK
+#### ESC PILOT PANEL ####   
+  - get: LL:MH60_ECS_PNL_HOT_COLD_SWITCH, bool # HOT/COLD SWITCH
+    set: (>B:INSTRUMENT_ECS_PNL_HOT_COLD_SWITCH_Set)
+  - get: L:MH60_ECS_PNL_FLOW_SWITCH, bool # FLOW SWITCH
+    set: (>B:INSTRUMENT_ECS_PNL_FLOW_SWITCH_Set)
+  - get: L:MH60_ECS_PNL_MODE_SWITCH, bool # MODE SWITCH  
+#### ANVIS PILOT PANEL ####   
+  - get: L:MH60_ANVIS_PNL_COPILOT_DIM_SWITCH, bool # COPILOT DIM SWITCH
+    set: (>B:INSTRUMENT_ANVIS_PNL_COPILOT_DIM_SWITCH_Set)
+  - get: L:MH60_ANVIS_PNL_PILOT_DIM_SWITCH, bool # PILOT DIM SWITCH
+    set: (>B:INSTRUMENT_ANVIS_PNL_PILOT_DIM_SWITCH_Set)
+  - get: L:MH60_ANVIS_PNL_P_PGM_SWITCH, bool # P PGM SWITCH
+    set: (>B:INSTRUMENT_ANVIS_PNL_P_PGM_SWITCH_Set)
+  - get: L:MH60_ANVIS_PNL_1_4_DCLT_SWITCH, bool # 1/4 DCLT SWITCH
+    set: (>B:INSTRUMENT_ANVIS_PNL_1_4_DCLT_SWITCH_Set)
+  - get: L:MH60_ANVIS_PNL_BIT_ACK_SWITCH, bool # BIT ACK SWITCH
+    set: (>B:INSTRUMENT_ANVIS_PNL_BIT_ACK_SWITCH_Set)    
+  - get: L:MH60_ANVIS_PNL_ALT_P_R_DEC_NXT_SWITCH # ALT P R DEC NXT SWITCH
+    set: |
+      switch (value) {
+          case  0: return '(>B:INSTRUMENT_ANVIS_PNL_ALT_P_R_DEC_NXT_SWITCH_ONE)'
+          case  1: return '(>B:INSTRUMENT_ANVIS_PNL_ALT_P_R_DEC_NXT_SWITCH_two)'
+          case  2: return '(>B:INSTRUMENT_ANVIS_PNL_ALT_P_R_DEC_NXT_SWITCH_three)'
+          default: return ''
+      } 
+  - get: L:MH60_ANVIS_PNL_ALT_P_R_INC_SEL_SWITCH # ALT P R INC SEL SWITCH
+    set: (B:INSTRUMENT_ANVIS_PNL_ALT_P_R_INC_SEL_SWITCH_Set)
+  - get: L:MH60_ANVIS_PNL_ADJ_SWITCH, bool # ADJ SWITCH
+    set: (>B:INSTRUMENT_ANVIS_PNL_ADJ_SWITCH_Set)
+#### FUEL MANAGEMENT PANEL #### 
+  - get: L:MH60_FUEL_MGMT_PNL_DUMP_BUTTON_GUARD, bool # DUMP BUTTON GUARD
+    set: (>B:INSTRUMENT_FUEL_MGMT_PNL_DUMP_BUTTON_GUARD_Set)
+  - get: L:MH60_FUEL_MGMT_PNL_DUMP_BUTTON_LIT, bool # DUMP BUTTON
+    set: (>B:INSTRUMENT_FUEL_MGMT_PNL_DUMP_BUTTON_LIT_Set)
+  - get: L:MH60_FUEL_MGMT_PNL_DUMP_TXFR_BUTTON_LIT, bool # DUMP TXFR BUTTON
+    set: (>B:INSTRUMENT_FUEL_MGMT_PNL_DUMP_TXFR_BUTTON_LIT_Set)
+  - get: L:MH60_FUEL_MGMT_PNL_XFR_INT_AUX, bool # XFR INT AUX
+    set: (>B:INSTRUMENT_FUEL_MGMT_PNL_XFR_INT_AUX_Set)
+  - get: L:FUELSYSTEM_PUMP1_SEL # FUEL SYSTEM PUMP 1 SEL   
+  - get: L:MH60_FUEL_MGMT_PNL_XFR_EXT_AUX_BUTTON_LIT, bool # XFR EXT AUX BUTTON
+    set: (>B:INSTRUMENT_FUEL_MGMT_PNL_XFR_EXT_AUX_BUTTON_LIT_Set)
+  - get: L:FUELSYSTEM_INBD_SEL # FUEL SYSTEM INBD SEL
+  - get: L:MH60_FUEL_MGMT_PNL_PRECHECK_BUTTON_LIT, bool # PRECHECK BUTTON
+    set: (>B:INSTRUMENT_FUEL_MGMT_PNL_PRECHECK_BUTTON_LIT_Set)
+  - get: L:FUELSYSTEM_PRI_SEL # FUEL SYSTEM PRI SEL
+  - get: L:MH6_FUELSYSTEM_BOOST_PUMP_1 # FUEL SYSTEM BOOST PUMP 1
+  - get: L:MH6_FUELSYSTEM_BOOST_PUMP_2 # FUEL SYSTEM BOOST PUMP 2
+
+############### PEDESTAL PANEL MIDDLE ###############
+#### AFCS AUTOPLOT PANEL ####
+  - get: L:MH60_AFCS_CTRL_PANEL_SAS_1_BUTTON_LIT, bool # SAS 1
+    set: (>B:INSTRUMENT_AFCS_CTRL_PANEL_SAS_1_BUTTON_LIT_Set)
+  - get: L:MH60_AFCS_CTRL_PANEL_SAS_2_BUTTON_LIT, bool # SAS 2
+    set: (>B:INSTRUMENT_AFCS_CTRL_PANEL_SAS_2_BUTTON_LIT_Set)
+  - get: L:MH60_AFCS_CTRL_PANEL_TRIM_BUTTON_LIT, bool # TRIM
+    set: (>B:INSTRUMENT_AFCS_CTRL_PANEL_TRIM_BUTTON_LIT_Set)
+  - get: L:MH60_AFCS_CTRL_PANEL_AUTO_PLT_BUTTON_LIT, bool # AUTO PLT
+    set: (>B:INSTRUMENT_AFCS_CTRL_PANEL_AUTO_PLT_BUTTON_LIT_Set)
+  - get: B:INSTRUMENT_AFCS_CTRL_PANEL_RDR_ALT_BUTTON_LIT # RDR ALT
+    set: (>B:INSTRUMENT_AFCS_CTRL_PANEL_RDR_ALT_BUTTON_LIT_Set)
+  - get: B:INSTRUMENT_AFCS_CTRL_PANEL_BARO_ALT_BUTTON_LIT # BARO ALT
+    set: (>B:INSTRUMENT_AFCS_CTRL_PANEL_BARO_ALT_BUTTON_LIT_Set)
+  - get: L:AUTOPILOT_BARO_ALT_HOLD # BARO ALT HOLD (MAY NOT BE NEEDED)
+  - get: B:INSTRUMENT_AFCS_CTRL_PANEL_APPR_HVR_BUTTON # APPROACH HVR
+    set: (>B:INSTRUMENT_AFCS_CTRL_PANEL_APPR_HVR_BUTTON_Set)
+  - get: B:INSTRUMENT_AFCS_CTRL_PANEL_CREW_HVR_BUTTON_LIT # CREW HVR
+    set: (>B:INSTRUMENT_AFCS_CTRL_PANEL_CREW_HVR_BUTTON_LIT_Set)
+  - get: L:MH60_AFCS_CTRL_PANEL_HVR_ALT_KNOB # HVR ALT KNOB
+  - get: B:INSTRUMENT_AFCS_CTRL_PANEL_DEPART_BUTTON_LIT, bool # DEPART BTN
+    set: (>B:INSTRUMENT_AFCS_CTRL_PANEL_DEPART_BUTTON_LIT_Set)
+  - get: L:MH60_AFCS_CTRL_PANEL_LONG_VEL_KNOB # LONG VEL KNOB
+  - get: L:MH60_AFCS_CTRL_PANEL_LAT_VEL_KNOB # LAT VEL KNOB
+  - get: B:INSTRUMENT_AFCS_CTRL_PANEL_SAS_BOOST_GUARD # SAS BOOST
+    set: (>B:INSTRUMENT_AFCS_CTRL_PANEL_SAS_BOOST_GUARD_Set)
+  - get: B:INSTRUMENT_AFCS_CTRL_PANEL_SAS_BOOST_BUTTON_LIT, bool # SAS BOOST BTN
+    set: (>B:INSTRUMENT_AFCS_CTRL_PANEL_SAS_BOOST_BUTTON_LIT_Set)
+  - get: B:INSTRUMENT_AFCS_CTRL_PANEL_CMPTR_PWR_RESET_GUARD # CMPTR RESET
+    set: (>B:INSTRUMENT_AFCS_CTRL_PANEL_CMPTR_PWR_RESET_GUARD_Set)
+  - get: B:INSTRUMENT_AFCS_CTRL_PANEL_CMPTR_PWR_RESET_BUTTON_LIT, bool # CMPTR RESET BTN
+  - get: B:INSTRUMENT_AFCS_CTRL_PANEL_FAIL_ADV_CPLR_CORD_C_1_AUG_BUTTON, bool # CPLR CORD
+    set: (>B:INSTRUMENT_AFCS_CTRL_PANEL_FAIL_ADV_CPLR_CORD_C_1_AUG_BUTTON_Set)
+  - get: L:MH60_AFCS_CTRL_PANEL_FAIL_ADV_SAS_1_SAS_2_BIAS_TRIM_BUTTON, bool # SAS TRIM
+    set: (>B:INSTRUMENT_AFCS_CTRL_PANEL_FAIL_ADV_SAS_1_SAS_2_BIAS_TRIM_BUTTON_Set)
+  - get: L:MH60_AFCS_CTRL_PANEL_FAIL_ADV_ARKNL_ADVSY_BUTTON_LIT, bool # ARKNL ADVSY 
+    set: (>B:INSTRUMENT_AFCS_CTRL_PANEL_FAIL_ADV_ARKNL_ADVSY_BUTTON_LIT_Set)
+#### AMCM COUPLER PANEL ####
+  - get: L:MH60_AMCM-COUPLER-PANEL_TOW-HDG-BUTTON-LIT, bool # TOW-HDG BUTTON
+    set: (>B:INSTRUMENT_AMCM-COUPLER-PANEL_TOW-HDG-BUTTON-LIT_Set)
+  - get: L:MH60_AMCM-COUPLER-PANEL_TENS-BUTTON-LIT, bool # TOW-TENS BUTTON
+    set: (>B:INSTRUMENT_AMCM-COUPLER-PANEL_TENS-BUTTON-LIT_Set)
+  - get: L:MH60_AMCM-COUPLER-PANEL_TOW-ND-SPEED-BUTTON-LIT, bool # TOW-GRN SPEED BUTTON 
+    set: (>B:INSTRUMENT_AMCM-COUPLER-PANEL_GND-SPEED-BUTTON-LIT_Set)
+  - get: L:MH60_AMCM-COUPLER-PANEL_TREACK-BUTTON-LIT, bool # TOW-TRACK BUTTON (MISPELL FOR TRACK)
+    set: (>B:INSTRUMENT_AMCM-COUPLER-PANEL_TREACK-BUTTON-LIT_Set)
+  - get: L:MH60_AMCM-COUPLER-PANEL_FAIL-ADV-BUTTON-LIT, bool # FAIL-ADV BUTTON
+#### STABILATOR PANEL ####
+  - get: L:MH60_STAB_PANEL_MAN_SLEW_SWITCH # MAN SLEW SWITCH
+    set: (>B:INSTRUMENT_STAB_PANEL_MAN_SLEW_SWITCH_Set)
+  - get: L:MH60_MANUAL_STAB_POS, percent # MANUAL STAB POS VAR   
+  - get: L:MH60_STAB_PANEL_TEST_BUTTON_LIT # TEST BUTTON
+    set: (>B:INSTRUMENT_STAB_PANEL_TEST_BUTTON_LIT_Set)
+  - get: L:MH60_STAB_PANEL_AUTO_CTRL_BUTTON_LIT # AUTO CONTROL BUTTON
+    set: (>B:INSTRUMENT_STAB_PANEL_AUTO_CTRL_BUTTON_LIT_Set)
+#### MISC SWITCH PANEL ####
+  - get: L:MH60_MISC_SW_PANEL_BACKUP_HYD_PUMP_SWITCH # BACKUP HYD PUMP SWITCH
+    set: (>B:INSTRUMENT_MISC_SW_PANEL_BACKUP_HYD_PUMP_SWITCH_Set)
+  - get: L:MH60_MISC_SW_PANEL_GUST_LOCK_SWITCH # GUST LOCK SWITCH
+    set: (>B:INSTRUMENT_MISC_SW_PANEL_GUST_LOCK_SWITCH_Set)
+  - get: L:MH60_MISC_SW_PANEL_TEST_BUTTON_LIT # TEST BUTTON
+    set: (>B:INSTRUMENT_MISC_SW_PANEL_TEST_BUTTON_LIT_Set)
+  - get: L:MH60_MISC_SW_PANEL_TAIL_SERVO_SWITCH, bool # TAIL SERVO SWITCH
+    set: (>B:INSTRUMENT_MISC_SW_PANEL_TAIL_SERVO_SWITCH_Set)
+#### JETTISON SWITCH PANEL #### 
+  - get: L:MH60_JETTISON_BUTTON # JETTISON BUTTON 
+    set: (>B:INSTRUMENT_JETTISON_PANEL_JETTISON_BUTTON_LIT_Set)  
+  - get: L:MH60_JETTISON_PANEL_KNOB # JETTISON PANEL KNOB
+  - get: L:MH60_JETTISON_PANEL_KNOB # JETTISON PANEL KNOB
+    set: |
+      switch (value) {
+          case  6: return '(>B:INSTRUMENT_JETTISON_PANEL_KNOB_ONE)'
+          case  5: return '(>B:INSTRUMENT_JETTISON_PANEL_KNOB_two)'
+          case  4: return '(>B:INSTRUMENT_JETTISON_PANEL_KNOB_three)'
+          case  3: return '(>B:INSTRUMENT_JETTISON_PANEL_KNOB_four)'
+          case  2: return '(>B:INSTRUMENT_JETTISON_PANEL_KNOB_five)'
+          case  1: return '(>B:INSTRUMENT_JETTISON_PANEL_KNOB_six)'
+          default: return ''
+      } 
+  - get: B:INSTRUMENT_JETTISON_PANEL_GUARD, bool # JETTISON PANEL GUARD
+    set: (>B:INSTRUMENT_JETTISON_PANEL_GUARD_Set)
+  - get: L:MH60_JETTISON_PANEL_SWITCH, bool # JETTISON PANEL SWITCH
+    set: (>B:INSTRUMENT_JETTISON_PANEL_SWITCH_Set)
+#### COMM PANEL ####  (Mostly "O" vars that can not be set on top KNOBS)
+  - get: L:MH60_ICS_PANEL_ICS1_NET_SWITCH # ICS-1NET SWITCH
+    set: |
+      switch (value) {
+          case  0: return '(>B:INSTRUMENT_ICS_PANEL_ICS1_NET_SWITCH_ONE)'
+          case  1: return '(>B:INSTRUMENT_ICS_PANEL_ICS1_NET_SWITCH_two)'
+          case  2: return '(>B:INSTRUMENT_ICS_PANEL_ICS1_NET_SWITCH_three)'
+          default: return ''
+      } 
+  - get: L:MH60_ICS_PANEL_ICS2_NET_SWITCH # ICS-2NET SWITCH
+    set: |
+      switch (value) {
+          case  0: return '(>B:INSTRUMENT_ICS_PANEL_ICS2_NET_SWITCH_ONE)'
+          case  1: return '(>B:INSTRUMENT_ICS_PANEL_ICS2_NET_SWITCH_two)'
+          case  2: return '(>B:INSTRUMENT_ICS_PANEL_ICS2_NET_SWITCH_three)'
+          default: return ''
+      }      
+  - get: L:OCP_RAD1_BUTTON # RAD-1 BUTTON
+  - get: L:OCP_RAD2_BUTTON # RAD-2 BUTTON
+  - get: L:OCP_RELAY_BUTTON # RELAY BUTTON
+  - get: L:OCP_DF_BUTTON # DF BUTTON
+  - get: B:INSTRUMENT_ICS_PANEL_EMER_GUARD, bool # ICS PANEL EMERGENCY GUARD
+    set: (>B:INSTRUMENT_ICS_PANEL_EMER_GUARD_Set)
+  - get: L:OCP_EMERG_BUTTON_BUTTON # ICS PANEL EMERGENCY BUTTON
+  - get: L:ICS_PANEL_RAD1_VOL_KNOB, number # RAD-1 VOL KNOB
+  - get: L:ICS_PANEL_RAD2_VOL_KNOB, number # RAD-2 VOL KNOB
+#### COMM VHF/UHF RADIO PANEL ####
+  - get: H:BRP_LSK1 # LSK-1
+  - get: H:BRP_LSK2 # LSK-2
+  - get: H:BRP_LSK3 # LSK-3
+  - get: H:BRP_BRT_UP # BRT UP
+  - get: H:BRP_BRT_DOWN # BRT DOWN
+  - get: H:BRP_RT # RT
+  - get: L:MH60_VHF_UHF_PNL_SQL_KNOB, bool # VHF/UHF PANEL SQL KNOB
+  - get: H:BRP_FREQ_KNOB_1_cw # FREQ KNOB 1 CW
+  - get: H:BRP_FREQ_KNOB_1_ccw # FREQ KNOB 1 CCW
+  - get: H:BRP_FREQ_KNOB_2_cw # FREQ KNOB 2 CW
+  - get: H:BRP_FREQ_KNOB_2_ccw # FREQ KNOB 2 CCW
+  - get: H:BRP_FREQ_KNOB_3_cw # FREQ KNOB 3 CW
+  - get: H:BRP_FREQ_KNOB_3_ccw # FREQ KNOB 3 CCW
+  - get: H:BRP_FREQ_KNOB_4_cw # FREQ KNOB 4 CW
+  - get: H:BRP_FREQ_KNOB_4_ccw # FREQ KNOB 4 CCW
+  - get: H:BRP_FREQ_KNOB_5_cw # FREQ KNOB 5 CW
+  - get: H:BRP_FREQ_KNOB_5_ccw # FREQ KNOB 5 CCW
+  - get: H:BRP_ENTER # ENTER
+  - get: L:VHF_UHF_PNL_ADF_KNOB_ANIM # ADF KNOB ANIM
+  - get: L:VHF_UHF_PNL_ADF_KNOB_ANIM_PULL # ADF KNOB ANIM PULL
+  - get: H:BRP_CHAN_KNOB_cw # CHAN KNOB CW
+  - get: H:BRP_CHAN_KNOB_ccw # CHAN KNOB CCW
+  - get: L:VHF_UHF_PNL_MAN_KNOB_ANIM # MAN KNOB ANIM
+  - get: L:VHF_UHF_PNL_MAN_KNOB_ANIM_PULL # MAN KNOB ANIM PULL
+  - get: B:INSTRUMENT_CNT_CNSLE_HEELS_GUARD, bool # CNT CNSLE HEELS GUARD
+    set: (>B:INSTRUMENT_CNT_CNSLE_HEELS_GUARD_Set)
+  - get: L:MH60_CNT_CNSLE_HEELS_SWITCH, bool # CNT CNSLE HEELS SWITCH
+    set: (>B:INSTRUMENT_CNT_CNSLE_HEELS_SWITCH_Set)
+############### PEDESTAL PANEL LEFT ###############
+#### ACI PANEL ####
+  - get: B:INSTRUMENT_ACI-PNL-MASTER-ARM-GUARD, bool # ACI PANEL MASTER ARM GUARD
+    set: (>B:INSTRUMENT_ACI-PNL-MASTER-ARM-GUARD_Set)
+  - get: L:MH60_ACI-PNL-MASTER-ARM-BUTTON-LIT, bool # ACI PANEL MASTER ARM BUTTON
+#    set: (>B:INSTRUMENT_ACI-PNL-MASTER-ARM-BUTTON-LIT_Set)
+  - get: L:MH60_ACI-PNL-LASER-SELECT-BUTTON-LIT, bool # ACI PANEL LASER SELECT SWITCH
+    set: (>B:INSTRUMENT_ACI-PNL-LASER-SELECT-BUTTON-LIT_Set)
+  - get: H:SONOBUOY_LAUNCH # SONOBUOY LAUNCH
+  - get: L:MH60_ACI-PNL-SAFE_SWITCH, bool # ACI PANEL SAFE SWITCH
+    set: (>B:INSTRUMENT_ACI-PNL-SAFE-SWITCH_Set)
+#### CONT MON PANEL #### (CMPTR 2, EGI 1&2 do not work because of Duplicated vars)
+  - get: L:MH60_CONT_MON_PNL_CMPTR_PWR_1_SWTICH, bool # CONT MON PANEL CMPTR PWR 1 SWITCH
+  - get: L:MH60_CONT_MON_PNL_CMPTR_PWR_2_SWITCH, bool # CONT MON PANEL CMPTR PWR 2 SWITCH
+  - get: L:MH60_CONT_MON_PNL_EGI_PWR_1_SWITCH, bool # CONT MON PANEL EGI PWR 1 SWITCH
+  - get: L:MH60_CONT_MON_PNL_EGI_PWR_2_SWITCH, bool # CONT MON PANEL EGI PWR 2 SWITCH
+  - get: L:MH60_CONT_MON_PNL_MSN_PWR_SWITCH, bool # CONT MON PANEL MSN PWR SWITCH
+    set: (>B:INSTRUMENT_CONT_MON_PNL_MSN_PWR_SWITCH_Set)
+  - get: L:MH60_CONT_MON_PNL_ISD_PWR_SWITCH, bool # CONT MON PANEL ISD PWR SWITCH
+    set: (>B:INSTRUMENT_CONT_MON_PNL_ISD_PWR_SWITCH_Set)
+  - get: B:INSTRUMENT_CONT_MON_PNL_DATA_ZERO_GUARD # CONT MON PANEL DATA ZERO GUARD
+    set: (>B:INSTRUMENT_CONT_MON_PNL_DATA_ZERO_GUARD_Set)
+  - get: L:MH60_CONT_MON_PNL_DATA_ZERO_SWITCH, bool # CONT MON PANEL DATA ZERO SWITCH
+    set: (>B:INSTRUMENT_CONT_MON_PNL_DATA_ZERO_SWITCH_Set)  
+#### BLADE CONTROL & DEICE PANEL ####
+  - get: L:MH60_BLADEFOLD_MASTER_SWITCH, bool # BLADEFOLD MASTER SWITCH
+    set: (>B:INSTRUMENT_BLADEFOLD_MASTER_SWITCH_Set)
+  - get: L:MH60_BLADEFOLD_BLADEFOLD_SWITCH_DISABLED # BLADEFOLD SWITCH DISABLED
+    set: |
+      switch (value) {
+          case  0: return '(>B:INSTRUMENT_BLADEFOLD_BLADEFOLD_SWITCH_ONE)'
+          case  1: return '(>B:INSTRUMENT_BLADEFOLD_BLADEFOLD_SWITCH_two)'
+          case  2: return '(>B:INSTRUMENT_BLADEFOLD_BLADEFOLD_SWITCH_three)'
+          default: return ''
+      } 
+  - get: L:MH60_BLADE_DEICE_TEST_PNL_KNOB # BLADEFOLD DEICE TEST PANEL KNOB
+    set: |
+      switch (value) {
+          case  1: return '(>B:INSTRUMENT_BLADE_DEICE_TEST_PNL_KNOB_ONE)'
+          case  2: return '(>B:INSTRUMENT_BLADE_DEICE_TEST_PNL_KNOB_two)'
+          case  3: return '(>B:INSTRUMENT_BLADE_DEICE_TEST_PNL_KNOB_three)'
+          case  4: return '(>B:INSTRUMENT_BLADE_DEICE_TEST_PNL_KNOB_four)'
+          case  5: return '(>B:INSTRUMENT_BLADE_DEICE_TEST_PNL_KNOB_five)'
+          default: return ''
+      } 
+  - get: L:MH60_BLADE_DEICE_PNL_SWITCH # BLADEFOLD DEICE PANEL SWITCH
+    set: |
+      switch (value) {
+          case  0: return '(>B:INSTRUMENT_BLADE_DEICE_PNL_SWITCH_ONE)'
+          case  1: return '(>B:INSTRUMENT_BLADE_DEICE_PNL_SWITCH_two)'
+          case  2: return '(>B:INSTRUMENT_BLADE_DEICE_PNL_SWITCH_three)'
+          default: return ''
+      } 
+  - get: L:MH60_BLADE_DEICE_PNL_KNOB # BLADEFOLD DEICE TEST PANEL KNOB
+    set: |
+      switch (value) {
+          case  1: return '(>B:INSTRUMENT_BLADE_DEICE_PNL_KNOB_ONE)'
+          case  2: return '(>B:INSTRUMENT_BLADE_DEICE_PNL_KNOB_two)'
+          case  3: return '(>B:INSTRUMENT_BLADE_DEICE_PNL_KNOB_three)'
+          case  4: return '(>B:INSTRUMENT_BLADE_DEICE_PNL_KNOB_four)'
+          default: return ''
+      } 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

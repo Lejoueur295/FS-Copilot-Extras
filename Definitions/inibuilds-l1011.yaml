@@ -1,0 +1,2693 @@
+# Original author: https://discord.com/channels/1454265644416765974/1489575800608002229/1522033210228342784
+# Updated: 2026-12-05 21:52:53
+
+include:
+  - modules/FSDT_GSX.yaml
+  - modules/payload.yaml
+  #- modules/fuel.yaml old fuel system, will not work
+  - modules/AS_GNS530.yaml
+shared:
+#DOORS
+  - get: A:INTERACTIVE POINT GOAL:0, Bool
+    set: "1 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: A:INTERACTIVE POINT GOAL:1, Bool
+    set: "2 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: A:INTERACTIVE POINT GOAL:2, Bool
+    set: "3 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: A:INTERACTIVE POINT GOAL:3, Bool
+    set: "4 (>K:TOGGLE_AIRCRAFT_EXIT)" 
+  - get: A:INTERACTIVE POINT GOAL:4, Bool
+    set: "5 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: A:INTERACTIVE POINT GOAL:5, Bool
+    set: "6 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: A:INTERACTIVE POINT GOAL:6, Bool
+    set: "7 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: A:INTERACTIVE POINT GOAL:7, Bool
+    set: "8 (>K:TOGGLE_AIRCRAFT_EXIT)" 
+  - get: A:INTERACTIVE POINT GOAL:8, Bool
+    set: "9 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: A:INTERACTIVE POINT GOAL:9, Bool
+    set: "10 (>K:TOGGLE_AIRCRAFT_EXIT)" 
+  - get: A:INTERACTIVE POINT GOAL:10, Bool
+    set: "11 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: L:INI_POTENTIOMTER_14
+#CBs
+  - get: L:V_C_Breaker_001
+  - get: L:V_C_Breaker_002
+  - get: L:V_C_Breaker_003
+  - get: L:V_C_Breaker_004
+  - get: L:V_C_Breaker_005
+  - get: L:V_C_Breaker_006
+  - get: L:V_C_Breaker_007
+  - get: L:V_C_Breaker_008
+  - get: L:V_C_Breaker_009
+  - get: L:V_C_Breaker_010
+  - get: L:V_C_Breaker_011
+  - get: L:V_C_Breaker_012
+  - get: L:V_C_Breaker_013
+  - get: L:V_C_Breaker_014
+  - get: L:V_C_Breaker_015
+  - get: L:V_C_Breaker_016
+  - get: L:V_C_Breaker_017
+  - get: L:V_C_Breaker_018
+  - get: L:V_C_Breaker_019
+  - get: L:V_C_Breaker_020
+  - get: L:V_C_Breaker_021
+  - get: L:V_C_Breaker_022
+  - get: L:V_C_Breaker_023
+  - get: L:V_C_Breaker_024
+  - get: L:V_C_Breaker_025
+  - get: L:V_C_Breaker_026
+  - get: L:V_C_Breaker_027
+  - get: L:V_C_Breaker_028
+  - get: L:V_C_Breaker_029
+  - get: L:V_C_Breaker_030
+  - get: L:V_C_Breaker_031
+  - get: L:V_C_Breaker_032
+  - get: L:V_C_Breaker_033
+  - get: L:V_C_Breaker_034
+  - get: L:V_C_Breaker_035
+  - get: L:V_C_Breaker_036
+  - get: L:V_C_Breaker_037
+  - get: L:V_C_Breaker_038
+  - get: L:V_C_Breaker_039
+  - get: L:V_C_Breaker_040
+  - get: L:V_C_Breaker_041
+  - get: L:V_C_Breaker_042
+  - get: L:V_C_Breaker_043
+  - get: L:V_C_Breaker_044
+  - get: L:V_C_Breaker_045
+  - get: L:V_C_Breaker_046
+  - get: L:V_C_Breaker_047
+  - get: L:V_C_Breaker_048
+  - get: L:V_C_Breaker_049
+  - get: L:V_C_Breaker_050
+  - get: L:V_C_Breaker_051
+  - get: L:V_C_Breaker_052
+  - get: L:V_C_Breaker_053
+  - get: L:V_C_Breaker_054
+  - get: L:V_C_Breaker_055
+  - get: L:V_C_Breaker_056
+  - get: L:V_C_Breaker_057
+  - get: L:V_C_Breaker_058
+  - get: L:V_C_Breaker_059
+  - get: L:V_C_Breaker_060
+  - get: L:V_C_Breaker_061
+  - get: L:V_C_Breaker_062
+  - get: L:V_C_Breaker_063
+  - get: L:V_C_Breaker_064
+  - get: L:V_C_Breaker_065
+  - get: L:V_C_Breaker_066
+  - get: L:V_C_Breaker_067
+  - get: L:V_C_Breaker_068
+  - get: L:V_C_Breaker_069
+  - get: L:V_C_Breaker_070
+  - get: L:V_C_Breaker_071
+  - get: L:V_C_Breaker_072
+  - get: L:V_C_Breaker_073
+  - get: L:V_C_Breaker_074
+  - get: L:V_C_Breaker_075
+  - get: L:V_C_Breaker_076
+  - get: L:V_C_Breaker_077
+  - get: L:V_C_Breaker_078
+  - get: L:V_C_Breaker_079
+  - get: L:V_C_Breaker_080
+  - get: L:V_C_Breaker_081
+  - get: L:V_C_Breaker_082
+  - get: L:V_C_Breaker_083
+  - get: L:V_C_Breaker_084
+  - get: L:V_C_Breaker_085
+  - get: L:V_C_Breaker_086
+  - get: L:V_C_Breaker_087
+  - get: L:V_C_Breaker_088
+  - get: L:V_C_Breaker_089
+  - get: L:V_C_Breaker_090
+  - get: L:V_C_Breaker_091
+  - get: L:V_C_Breaker_092
+  - get: L:V_C_Breaker_093
+  - get: L:V_C_Breaker_094
+  - get: L:V_C_Breaker_095
+  - get: L:V_C_Breaker_096
+  - get: L:V_C_Breaker_097
+  - get: L:V_C_Breaker_098
+  - get: L:V_C_Breaker_099
+  - get: L:V_C_Breaker_100
+  - get: L:V_C_Breaker_101
+  - get: L:V_C_Breaker_102
+  - get: L:V_C_Breaker_103
+  - get: L:V_C_Breaker_104
+  - get: L:V_C_Breaker_105
+  - get: L:V_C_Breaker_106
+  - get: L:V_C_Breaker_107
+  - get: L:V_C_Breaker_108
+  - get: L:V_C_Breaker_109
+  - get: L:V_C_Breaker_110
+  - get: L:V_C_Breaker_111
+  - get: L:V_C_Breaker_112
+  - get: L:V_C_Breaker_113
+  - get: L:V_C_Breaker_114
+  - get: L:V_C_Breaker_115
+  - get: L:V_C_Breaker_116
+  - get: L:V_C_Breaker_117
+  - get: L:V_C_Breaker_118
+  - get: L:V_C_Breaker_119
+  - get: L:V_C_Breaker_120
+  - get: L:V_C_Breaker_121
+  - get: L:V_C_Breaker_122
+  - get: L:V_C_Breaker_123
+  - get: L:V_C_Breaker_124
+  - get: L:V_C_Breaker_125
+  - get: L:V_C_Breaker_126
+  - get: L:V_C_Breaker_127
+  - get: L:V_C_Breaker_128
+  - get: L:V_C_Breaker_129
+  - get: L:V_C_Breaker_130
+  - get: L:V_C_Breaker_131
+  - get: L:V_C_Breaker_132
+  - get: L:V_C_Breaker_133
+  - get: L:V_C_Breaker_134
+  - get: L:V_C_Breaker_135
+  - get: L:V_C_Breaker_136
+  - get: L:V_C_Breaker_137
+  - get: L:V_C_Breaker_138
+  - get: L:V_C_Breaker_139
+  - get: L:V_C_Breaker_140
+  - get: L:V_C_Breaker_141
+  - get: L:V_C_Breaker_142
+  - get: L:V_C_Breaker_143
+  - get: L:V_C_Breaker_144
+  - get: L:V_C_Breaker_145
+  - get: L:V_C_Breaker_146
+  - get: L:V_C_Breaker_147
+  - get: L:V_C_Breaker_148
+  - get: L:V_C_Breaker_149
+  - get: L:V_C_Breaker_150
+  - get: L:V_C_Breaker_151
+  - get: L:V_C_Breaker_152
+  - get: L:V_C_Breaker_153
+  - get: L:V_C_Breaker_154
+  - get: L:V_C_Breaker_155
+  - get: L:V_C_Breaker_156
+  - get: L:V_C_Breaker_157
+  - get: L:V_C_Breaker_158
+  - get: L:V_C_Breaker_159
+  - get: L:V_C_Breaker_160
+  - get: L:V_C_Breaker_161
+  - get: L:V_C_Breaker_162
+  - get: L:V_C_Breaker_163
+  - get: L:V_C_Breaker_164
+  - get: L:V_C_Breaker_165
+  - get: L:V_C_Breaker_166
+  - get: L:V_C_Breaker_167
+  - get: L:V_C_Breaker_168
+  - get: L:V_C_Breaker_169
+  - get: L:V_C_Breaker_170
+  - get: L:V_C_Breaker_171
+  - get: L:V_C_Breaker_172
+  - get: L:V_C_Breaker_173
+  - get: L:V_C_Breaker_174
+  - get: L:V_C_Breaker_175
+  - get: L:V_C_Breaker_176
+  - get: L:V_C_Breaker_177
+  - get: L:V_C_Breaker_178
+  - get: L:V_C_Breaker_179
+  - get: L:V_C_Breaker_180
+  - get: L:V_C_Breaker_181
+  - get: L:V_C_Breaker_182
+  - get: L:V_C_Breaker_183
+  - get: L:V_C_Breaker_184
+  - get: L:V_C_Breaker_185
+  - get: L:V_C_Breaker_186
+  - get: L:V_C_Breaker_187
+  - get: L:V_C_Breaker_188
+  - get: L:V_C_Breaker_189
+  - get: L:V_C_Breaker_190
+  - get: L:V_C_Breaker_191
+  - get: L:V_C_Breaker_192
+  - get: L:V_C_Breaker_193
+  - get: L:V_C_Breaker_194
+  - get: L:V_C_Breaker_195
+  - get: L:V_C_Breaker_196
+  - get: L:V_C_Breaker_197
+  - get: L:V_C_Breaker_198
+  - get: L:V_C_Breaker_199
+  - get: L:V_C_Breaker_200
+  - get: L:V_C_Breaker_201
+  - get: L:V_C_Breaker_202
+  - get: L:V_C_Breaker_203
+  - get: L:V_C_Breaker_204
+  - get: L:V_C_Breaker_205
+  - get: L:V_C_Breaker_206
+  - get: L:V_C_Breaker_207
+  - get: L:V_C_Breaker_208
+  - get: L:V_C_Breaker_209
+  - get: L:V_C_Breaker_210
+  - get: L:V_C_Breaker_211
+  - get: L:V_C_Breaker_212
+  - get: L:V_C_Breaker_213
+  - get: L:V_C_Breaker_214
+  - get: L:V_C_Breaker_215
+  - get: L:V_C_Breaker_216
+  - get: L:V_C_Breaker_217
+  - get: L:V_C_Breaker_218
+  - get: L:V_C_Breaker_219
+  - get: L:V_C_Breaker_220
+  - get: L:V_C_Breaker_221
+  - get: L:V_C_Breaker_222
+  - get: L:V_C_Breaker_223
+  - get: L:V_C_Breaker_224
+  - get: L:V_C_Breaker_225
+  - get: L:V_C_Breaker_226
+  - get: L:V_C_Breaker_227
+  - get: L:V_C_Breaker_228
+  - get: L:V_C_Breaker_229
+  - get: L:V_C_Breaker_230
+  - get: L:V_C_Breaker_231
+  - get: L:V_C_Breaker_232
+  - get: L:V_C_Breaker_233
+  - get: L:V_C_Breaker_234
+  - get: L:V_C_Breaker_235
+  - get: L:V_C_Breaker_236
+  - get: L:V_C_Breaker_237
+  - get: L:V_C_Breaker_238
+  - get: L:V_C_Breaker_239
+  - get: L:V_C_Breaker_240
+  - get: L:V_C_Breaker_241
+  - get: L:V_C_Breaker_242
+  - get: L:V_C_Breaker_243
+  - get: L:V_C_Breaker_244
+  - get: L:V_C_Breaker_245
+  - get: L:V_C_Breaker_246
+  - get: L:V_C_Breaker_247
+  - get: L:V_C_Breaker_248
+  - get: L:V_C_Breaker_249
+  - get: L:V_C_Breaker_250
+  - get: L:V_C_Breaker_251
+  - get: L:V_C_Breaker_252
+  - get: L:V_C_Breaker_253
+  - get: L:V_C_Breaker_254
+  - get: L:V_C_Breaker_255
+  - get: L:V_C_Breaker_256
+  - get: L:V_C_Breaker_257
+  - get: L:V_C_Breaker_258
+  - get: L:V_C_Breaker_259
+  - get: L:V_C_Breaker_260
+  - get: L:V_C_Breaker_261
+  - get: L:V_C_Breaker_262
+  - get: L:V_C_Breaker_263
+  - get: L:V_C_Breaker_264
+  - get: L:V_C_Breaker_265
+  - get: L:V_C_Breaker_266
+  - get: L:V_C_Breaker_267
+  - get: L:V_C_Breaker_268
+  - get: L:V_C_Breaker_269
+  - get: L:V_C_Breaker_270
+  - get: L:V_C_Breaker_271
+  - get: L:V_C_Breaker_272
+  - get: L:V_C_Breaker_273
+  - get: L:V_C_Breaker_274
+  - get: L:V_C_Breaker_275
+  - get: L:V_C_Breaker_276
+  - get: L:V_C_Breaker_277
+  - get: L:V_C_Breaker_278
+  - get: L:V_C_Breaker_279
+  - get: L:V_C_Breaker_280
+  - get: L:V_C_Breaker_281
+  - get: L:V_C_Breaker_282
+  - get: L:V_C_Breaker_283
+  - get: L:V_C_Breaker_284
+  - get: L:V_C_Breaker_285
+  - get: L:V_C_Breaker_286
+  - get: L:V_C_Breaker_287
+  - get: L:V_C_Breaker_288
+  - get: L:V_C_Breaker_289
+  - get: L:V_C_Breaker_290
+  - get: L:V_C_Breaker_291
+  - get: L:V_C_Breaker_292
+  - get: L:V_C_Breaker_293
+  - get: L:V_C_Breaker_294
+  - get: L:V_C_Breaker_295
+  - get: L:V_C_Breaker_296
+  - get: L:V_C_Breaker_297
+  - get: L:V_C_Breaker_298
+  - get: L:V_C_Breaker_299
+  - get: L:V_C_Breaker_300
+  - get: L:V_C_Breaker_301
+  - get: L:V_C_Breaker_302
+  - get: L:V_C_Breaker_303
+  - get: L:V_C_Breaker_304
+  - get: L:V_C_Breaker_305
+  - get: L:V_C_Breaker_306
+  - get: L:V_C_Breaker_307
+  - get: L:V_C_Breaker_308
+  - get: L:V_C_Breaker_309
+  - get: L:V_C_Breaker_310
+  - get: L:V_C_Breaker_311
+  - get: L:V_C_Breaker_312
+  - get: L:V_C_Breaker_313
+  - get: L:V_C_Breaker_314
+  - get: L:V_C_Breaker_315
+  - get: L:V_C_Breaker_316
+  - get: L:V_C_Breaker_317
+  - get: L:V_C_Breaker_318
+  - get: L:V_C_Breaker_319
+  - get: L:V_C_Breaker_320
+  - get: L:V_C_Breaker_321
+  - get: L:V_C_Breaker_322
+  - get: L:V_C_Breaker_323
+  - get: L:V_C_Breaker_324
+  - get: L:V_C_Breaker_325
+  - get: L:V_C_Breaker_326
+  - get: L:V_C_Breaker_327
+  - get: L:V_C_Breaker_328
+  - get: L:V_C_Breaker_329
+  - get: L:V_C_Breaker_330
+  - get: L:V_C_Breaker_331
+  - get: L:V_C_Breaker_332
+  - get: L:V_C_Breaker_333
+  - get: L:V_C_Breaker_334
+  - get: L:V_C_Breaker_335
+  - get: L:V_C_Breaker_336
+  - get: L:V_C_Breaker_337
+  - get: L:V_C_Breaker_338
+  - get: L:V_C_Breaker_339
+  - get: L:V_C_Breaker_340
+  - get: L:V_C_Breaker_341
+  - get: L:V_C_Breaker_342
+  - get: L:V_C_Breaker_343
+  - get: L:V_C_Breaker_344
+  - get: L:V_C_Breaker_345
+  - get: L:V_C_Breaker_346
+  - get: L:V_C_Breaker_347
+  - get: L:V_C_Breaker_348
+  - get: L:V_C_Breaker_349
+  - get: L:V_C_Breaker_350
+  - get: L:V_C_Breaker_351
+  - get: L:V_C_Breaker_352
+  - get: L:V_C_Breaker_353
+  - get: L:V_C_Breaker_354
+  - get: L:V_C_Breaker_355
+  - get: L:V_C_Breaker_356
+  - get: L:V_C_Breaker_357
+  - get: L:V_C_Breaker_358
+  - get: L:V_C_Breaker_359
+  - get: L:V_C_Breaker_360
+  - get: L:V_C_Breaker_361
+  - get: L:V_C_Breaker_362
+  - get: L:V_C_Breaker_363
+  - get: L:V_C_Breaker_364
+  - get: L:V_C_Breaker_365
+  - get: L:V_C_Breaker_366
+  - get: L:V_C_Breaker_367
+  - get: L:V_C_Breaker_368
+  - get: L:V_C_Breaker_369
+  - get: L:V_C_Breaker_370
+  - get: L:V_C_Breaker_371
+  - get: L:V_C_Breaker_372
+  - get: L:V_C_Breaker_373
+  - get: L:V_C_Breaker_374
+  - get: L:V_C_Breaker_375
+  - get: L:V_C_Breaker_376
+  - get: L:V_C_Breaker_377
+  - get: L:V_C_Breaker_378
+  - get: L:V_C_Breaker_379
+  - get: L:V_C_Breaker_380
+  - get: L:V_C_Breaker_381
+  - get: L:V_C_Breaker_382
+  - get: L:V_C_Breaker_383
+  - get: L:V_C_Breaker_384
+  - get: L:V_C_Breaker_385
+  - get: L:V_C_Breaker_386
+  - get: L:V_C_Breaker_387
+  - get: L:V_C_Breaker_388
+  - get: L:V_C_Breaker_389
+  - get: L:V_C_Breaker_390
+  - get: L:V_C_Breaker_391
+  - get: L:V_C_Breaker_392
+  - get: L:V_C_Breaker_393
+  - get: L:V_C_Breaker_394
+  - get: L:V_C_Breaker_395
+  - get: L:V_C_Breaker_396
+  - get: L:V_C_Breaker_397
+  - get: L:V_C_Breaker_398
+  - get: L:V_C_Breaker_399
+  - get: L:V_C_Breaker_400
+  - get: L:V_C_Breaker_401
+  - get: L:V_C_Breaker_402
+  - get: L:V_C_Breaker_403
+  - get: L:V_C_Breaker_404
+  - get: L:V_C_Breaker_405
+  - get: L:V_C_Breaker_406
+  - get: L:V_C_Breaker_407
+  - get: L:V_C_Breaker_408
+  - get: L:V_C_Breaker_409
+  - get: L:V_C_Breaker_410
+  - get: L:V_C_Breaker_411
+  - get: L:V_C_Breaker_412
+  - get: L:V_C_Breaker_413
+  - get: L:V_C_Breaker_414
+  - get: L:V_C_Breaker_415
+  - get: L:V_C_Breaker_416
+  - get: L:V_C_Breaker_417
+  - get: L:V_C_Breaker_418
+  - get: L:V_C_Breaker_419
+  - get: L:V_C_Breaker_420
+  - get: L:V_C_Breaker_421
+  - get: L:V_C_Breaker_422
+  - get: L:V_C_Breaker_423
+  - get: L:V_C_Breaker_424
+  - get: L:V_C_Breaker_425
+  - get: L:V_C_Breaker_426
+  - get: L:V_C_Breaker_427
+  - get: L:V_C_Breaker_428
+  - get: L:V_C_Breaker_429
+  - get: L:V_C_Breaker_430
+  - get: L:V_C_Breaker_431
+  - get: L:V_C_Breaker_432
+  - get: L:V_C_Breaker_433
+  - get: L:V_C_Breaker_434
+  - get: L:V_C_Breaker_435
+  - get: L:V_C_Breaker_436
+  - get: L:V_C_Breaker_437
+  - get: L:V_C_Breaker_438
+  - get: L:V_C_Breaker_439
+  - get: L:V_C_Breaker_440
+  - get: L:V_C_Breaker_441
+  - get: L:V_C_Breaker_442
+  - get: L:V_C_Breaker_443
+  - get: L:V_C_Breaker_444
+  - get: L:V_C_Breaker_445
+  - get: L:V_C_Breaker_446
+  - get: L:V_C_Breaker_447
+  - get: L:V_C_Breaker_448
+  - get: L:V_C_Breaker_449
+  - get: L:V_C_Breaker_450
+  - get: L:V_C_Breaker_451
+  - get: L:V_C_Breaker_452
+  - get: L:V_C_Breaker_453
+  - get: L:V_C_Breaker_454
+  - get: L:V_C_Breaker_455
+  - get: L:V_C_Breaker_456
+  - get: L:V_C_Breaker_457
+  - get: L:V_C_Breaker_458
+  - get: L:V_C_Breaker_459
+  - get: L:V_C_Breaker_460
+  - get: L:V_C_Breaker_461
+  - get: L:V_C_Breaker_462
+  - get: L:V_C_Breaker_463
+  - get: L:V_C_Breaker_464
+  - get: L:V_C_Breaker_465
+  - get: L:V_C_Breaker_466
+  - get: L:V_C_Breaker_467
+  - get: L:V_C_Breaker_468
+  - get: L:V_C_Breaker_469
+  - get: L:V_C_Breaker_470
+  - get: L:V_C_Breaker_471
+  - get: L:V_C_Breaker_472
+  - get: L:V_C_Breaker_473
+  - get: L:V_C_Breaker_474
+  - get: L:V_C_Breaker_475
+  - get: L:V_C_Breaker_476
+  - get: L:V_C_Breaker_477
+  - get: L:V_C_Breaker_478
+  - get: L:V_C_Breaker_479
+  - get: L:V_C_Breaker_480
+  - get: L:V_C_Breaker_481
+  - get: L:V_C_Breaker_482
+  - get: L:V_C_Breaker_483
+  - get: L:V_C_Breaker_484
+  - get: L:V_C_Breaker_485
+  - get: L:V_C_Breaker_486
+  - get: L:V_C_Breaker_487
+  - get: L:V_C_Breaker_488
+  - get: L:V_C_Breaker_489
+  - get: L:V_C_Breaker_490
+  - get: L:V_C_Breaker_491
+  - get: L:V_C_Breaker_492
+  - get: L:V_C_Breaker_493
+  - get: L:V_C_Breaker_494
+  - get: L:V_C_Breaker_495
+  - get: L:V_C_Breaker_496
+  - get: L:V_C_Breaker_497
+  - get: L:V_C_Breaker_498
+  - get: L:V_C_Breaker_499
+  - get: L:V_C_Breaker_500
+  - get: L:V_C_Breaker_501
+  - get: L:V_C_Breaker_502
+  - get: L:V_C_Breaker_503
+  - get: L:V_C_Breaker_504
+  - get: L:V_C_Breaker_505
+  - get: L:V_C_Breaker_506
+  - get: L:V_C_Breaker_507
+  - get: L:V_C_Breaker_508
+  - get: L:V_C_Breaker_509
+  - get: L:V_C_Breaker_510
+  - get: L:V_C_Breaker_511
+  - get: L:V_C_Breaker_512
+  - get: L:V_C_Breaker_513
+  - get: L:V_C_Breaker_514
+  - get: L:V_C_Breaker_515
+  - get: L:V_C_Breaker_516
+  - get: L:V_C_Breaker_517
+  - get: L:V_C_Breaker_518
+  - get: L:V_C_Breaker_519
+  - get: L:V_C_Breaker_520
+  - get: L:V_C_Breaker_521
+  - get: L:V_C_Breaker_522
+  - get: L:V_C_Breaker_523
+  - get: L:V_C_Breaker_524
+  - get: L:V_C_Breaker_525
+  - get: L:V_C_Breaker_526
+  - get: L:V_C_Breaker_527
+  - get: L:V_C_Breaker_528
+  - get: L:V_C_Breaker_529
+  - get: L:V_C_Breaker_530
+  - get: L:V_C_Breaker_531
+  - get: L:V_C_Breaker_532
+  - get: L:V_C_Breaker_533
+  - get: L:V_C_Breaker_534
+  - get: L:V_C_Breaker_535
+  - get: L:V_C_Breaker_536
+  - get: L:V_C_Breaker_537
+  - get: L:V_C_Breaker_538
+  - get: L:V_C_Breaker_539
+  - get: L:V_C_Breaker_540
+  - get: L:V_C_Breaker_541
+  - get: L:V_C_Breaker_542
+  - get: L:V_C_Breaker_543
+  - get: L:V_C_Breaker_544
+  - get: L:V_C_Breaker_545
+  - get: L:V_C_Breaker_546
+  - get: L:V_C_Breaker_547
+  - get: L:V_C_Breaker_548
+  - get: L:V_C_Breaker_549
+  - get: L:V_C_Breaker_550
+  - get: L:V_C_Breaker_551
+  - get: L:V_C_Breaker_552
+  - get: L:V_C_Breaker_553
+  - get: L:V_C_Breaker_554
+  - get: L:V_C_Breaker_555
+  - get: L:V_C_Breaker_556
+  - get: L:V_C_Breaker_557
+  - get: L:V_C_Breaker_558
+  - get: L:V_C_Breaker_559
+  - get: L:V_C_Breaker_560
+  - get: L:V_C_Breaker_561
+  - get: L:V_C_Breaker_562
+  - get: L:V_C_Breaker_563
+  - get: L:V_C_Breaker_564
+  - get: L:V_C_Breaker_565
+  - get: L:V_C_Breaker_566
+  - get: L:V_C_Breaker_567
+  - get: L:V_C_Breaker_568
+  - get: L:V_C_Breaker_569
+  - get: L:V_C_Breaker_570
+  - get: L:V_C_Breaker_571
+  - get: L:V_C_Breaker_572
+  - get: L:V_C_Breaker_573
+  - get: L:V_C_Breaker_574
+  - get: L:V_C_Breaker_575
+  - get: L:V_C_Breaker_576
+  - get: L:V_C_Breaker_577
+  - get: L:V_C_Breaker_578
+  - get: L:V_C_Breaker_579
+  - get: L:V_C_Breaker_580
+  - get: L:V_C_Breaker_581
+  - get: L:V_C_Breaker_582
+  - get: L:V_C_Breaker_583
+  - get: L:V_C_Breaker_584
+  - get: L:V_C_Breaker_585
+  - get: L:V_C_Breaker_586
+  - get: L:V_C_Breaker_587
+  - get: L:V_C_Breaker_588
+  - get: L:V_C_Breaker_589
+  - get: L:V_C_Breaker_590
+  - get: L:V_C_Breaker_591
+  - get: L:V_C_Breaker_592
+  - get: L:V_C_Breaker_593
+  - get: L:V_C_Breaker_594
+  - get: L:V_C_Breaker_595
+  - get: L:V_C_Breaker_596
+  - get: L:V_C_Breaker_597
+  - get: L:V_C_Breaker_598
+  - get: L:V_C_Breaker_599
+  - get: L:V_C_Breaker_600
+  - get: L:V_C_Breaker_601
+  - get: L:V_C_Breaker_602
+  - get: L:V_C_Breaker_603
+  - get: L:V_C_Breaker_604
+  - get: L:V_C_Breaker_605
+  - get: L:V_C_Breaker_606
+  - get: L:V_C_Breaker_607
+  - get: L:V_C_Breaker_608
+  - get: L:V_C_Breaker_609
+  - get: L:V_C_Breaker_610
+  - get: L:V_C_Breaker_611
+  - get: L:V_C_Breaker_612
+  - get: L:V_C_Breaker_613
+  - get: L:V_C_Breaker_614
+  - get: L:V_C_Breaker_615
+  - get: L:V_C_Breaker_616
+  - get: L:V_C_Breaker_617
+  - get: L:V_C_Breaker_618
+  - get: L:V_C_Breaker_619
+  - get: L:V_C_Breaker_620
+  - get: L:V_C_Breaker_621
+  - get: L:V_C_Breaker_622
+  - get: L:V_C_Breaker_623
+  - get: L:V_C_Breaker_624
+  - get: L:V_C_Breaker_625
+  - get: L:V_C_Breaker_626
+  - get: L:V_C_Breaker_627
+  - get: L:V_C_Breaker_628
+  - get: L:V_C_Breaker_629
+  - get: L:V_C_Breaker_630
+  - get: L:V_C_Breaker_631
+  - get: L:V_C_Breaker_632
+  - get: L:V_C_Breaker_633
+  - get: L:V_C_Breaker_634
+  - get: L:V_C_Breaker_635
+  - get: L:V_C_Breaker_636
+  - get: L:V_C_Breaker_637
+  - get: L:V_C_Breaker_638
+  - get: L:V_C_Breaker_639
+  - get: L:V_C_Breaker_640
+  - get: L:V_C_Breaker_641
+  - get: L:V_C_Breaker_642
+  - get: L:V_C_Breaker_643
+  - get: L:V_C_Breaker_644
+  - get: L:V_C_Breaker_645
+  - get: L:V_C_Breaker_646
+  - get: L:V_C_Breaker_647
+  - get: L:V_C_Breaker_648
+  - get: L:V_C_Breaker_649
+  - get: L:V_C_Breaker_650
+  - get: L:V_C_Breaker_651
+  - get: L:V_C_Breaker_652
+  - get: L:V_C_Breaker_653
+  - get: L:V_C_Breaker_654
+  - get: L:V_C_Breaker_655
+  - get: L:V_C_Breaker_656
+  - get: L:V_C_Breaker_657
+  - get: L:V_C_Breaker_658
+  - get: L:V_C_Breaker_659
+  - get: L:V_C_Breaker_660
+  - get: L:V_C_Breaker_661
+  - get: L:V_C_Breaker_662
+  - get: L:V_C_Breaker_663
+  - get: L:V_C_Breaker_664
+  - get: L:V_C_Breaker_665
+  - get: L:V_C_Breaker_666
+  - get: L:V_C_Breaker_667
+  - get: L:V_C_Breaker_668
+  - get: L:V_C_Breaker_669
+  - get: L:V_C_Breaker_670
+  - get: L:V_C_Breaker_671
+  - get: L:V_C_Breaker_672
+  - get: L:V_C_Breaker_673
+  - get: L:V_C_Breaker_674
+  - get: L:V_C_Breaker_675
+  - get: L:V_C_Breaker_676
+  - get: L:V_C_Breaker_677
+  - get: L:V_C_Breaker_678
+  - get: L:V_C_Breaker_679
+  - get: L:V_C_Breaker_680
+  - get: L:V_C_Breaker_681
+  - get: L:V_C_Breaker_682
+  - get: L:V_C_Breaker_683
+  - get: L:V_C_Breaker_684
+  - get: L:V_C_Breaker_685
+  - get: L:V_C_Breaker_686
+  - get: L:V_C_Breaker_687
+  - get: L:V_C_Breaker_688
+  - get: L:V_C_Breaker_689
+  - get: L:V_C_Breaker_690
+  - get: L:V_C_Breaker_691
+  - get: L:V_C_Breaker_692
+  - get: L:V_C_Breaker_693
+  - get: L:V_C_Breaker_694
+  - get: L:V_C_Breaker_695
+  - get: L:V_C_Breaker_696
+  - get: L:V_C_Breaker_697
+  - get: L:V_C_Breaker_698
+  - get: L:V_C_Breaker_699
+  - get: L:V_C_Breaker_700
+  - get: L:V_C_Breaker_701
+  - get: L:V_C_Breaker_702
+  - get: L:V_C_Breaker_703
+  - get: L:V_C_Breaker_704
+  - get: L:V_C_Breaker_705
+  - get: L:V_C_Breaker_706
+  - get: L:V_C_Breaker_707
+  - get: L:V_C_Breaker_708
+  - get: L:V_C_Breaker_709
+  - get: L:V_C_Breaker_710
+  - get: L:V_C_Breaker_711
+  - get: L:V_C_Breaker_712
+  - get: L:V_C_Breaker_713
+  - get: L:V_C_Breaker_714
+  - get: L:V_C_Breaker_715
+  - get: L:V_C_Breaker_716
+  - get: L:V_C_Breaker_717
+  - get: L:V_C_Breaker_718
+  - get: L:V_C_Breaker_719
+  - get: L:V_C_Breaker_720
+  - get: L:V_C_Breaker_721
+  - get: L:V_C_Breaker_722
+  - get: L:V_C_Breaker_723
+  - get: L:V_C_Breaker_724
+  - get: L:V_C_Breaker_725
+  - get: L:V_C_Breaker_726
+  - get: L:V_C_Breaker_727
+  - get: L:V_C_Breaker_728
+  - get: L:V_C_Breaker_729
+  - get: L:V_C_Breaker_730
+  - get: L:V_C_Breaker_731
+  - get: L:V_C_Breaker_732
+  - get: L:V_C_Breaker_733
+  - get: L:V_C_Breaker_734
+  - get: L:V_C_Breaker_735
+  - get: L:V_C_Breaker_736
+  - get: L:V_C_Breaker_737
+  - get: L:V_C_Breaker_738
+  - get: L:V_C_Breaker_739
+  - get: L:V_C_Breaker_740
+  - get: L:V_C_Breaker_741
+  - get: L:V_C_Breaker_742
+  - get: L:V_C_Breaker_743
+  - get: L:V_C_Breaker_744
+  - get: L:V_C_Breaker_745
+  - get: L:V_C_Breaker_746
+  - get: L:V_C_Breaker_747
+  - get: L:V_C_Breaker_748
+  - get: L:V_C_Breaker_749
+  - get: L:V_C_Breaker_750
+  - get: L:V_C_Breaker_751
+  - get: L:V_C_Breaker_753
+  - get: L:V_C_Breaker_754
+  - get: L:V_C_Breaker_755
+  - get: L:V_C_Breaker_756
+  - get: L:V_C_Breaker_757
+  - get: L:V_C_Breaker_758
+  - get: L:V_C_Breaker_759
+  - get: L:V_C_Breaker_760
+  - get: L:V_C_Breaker_761
+  - get: L:V_C_Breaker_762
+  - get: L:V_C_Breaker_763
+  - get: L:V_C_Breaker_764
+  - get: L:V_C_Breaker_765
+  - get: L:V_C_Breaker_766
+  - get: L:V_C_Breaker_767
+  - get: L:V_C_Breaker_768
+  - get: L:V_C_Breaker_769
+  - get: L:V_C_Breaker_770
+  - get: L:V_C_Breaker_771
+  - get: L:V_C_Breaker_772
+  - get: L:V_C_Breaker_773
+  - get: L:V_C_Breaker_774
+  - get: L:V_C_Breaker_775
+  - get: L:V_C_Breaker_776
+  - get: L:V_C_Breaker_777
+  - get: L:V_C_Breaker_778
+  - get: L:V_C_Breaker_779
+  - get: L:V_C_Breaker_780
+  - get: L:V_C_Breaker_781
+  - get: L:V_C_Breaker_782
+  - get: L:V_C_Breaker_783
+  - get: L:V_C_Breaker_784
+  - get: L:V_C_Breaker_785
+  - get: L:V_C_Breaker_786
+  - get: L:V_C_Breaker_787
+  - get: L:V_C_Breaker_788
+  - get: L:V_C_Breaker_789
+  - get: L:V_C_Breaker_790
+  - get: L:V_C_Breaker_791
+  - get: L:V_C_Breaker_792
+  - get: L:V_C_Breaker_793
+  - get: L:V_C_Breaker_794
+  - get: L:V_C_Breaker_795
+  - get: L:V_C_Breaker_796
+  - get: L:V_C_Breaker_797
+  - get: L:V_C_Breaker_798
+  - get: L:V_C_Breaker_799
+  - get: L:V_C_Breaker_800
+  - get: L:V_C_Breaker_801
+  - get: L:V_C_Breaker_802
+  - get: L:V_C_Breaker_803
+  - get: L:V_C_Breaker_804
+  - get: L:V_C_Breaker_805
+  - get: L:V_C_Breaker_806
+  - get: L:V_C_Breaker_807
+  - get: L:V_C_Breaker_808
+  - get: L:V_C_Breaker_809
+  - get: L:V_C_Breaker_811
+  - get: L:V_C_Breaker_812
+  - get: L:V_C_Breaker_813
+  - get: L:V_C_Breaker_814
+  - get: L:V_C_Breaker_815
+  - get: L:V_C_Breaker_816
+  - get: L:V_C_Breaker_817
+  - get: L:V_C_Breaker_818
+  - get: L:V_C_Breaker_819
+  - get: L:V_C_Breaker_820
+  - get: L:V_C_Breaker_821
+  - get: L:V_C_Breaker_822
+  - get: L:V_C_Breaker_823
+  - get: L:V_C_Breaker_825
+  - get: L:V_C_Breaker_826
+  - get: L:V_C_Breaker_827
+  - get: L:V_C_Breaker_828
+  - get: L:V_C_Breaker_829
+  - get: L:V_C_Breaker_830
+  - get: L:V_C_Breaker_831
+  - get: L:V_C_Breaker_833
+  - get: L:V_C_Breaker_834
+  - get: L:V_C_Breaker_835
+  - get: L:V_C_Breaker_836
+  - get: L:V_C_Breaker_837
+  - get: L:V_C_Breaker_838
+  - get: L:V_C_Breaker_839
+  - get: L:V_C_Breaker_840
+  - get: L:V_C_Breaker_841
+  - get: L:V_C_Breaker_842
+  - get: L:V_C_Breaker_843
+  - get: L:V_C_Breaker_844
+  - get: L:V_C_Breaker_845
+  - get: L:V_C_Breaker_846
+  - get: L:V_C_Breaker_847
+  - get: L:V_C_Breaker_848
+  - get: L:V_C_Breaker_849
+  - get: L:V_C_Breaker_850
+  - get: L:V_C_Breaker_851
+  - get: L:V_C_Breaker_852
+  - get: L:V_C_Breaker_853
+  - get: L:V_C_Breaker_854
+  - get: L:V_C_Breaker_855
+  - get: L:V_C_Breaker_856
+  - get: L:V_C_Breaker_857
+  - get: L:V_C_Breaker_858
+  - get: L:V_C_Breaker_859
+  - get: L:V_C_Breaker_864
+  - get: L:V_C_Breaker_865
+  - get: L:V_C_Breaker_866
+  - get: L:V_C_Breaker_867
+  - get: L:V_C_Breaker_868
+  - get: L:V_C_Breaker_869
+  - get: L:V_C_Breaker_870
+  - get: L:V_C_Breaker_871
+  - get: L:V_C_Breaker_872
+  - get: L:V_C_Breaker_873
+  - get: L:V_C_Breaker_874
+  - get: L:V_C_Breaker_875
+  - get: L:V_C_Breaker_876
+  - get: L:V_C_Breaker_877
+  - get: L:V_C_Breaker_878
+  - get: L:V_C_Breaker_879
+  - get: L:V_C_Breaker_880
+  - get: L:V_C_Breaker_881
+  - get: L:V_C_Breaker_884
+  - get: L:V_C_Breaker_885
+  - get: L:V_C_Breaker_886
+  - get: L:V_C_Breaker_887
+  - get: L:V_C_Breaker_888
+  - get: L:V_C_Breaker_889
+  - get: L:V_C_Breaker_891
+  - get: L:V_C_Breaker_892
+  - get: L:V_C_Breaker_893
+  - get: L:V_C_Breaker_894
+  - get: L:V_C_Breaker_895
+  - get: L:V_C_Breaker_896
+  - get: L:V_C_Breaker_897
+  - get: L:V_C_Breaker_898
+  - get: L:V_C_Breaker_899
+  - get: L:V_C_Breaker_900
+  - get: L:V_C_Breaker_901
+  - get: L:V_C_Breaker_902
+  - get: L:V_C_Breaker_903
+  - get: L:V_C_Breaker_904
+  - get: L:V_C_Breaker_905
+  - get: L:V_C_Breaker_906
+  - get: L:V_C_Breaker_907
+  - get: L:V_C_Breaker_908
+  - get: L:V_C_Breaker_909
+  - get: L:V_C_Breaker_910
+  - get: L:V_C_Breaker_911
+  - get: L:V_C_Breaker_912
+  - get: L:V_C_Breaker_913
+  - get: L:V_C_Breaker_914
+  - get: L:V_C_Breaker_915
+  - get: L:V_C_Breaker_916
+  - get: L:V_C_Breaker_917
+  - get: L:V_C_Breaker_918
+  - get: L:V_C_Breaker_919
+  - get: L:V_C_Breaker_921
+  - get: L:V_C_Breaker_922
+  - get: L:V_C_Breaker_923
+  - get: L:V_C_Breaker_924
+  - get: L:V_C_Breaker_925
+  - get: L:V_C_Breaker_926
+  - get: L:V_C_Breaker_927
+  - get: L:V_C_Breaker_928
+  - get: L:V_C_Breaker_929
+  - get: L:V_C_Breaker_930
+  - get: L:V_C_Breaker_931
+  - get: L:V_C_Breaker_932
+  - get: L:V_C_Breaker_933
+  - get: L:V_C_Breaker_934
+  - get: L:V_C_Breaker_935
+  - get: L:V_C_Breaker_936
+  - get: L:V_C_Breaker_937
+  - get: L:V_C_Breaker_938
+  - get: L:V_C_Breaker_939
+  - get: L:V_C_Breaker_940
+  - get: L:V_C_Breaker_941
+  - get: L:V_C_Breaker_942
+  - get: L:V_C_Breaker_943
+  - get: L:V_C_Breaker_944
+  - get: L:V_C_Breaker_945
+  - get: L:V_C_Breaker_946
+  - get: L:V_C_Breaker_947
+  - get: L:V_C_Breaker_948
+  - get: L:V_C_Breaker_949
+  - get: L:V_C_Breaker_950
+  - get: L:V_C_Breaker_951
+  - get: L:V_C_Breaker_952
+  - get: L:V_C_Breaker_955
+  - get: L:V_C_Breaker_958
+  - get: L:V_C_Breaker_959
+  - get: L:V_C_Breaker_960
+  - get: L:V_C_Breaker_961
+  - get: L:V_C_Breaker_962
+  - get: L:V_C_Breaker_963
+  - get: L:V_C_Breaker_964
+  - get: L:V_C_Breaker_965
+  - get: L:V_C_Breaker_966
+  - get: L:V_C_Breaker_967
+  - get: L:V_C_Breaker_968
+  - get: L:V_C_Breaker_969
+  - get: L:V_C_Breaker_970
+  - get: L:V_C_Breaker_971
+  - get: L:V_C_Breaker_972
+  - get: L:V_C_Breaker_973
+  - get: L:V_C_Breaker_974
+  - get: L:V_C_Breaker_975
+  - get: L:V_C_Breaker_976
+  - get: L:V_C_Breaker_977
+  - get: L:V_C_Breaker_978
+  - get: L:V_C_Breaker_979
+  - get: L:V_C_Breaker_982
+  - get: L:V_C_Breaker_983
+  - get: L:V_C_Breaker_984
+  - get: L:V_C_Breaker_985
+  - get: L:V_C_Breaker_986
+  - get: L:V_C_Breaker_987
+  - get: L:V_C_Breaker_988
+  - get: L:V_C_Breaker_989
+  - get: L:V_C_Breaker_990
+  - get: L:V_C_Breaker_991
+  - get: L:V_C_Breaker_992
+  - get: L:V_C_Breaker_993
+  - get: L:V_C_Breaker_994
+  - get: L:V_C_Breaker_995
+  - get: L:V_C_Breaker_996
+  - get: L:V_C_Breaker_997
+  - get: L:V_C_Breaker_998
+  - get: L:V_C_Breaker_999
+#why tf does every button send an html event? is the whole plane written with js?
+#Overhead Panel (does not include INS MSU)
+  #compass coupler 1
+  - get: L:ROTARY_COMPASS_1_SET
+  - get: L:SWITCH_COMPASS_1_MAG
+  - get: L:SWITCH_COMPASS_1_MAG
+    set: (>H:SWITCH_COMPASS_1_MAG)
+  #antiskid/autobrakes
+  - get: L:SWITCH_ANTISKID_ON
+  - get: L:SWITCH_ANTISKID_ON
+    set: (>H:SWITCH_ANTISKID_ON)
+  - get: L:SWITCH_ANTISKID_NORM_TEST_PUSH
+  - get: L:SWITCH_ANTISKID_NORM_TEST_PUSH
+    set: (>H:SWITCH_ANTISKID_NORM_TEST)
+  - get: L:SWITCH_ANTISKID_ALT_TEST_PUSH
+  - get: L:SWITCH_ANTISKID_ALT_TEST_PUSH
+    set: (>H:SWITCH_ANTISKID_ALT_TEST)
+  - get: L:SWITCH_AUTO_BRAKE_ARMED
+  - get: L:ROTARY_AUTO_BRAKE_MODE
+  #capt wiper
+  - get: L:ROTARY_CPT_WIPER
+  - get: L:SWITCH_CPT_REPELLANT_PUSH
+  - get: L:SWITCH_CPT_REPELLANT_PUSH
+    set: (>H:SWITCH_CPT_REPELLANT)
+  #engine fire handles
+  - get: L:HANDLE_FIRE_1
+  - get: L:HANDLE_FIRE_1
+    set: (>H:HANDLE_FIRE_1)
+  - get: L:HANDLE_FIRE_2
+  - get: L:HANDLE_FIRE_2
+    set: (>H:HANDLE_FIRE_2)
+  - get: L:HANDLE_FIRE_3
+  - get: L:HANDLE_FIRE_3
+    set: (>H:HANDLE_FIRE_3)
+  #flight control systems/actuators
+  - get: L:SWITCH_ACS_1
+  - get: L:SWITCH_ACS_1
+    set: (>H:SWITCH_ACS_1)
+  - get: L:SWITCH_ACS_2
+  - get: L:SWITCH_ACS_2
+    set: (>H:SWITCH_ACS_2)
+  - get: L:SWITCH_YAW_SAS_1
+  - get: L:SWITCH_YAW_SAS_1
+    set: (>H:SWITCH_YAW_SAS_1)
+  - get: L:SWITCH_YAW_SAS_2
+  - get: L:SWITCH_YAW_SAS_2
+    set: (>H:SWITCH_YAW_SAS_2)
+  - get: L:SWITCH_DLC_AUTO_1
+  - get: L:SWITCH_DLC_AUTO_1
+    set: (>H:SWITCH_DLC_AUTO_1)
+  - get: L:SWITCH_DLC_AUTO_2
+  - get: L:SWITCH_DLC_AUTO_2
+    set: (>H:SWITCH_DLC_AUTO_2)
+  - get: L:SWITCH_STALL_WARN_1
+  - get: L:SWITCH_STALL_WARN_1
+    set: (>H:SWITCH_STALL_WARN_1)
+  - get: L:SWITCH_STALL_WARN_2
+  - get: L:SWITCH_STALL_WARN_2
+    set: (>H:SWITCH_STALL_WARN_2)
+  - get: L:SWITCH_STALL_WARN_TEST_PUSH
+  - get: L:SWITCH_STALL_WARN_TEST_PUSH
+    set: (>H:SWITCH_STALL_WARN_TEST)
+  - get: L:SWITCH_ATS_1
+  - get: L:SWITCH_ATS_1
+    set: (>H:SWITCH_ATS_1)
+  - get: L:SWITCH_ATS_2
+  - get: L:SWITCH_ATS_2
+    set: (>H:SWITCH_ATS_2)
+  - get: L:SWITCH_PITCH_TRIM_1
+  - get: L:SWITCH_PITCH_TRIM_1
+    set: (>H:SWITCH_PITCH_TRIM_1)
+  - get: L:SWITCH_PITCH_TRIM_2
+  - get: L:SWITCH_PITCH_TRIM_2
+    set: (>H:SWITCH_PITCH_TRIM_2)
+  - get: L:SWITCH_MACH_TRIM_1
+  - get: L:SWITCH_MACH_TRIM_1
+    set: (>H:SWITCH_MACH_TRIM_1)
+  - get: L:SWITCH_MACH_TRIM_2
+  - get: L:SWITCH_MACH_TRIM_2
+    set: (>H:SWITCH_MACH_TRIM_2)
+  - get: L:SWITCH_PFCS_PITCH_1
+  - get: L:SWITCH_PFCS_PITCH_1
+    set: (>H:SWITCH_PFCS_PITCH_1)
+  - get: L:SWITCH_PFCS_PITCH_2
+  - get: L:SWITCH_PFCS_PITCH_2
+    set: (>H:SWITCH_PFCS_PITCH_2)
+  - get: L:SWITCH_PFCS_ROLL_1
+  - get: L:SWITCH_PFCS_ROLL_1
+    set: (>H:SWITCH_PFCS_ROLL_1)
+  - get: L:SWITCH_PFCS_ROLL_2
+  - get: L:SWITCH_PFCS_ROLL_2
+    set: (>H:SWITCH_PFCS_ROLL_2)
+  - get: L:GUARD_PFCS_RUDDER
+  - get: L:SWITCH_PFCS_RUDDER
+  - get: L:SWITCH_PFCS_RUDDER
+    set: (>H:SWITCH_PFCS_RUDDER)
+  - get: L:SWITCH_STABILIZER_A
+  - get: L:SWITCH_STABILIZER_A
+    set: (>H:SWITCH_STABILIZER_A)
+  - get: L:SWITCH_STABILIZER_B
+  - get: L:SWITCH_STABILIZER_B
+    set: (>H:SWITCH_STABILIZER_B)
+  - get: L:SWITCH_STABILIZER_C
+  - get: L:SWITCH_STABILIZER_C
+    set: (>H:SWITCH_STABILIZER_C)
+  - get: L:SWITCH_STABILIZER_D
+  - get: L:SWITCH_STABILIZER_D
+    set: (>H:SWITCH_STABILIZER_D)
+  - get: L:SWITCH_AILERON_L_OUTBD
+  - get: L:SWITCH_AILERON_L_OUTBD
+    set: (>H:SWITCH_AILERON_L_OUTBD)
+  - get: L:SWITCH_AILERON_L_INBD
+  - get: L:SWITCH_AILERON_L_INBD
+    set: (>H:SWITCH_AILERON_L_INBD)
+  - get: L:SWITCH_AILERON_R_INBD
+  - get: L:SWITCH_AILERON_R_INBD
+    set: (>H:SWITCH_AILERON_R_INBD)
+  - get: L:SWITCH_AILERON_R_OUTBD
+  - get: L:SWITCH_AILERON_R_OUTBD
+    set: (>H:SWITCH_AILERON_R_OUTBD)
+  - get: L:SWITCH_SPOILER_L56
+  - get: L:SWITCH_SPOILER_L56
+    set: (>H:SWITCH_SPOILER_L56)
+  - get: L:SWITCH_SPOILER_LR4
+  - get: L:SWITCH_SPOILER_LR4
+    set: (>H:SWITCH_SPOILER_LR4)
+  - get: L:SWITCH_SPOILER_LR1
+  - get: L:SWITCH_SPOILER_LR1
+    set: (>H:SWITCH_SPOILER_LR1)
+  - get: L:SWITCH_SPOILER_LR2
+  - get: L:SWITCH_SPOILER_LR2
+    set: (>H:SWITCH_SPOILER_LR2)
+  - get: L:SWITCH_SPOILER_LR3
+  - get: L:SWITCH_SPOILER_LR3
+    set: (>H:SWITCH_SPOILER_LR3)
+  - get: L:SWITCH_SPOILER_R56
+  - get: L:SWITCH_SPOILER_R56
+    set: (>H:SWITCH_SPOILER_R56)
+  #ctr pedestal floodlight
+  - get: L:ROTARY_PEDESTAL_FLOOD
+  #mach feel
+  - get: L:SWITCH_MACH_FEEL_1
+  - get: L:SWITCH_MACH_FEEL_1
+    set: (>H:SWITCH_MACH_FEEL_1)
+  - get: L:SWITCH_MACH_FEEL_2
+  - get: L:SWITCH_MACH_FEEL_2
+    set: (>H:SWITCH_MACH_FEEL_2)
+  - get: L:SWITCH_RUDDER_LIMITER
+  - get: L:SWITCH_RUDDER_LIMITER
+    set: (>H:SWITCH_RUDDER_LIMITER)
+  #cockpit voice recorder
+  - get: L:SWITCH_CVR_TEST_PUSH
+  - get: L:SWITCH_CVR_TEST_PUSH
+    set: (>H:SWITCH_CVR_TEST)
+  - get: L:SWITCH_CVR_ERASE_PUSH
+  - get: L:SWITCH_CVR_ERASE_PUSH
+    set: (>H:SWITCH_CVR_ERASE)
+  #engine start/ignition
+  - get: H:STARTER_0
+  - get: H:STARTER_1
+  - get: H:STARTER
+  - get: L:SWITCH_CONT_IGNITION
+    set: (>K:TURBINE_IGNITION_SWITCH_SET1)
+  - get: L:SWITCH_CONT_IGNITION
+    set: (>K:TURBINE_IGNITION_SWITCH_SET2)
+  - get: L:SWITCH_CONT_IGNITION
+    set: (>K:TURBINE_IGNITION_SWITCH_SET3)
+  - get: L:ROTARY_ENG_START_SEL
+  - get: L:SWITCH_GND_START_PUSH
+    set: 0 (>K:STARTER1_SET)
+  - get: L:SWITCH_GND_START_PUSH #ground start release
+    set: 0 (>K:STARTER2_SET)
+  - get: L:SWITCH_GND_START_PUSH
+    set: 0 (>K:STARTER3_SET)
+
+  - get: L:SWITCH_GND_START_ENG_1
+  - get: L:SWITCH_GND_START_ENG_1
+    set: (>H:STARTER)
+  - get: L:SWITCH_GND_START_ENG_2
+  - get: L:SWITCH_GND_START_ENG_2
+    set: (>H:STARTER)
+  - get: L:SWITCH_GND_START_ENG_3
+  - get: L:SWITCH_GND_START_ENG_3
+    set: (>H:STARTER)
+  - get: L:SWITCH_AIR_START_ENG_1
+  - get: L:SWITCH_AIR_START_ENG_1
+    set: (>H:SWITCH_AIR_START_ENG_1)
+  - get: L:SWITCH_AIR_START_ENG_2
+  - get: L:SWITCH_AIR_START_ENG_2
+    set: (>H:SWITCH_AIR_START_ENG_2)
+  - get: L:SWITCH_AIR_START_ENG_3
+  - get: L:SWITCH_AIR_START_ENG_3
+    set: (>H:SWITCH_AIR_START_ENG_3)
+  #standby instrument lights
+  - get: L:TOGGLE_INSTR_STBY_LIGHTS
+  - get: L:TOGGLE_INSTR_STBY_LIGHTS
+    set: (>H:TOGGLE_INSTR_STBY_LIGHTS)
+  #evacuation
+  - get: L:SWITCH_EVAC_HORN_PUSH
+  - get: L:SWITCH_EVAC_HORN_PUSH
+    set: (>H:SWITCH_EVAC_HORN)
+  - get: L:GUARD_EVAC_COMMAND
+  - get: L:SWITCH_EVAC_COMMAND
+  - get: L:SWITCH_EVAC_COMMAND
+    set: (>H:SWITCH_EVAC_COMMAND)
+  #pitot heat
+  - get: L:SWITCH_CPT_PITOT_HEAT
+  - get: L:SWITCH_CPT_PITOT_HEAT
+    set: (>H:SWITCH_CPT_PITOT_HEAT)
+  - get: L:SWITCH_PITOT_MAST_LIGHT_PUSH
+  - get: L:SWITCH_PITOT_MAST_LIGHT_PUSH
+    set: (>H:SWITCH_PITOT_MAST_LIGHT)
+  - get: L:SWITCH_FO_PITOT_HEAT
+  - get: L:SWITCH_FO_PITOT_HEAT
+    set: (>H:SWITCH_FO_PITOT_HEAT)
+  - get: L:SWITCH_PROBE_HEAT
+  - get: L:SWITCH_PROBE_HEAT
+    set: (>H:SWITCH_PROBE_HEAT)
+  - get: L:SWITCH_ALPHA_HEAT
+  - get: L:SWITCH_ALPHA_HEAT
+    set: (>H:SWITCH_ALPHA_HEAT)
+  #window heat
+  - get: L:SWITCH_ANTI_ICE_CPT
+  - get: L:SWITCH_ANTI_ICE_CPT
+    set: (>H:SWITCH_ANTI_ICE_CPT)
+  - get: L:SWITCH_ANTI_ICE_DEFOG
+  - get: L:SWITCH_ANTI_ICE_DEFOG
+    set: (>H:SWITCH_ANTI_ICE_DEFOG)
+  - get: L:SWITCH_ANTI_ICE_TEST_PUSH
+  - get: L:SWITCH_ANTI_ICE_TEST_PUSH
+    set: (>H:SWITCH_ANTI_ICE_TEST)
+  - get: L:SWITCH_ANTI_ICE_FO
+  - get: L:SWITCH_ANTI_ICE_FO
+    set: (>H:SWITCH_ANTI_ICE_FO)
+  - get: L:SWITCH_ANTI_ICE_L_REAR
+  - get: L:SWITCH_ANTI_ICE_L_REAR
+    set: (>H:SWITCH_ANTI_ICE_L_REAR)
+  - get: L:SWITCH_ANTI_ICE_L_FWD
+  - get: L:SWITCH_ANTI_ICE_L_FWD
+    set: (>H:SWITCH_ANTI_ICE_L_FWD)
+  - get: L:SWITCH_ANTI_ICE_R_FWD
+  - get: L:SWITCH_ANTI_ICE_R_FWD
+    set: (>H:SWITCH_ANTI_ICE_R_FWD)
+  - get: L:SWITCH_ANTI_ICE_R_REAR
+  - get: L:SWITCH_ANTI_ICE_R_REAR
+    set: (>H:SWITCH_ANTI_ICE_R_REAR)
+  #wing anti-ice
+  - get: L:SWITCH_ANTI_ICE_LEFT_AUTO
+  - get: L:SWITCH_ANTI_ICE_LEFT_AUTO
+    set: (>H:SWITCH_ANTI_ICE_LEFT_AUTO)
+  - get: L:SWITCH_ANTI_ICE_LEFT_MAN
+  - get: L:SWITCH_ANTI_ICE_LEFT_MAN
+    set: (>H:SWITCH_ANTI_ICE_LEFT_MAN)
+  - get: L:SWITCH_ANTI_ICE_WING_TEST_PUSH
+  - get: L:SWITCH_ANTI_ICE_WING_TEST_PUSH
+    set: (>H:SWITCH_ANTI_ICE_WING_TEST)
+  - get: L:SWITCH_ANTI_ICE_RIGHT_AUTO
+  - get: L:SWITCH_ANTI_ICE_RIGHT_AUTO
+    set: (>H:SWITCH_ANTI_ICE_RIGHT_AUTO)
+  - get: L:SWITCH_ANTI_ICE_RIGHT_MAN
+  - get: L:SWITCH_ANTI_ICE_RIGHT_MAN
+    set: (>H:SWITCH_ANTI_ICE_RIGHT_MAN)
+  #engine anti-ice
+  - get: L:SWITCH_ANTI_ICE_ENG_1
+  - get: L:SWITCH_ANTI_ICE_ENG_1
+    set: (>H:SWITCH_ANTI_ICE_ENG_1)
+  - get: L:SWITCH_ANTI_ICE_ENG_2
+  - get: L:SWITCH_ANTI_ICE_ENG_2
+    set: (>H:SWITCH_ANTI_ICE_ENG_2)
+  - get: L:SWITCH_ANTI_ICE_ENG_3
+  - get: L:SWITCH_ANTI_ICE_ENG_3
+    set: (>H:SWITCH_ANTI_ICE_ENG_3)
+  #cabin interphone
+  - get: L:SWITCH_CABIN_CALL_SIG_PUSH
+  - get: L:SWITCH_CABIN_CALL_SIG_PUSH
+    set: (>H:SWITCH_CABIN_CALL_SIG)
+  - get: L:SWITCH_CABIN_CALL_ALL_PUSH
+  - get: L:SWITCH_CABIN_CALL_ALL_PUSH
+    set: (>H:SWITCH_CABIN_CALL_ALL)
+  - get: L:SWITCH_CABIN_CALL_GND_PUSH
+  - get: L:SWITCH_CABIN_CALL_GND_PUSH
+    set: (>H:SWITCH_CABIN_CALL_GND)
+  - get: L:SWITCH_CABIN_CALL_STA_PUSH
+  - get: L:SWITCH_CABIN_CALL_STA_PUSH
+    set: (>H:SWITCH_CABIN_CALL_STA)
+  - get: L:SWITCH_CABIN_CALL_RESET_PUSH
+  - get: L:SWITCH_CABIN_CALL_RESET_PUSH
+    set: (>H:SWITCH_CABIN_CALL_RESET)
+  - get: L:ROTARY_CABIN_CALL
+  #compass coupler 2
+  - get: L:ROTARY_COMPASS_2_SET
+  - get: L:SWITCH_COMPASS_2_MAG
+  - get: L:SWITCH_COMPASS_2_MAG
+    set: (>H:SWITCH_COMPASS_2_MAG)
+  #HF Radio (nothing here currently)
+  #overhead lighting
+  - get: L:ROTARY_PANEL_LIGHTS
+  - get: L:SWITCH_LIGHTS_BRT
+  - get: L:SWITCH_LIGHTS_BRT
+    set: (>H:SWITCH_LIGHTS_BRT)
+  - get: L:SWITCH_LIGHTS_TEST
+  - get: L:SWITCH_LIGHTS_TEST
+    set: (>H:SWITCH_LIGHTS_TEST)
+  - get: L:SWITCH_OVH_LIGHTS
+  - get: L:SWITCH_OVH_LIGHTS
+    set: (>H:SWITCH_OVH_LIGHTS)
+  - get: L:ROTARY_OVERHEAD_LIGHTS
+  #radio master
+  - get: L:SWITCH_MASTER_RADIO_ESS
+  - get: L:SWITCH_MASTER_RADIO_ESS
+    set: (>H:SWITCH_MASTER_RADIO_ESS)
+  - get: L:SWITCH_MASTER_RADIO_NO2
+  - get: L:SWITCH_MASTER_RADIO_NO2
+    set: (>H:SWITCH_MASTER_RADIO_NO2)
+  - get: L:SWITCH_FO_REPELLANT_PUSH
+  - get: L:SWITCH_FO_REPELLANT_PUSH
+    set: (>H:SWITCH_FO_REPELLANT)
+  - get: L:ROTARY_FO_WIPER
+  #exterior lighting
+  - get: L:TOGGLE_LANDING_LEFT
+  - get: L:TOGGLE_LANDING_LEFT
+    set: (>H:TOGGLE_LANDING_LEFT)
+  - get: L:TOGGLE_LANDING_RIGHT
+  - get: L:TOGGLE_LANDING_RIGHT
+    set: (>H:TOGGLE_LANDING_RIGHT)
+  - get: L:TOGGLE_LANDING_NOSE
+  - get: L:TOGGLE_LANDING_NOSE
+    set: (>H:LANDING_NOSE)
+  - get: L:TOGGLE_TAXI_LIGHT
+  - get: L:TOGGLE_TAXI_LIGHT
+    set: (>H:TAXI)
+  - get: L:TOGGLE_RWY_TURNOFF
+  - get: L:TOGGLE_RWY_TURNOFF
+    set: (>H:RWY_TURNOFF)
+  - get: L:TOGGLE_LOGO_LIGHT
+  - get: L:TOGGLE_LOGO_LIGHT
+    set: (>H:TOGGLE_LOGO_LIGHT)
+  - get: L:SWITCH_POSITION_LIGHT
+  - get: L:SWITCH_POSITION_LIGHT
+    set: (>H:SWITCH_POSITION_LIGHT)
+  - get: L:SWITCH_STROBE_LIGHT
+  - get: L:SWITCH_STROBE_LIGHT
+    set: (>H:SWITCH_STROBE_LIGHT)
+  - get: L:SWITCH_ANTICOL_LIGHT
+  - get: L:SWITCH_ANTICOL_LIGHT
+    set: (>H:SWITCH_ANTICOL_LIGHT)
+  - get: L:SWITCH_FLOOD_LIGHT
+  - get: L:SWITCH_FLOOD_LIGHT
+    set: (>H:SWITCH_FLOOD_LIGHT)
+  - get: L:SWITCH_WHEEL_LIGHT
+  - get: L:SWITCH_WHEEL_LIGHT
+    set: (>H:SWITCH_WHEEL_LIGHT)
+  #emergency lighting
+  - get: L:GUARD_EMER_LIGHTING
+  - get: L:GUARD_EMER_LIGHTING
+    set: (>H:GUARD_EMER_LIGHTING)
+  - get: L:TOGGLE_EMER_LIGHTING
+  #standby power
+  - get: L:GUARD_STBY_POWER
+  - get: L:GUARD_STBY_POWER
+    set: (>H:GUARD_STBY_POWER)
+  - get: L:TOGGLE_STBY_POWER
+  - get: L:TOGGLE_STBY_POWER
+    set: (>H:ELECTRICAL)
+  #internal lighting
+  - get: L:ROTARY_COMPASS_LIGHT
+  - get: L:SWITCH_SEATBELT_LIGHT
+  - get: L:SWITCH_SEATBELT_LIGHT
+    set: (>K:CABIN_SEATBELTS_ALERT_SWITCH_TOGGLE)
+  - get: L:SWITCH_SEATBELT_LIGHT
+    set: (>H:SWITCH_SEATBELT_LIGHT)
+  - get: L:SWITCH_SMOKING_LIGHT
+  - get: L:SWITCH_SMOKING_LIGHT
+    set: (>K:CABIN_NO_SMOKING_ALERT_SWITCH_TOGGLE)
+  - get: L:SWITCH_SMOKING_LIGHT
+    set: (>H:SWITCH_SMOKING_LIGHT)
+  - get: L:GUARD_STORM_LIGHT
+  - get: L:SWITCH_STORM_LIGHT
+  - get: L:SWITCH_STORM_LIGHT
+    set: (>H:SWITCH_STORM_LIGHT)
+  - get: L:EYE_LOCATOR_LIGHT
+  - get: L:EYE_LOCATOR_LIGHT
+    set: (>H:EYE_LOCATOR_LIGHT)
+  - get: L:ROTARY_OVH_EYEBROW_LIGHT
+#Glareshield
+  - get: L:ROTARY_CPT_FLOOD
+  - get: L:ROTARY_CPT_INSTR
+  - get: L:SWITCH_CPT_UTILITY_BRT
+  - get: L:SWITCH_CPT_UTILITY_BRT
+    set: (>H:SWITCH_CPT_UTILITY_BRT)
+  - get: L:ROTARY_CPT_UTILITY
+  - get: L:ROTARY_CPT_GLARESHIELD
+  - get: L:CPT_EFB_VIZ
+  - get: L:CPT_EFB_VIZ
+    set: (>H:CPT_EFB_VIZ)
+  - get: L:SWITCH_AFCS_CPT_FIRE_PUSH
+  - get: L:SWITCH_AFCS_CPT_FIRE_PUSH
+    set: (>H:SWITCH_AFCS_CPT_FIRE)
+  - get: L:SWITCH_AFCS_CPT_ENG_2_FAIL_PUSH
+  - get: L:SWITCH_AFCS_CPT_ENG_2_FAIL_PUSH
+    set: (>H:SWITCH_AFCS_CPT_ENG_2_FAIL)
+  #VHF Navigation Capt
+  - get: A:NAV ACTIVE FREQUENCY:1, Hz
+    set: (>K:NAV1_RADIO_SET_HZ)
+  - get: L:SWITCH_AFCS_CPT_RNAV
+  - get: L:SWITCH_AFCS_CPT_RNAV
+    set: (>H:SWITCH_AFCS_CPT_RNAV)
+  - get: L:ROTARY_NAV_1_MODE
+  - get: L:DRUM_1_NAV_1
+  - get: L:DRUM_2_NAV_1
+  - get: L:DRUM_3_NAV_1
+  - get: L:DRUM_4_NAV_1
+  - get: L:DRUM_5_NAV_1
+  #APFDS Panel
+  - get: L:INI_AT_TARGET #autothrottle target speed
+  - get: L:INI_VS_PID_SETPOINT_2 #autopilot target vs
+  - get: A:AUTOPILOT HEADING LOCK DIR, degrees #i think this is self explanatory
+  - get: A:NAV OBS:1, degrees
+    set: (>K:VOR1_SET) #VOR Course 1
+  - get: A:NAV OBS:2, degrees
+    set: (>K:VOR2_SET) #VOR Course 2
+  - get: L:ALTITUDE_SETPOINT_0 #alt select
+
+  - get: L:SWITCH_AFCS_AT
+  - get: L:SWITCH_AFCS_AT
+    set: (>H:AUTOPILOT_SWITCH_AFCS_AT)
+  - get: L:SWITCH_AFCS_TM
+  - get: L:SWITCH_AFCS_TM
+    set: (>H:AUTOPILOT_SWITCH_AFCS_TM)
+  - get: L:SWITCH_AFCS_VNAV
+  - get: L:SWITCH_AFCS_VNAV
+    set: (>H:AUTOPILOT_SWITCH_AFCS_VNAV)
+  - get: L:SWITCH_AFCS_VS
+  - get: L:SWITCH_AFCS_VS
+    set: (>H:AUTOPILOT_SWITCH_AFCS_VS)
+  - get: L:SWITCH_AFCS_ALT
+  - get: L:SWITCH_AFCS_ALT
+    set: (>H:AUTOPILOT_SWITCH_AFCS_ALT)
+  - get: L:SWITCH_AFCS_IAS
+  - get: L:SWITCH_AFCS_IAS #ias pitch mode, not autothrottle
+    set: (>H:AUTOPILOT_SWITCH_AFCS_IAS)
+  - get: L:SWITCH_AFCS_MACH
+  - get: L:SWITCH_AFCS_MACH #mach pitch mode, not autothrottle
+    set: (>H:AUTOPILOT_SWITCH_AFCS_MACH)
+  - get: L:SWITCH_AFCS_HDG
+  - get: L:SWITCH_AFCS_HDG
+    set: (>H:AUTOPILOT_SWITCH_AFCS_HDG)
+    skp: L:SWITCH_AFCS_HDG
+
+  - get: L:SWITCH_AFCS_TURB
+  - get: L:SWITCH_AFCS_TURB
+    set: (>H:AUTOPILOT_SWITCH_AFCS_TURB)
+  - get: L:SWITCH_AFCS_FD_A
+  - get: L:SWITCH_AFCS_FD_A
+    set: (>H:AUTOPILOT_SWITCH_AFCS_FD_A)
+  - get: L:SWITCH_AFCS_FD_B
+  - get: L:SWITCH_AFCS_FD_B
+    set: (>H:AUTOPILOT_SWITCH_AFCS_FD_B)
+  - get: L:SWITCH_AFCS_AP_A
+  - get: L:SWITCH_AFCS_AP_A
+    set: (>H:AUTOPILOT_SWITCH_AFCS_AP_A)
+  - get: L:SWITCH_AFCS_AP_B
+  - get: L:SWITCH_AFCS_AP_B
+    set: (>H:AUTOPILOT_SWITCH_AFCS_AP_B)
+  - get: L:SWITCH_AFCS_ILS
+  - get: H:AUTOPILOT_SWITCH_AFCS_ILS
+    skp: L:SWITCH_AFCS_ILS
+  - get: L:SWITCH_AFCS_LOC
+  - get: H:AUTOPILOT_SWITCH_AFCS_LOC
+    skp: L:SWITCH_AFCS_LOC
+  - get: L:SWITCH_AFCS_VOR
+  - get: H:AUTOPILOT_SWITCH_AFCS_VOR
+    skp: L:SWITCH_AFCS_VOR
+  - get: L:SWITCH_AFCS_INS
+  - get: H:AUTOPILOT_SWITCH_AFCS_INS
+    skp: L:SWITCH_AFCS_BC
+  - get: L:SWITCH_AFCS_BC
+  - get: H:AUTOPILOT_SWITCH_AFCS_BC
+    skp: L:SWITCH_AFCS_BC
+  # - get: L:SWITCH_AFCS_ILS
+  #   skp: H:AUTOPILOT_SWITCH_AFCS_ILS
+  # - get: L:SWITCH_AFCS_ILS
+  #   set: (>H:AUTOPILOT_SWITCH_AFCS_ILS)
+  # - get: L:SWITCH_AFCS_LOC
+  #   skp: H:AUTOPILOT_SWITCH_AFCS_LOC
+  # - get: L:SWITCH_AFCS_LOC
+  #   set: (>H:AUTOPILOT_SWITCH_AFCS_LOC)
+  # - get: L:SWITCH_AFCS_VOR
+  # - get: L:SWITCH_AFCS_VOR
+  #   set: (>H:AUTOPILOT_SWITCH_AFCS_VOR)
+  #   skp: L:SWITCH_AFCS_VOR
+  # - get: L:SWITCH_AFCS_INS
+  # - get: L:SWITCH_AFCS_INS
+  #   set: (>H:AUTOPILOT_SWITCH_AFCS_INS)
+  #   skp: L:SWITCH_AFCS_INS
+  # - get: L:SWITCH_AFCS_BC
+  # - get: L:SWITCH_AFCS_BC
+  #   set: (>H:AUTOPILOT_SWITCH_AFCS_BC)
+  #   skp: L:SWITCH_AFCS_BC
+  - get: L:SWITCH_AFCS_ALT_MODE
+  - get: L:SWITCH_AFCS_ALT_MODE #i'm guessing this is the autopilot altitude reference source
+    set: (>H:AUTOPILOT_SWITCH_AFCS_ALT_MODE)
+  #VHF Navigation FO
+  - get: A:NAV ACTIVE FREQUENCY:2, Hz
+    set: (>K:NAV2_RADIO_SET_HZ)
+  - get: L:ROTARY_NAV_2_MODE
+  - get: L:DRUM_1_NAV_2
+  - get: L:DRUM_2_NAV_2
+  - get: L:DRUM_3_NAV_2
+  - get: L:DRUM_4_NAV_2
+  - get: L:DRUM_5_NAV_2
+  - get: L:SWITCH_AFCS_FO_RNAV
+  - get: L:SWITCH_AFCS_FO_RNAV
+    set: (>H:SWITCH_AFCS_FO_RNAV)
+  #glareshield FO
+  - get: L:SWITCH_AFCS_FO_ENG_2_FAIL_PUSH
+  - get: L:SWITCH_AFCS_FO_ENG_2_FAIL_PUSH
+    set: (>H:SWITCH_AFCS_FO_ENG_2_FAIL)
+  - get: L:SWITCH_AFCS_FO_FIRE_PUSH
+  - get: L:SWITCH_AFCS_FO_FIRE_PUSH
+    set: (>H:SWITCH_AFCS_FO_FIRE)
+  - get: L:FO_EFB_VIZ
+  - get: L:FO_EFB_VIZ
+    set: (>H:FO_EFB_VIZ)
+  - get: L:ROTARY_FO_FLOOD
+  - get: L:ROTARY_FO_INSTR
+  - get: L:SWITCH_FO_UTILITY_BRT
+  - get: L:ROTARY_FO_UTILITY
+#Main Panel
+  - get: A:KOHLSMAN SETTING MB:1, Millibars # ALTIMETER CALIBRATION
+    set: "`1 ${value * 16} (>K:2:KOHLSMAN_SET) 1`"
+  - get: A:KOHLSMAN SETTING MB:2, Millibars # ALTIMETER CALIBRATION
+    set: "`2 ${value * 16} (>K:2:KOHLSMAN_SET) 2`"
+  - get: A:KOHLSMAN SETTING MB:3, Millibars # ALTIMETER CALIBRATION
+    set: "`3 ${value * 16} (>K:2:KOHLSMAN_SET) 3`"
+  - get: A:KOHLSMAN SETTING MB:4, Millibars # ALTIMETER CALIBRATION
+    set: "`4 ${value * 16} (>K:2:KOHLSMAN_SET) 4`"
+  - get: L:N_side_003 #a knob on top of the wx radar, no idea what it does
+  - get: L:WX_RANGE
+  - get: L:SWITCH_WX_CPT_AZIM
+  - get: L:ROTARY_WX_CPT_BRT
+  - get: L:SWITCH_INSTR_COMP_CPT_TEST_1
+  - get: L:SWITCH_INSTR_COMP_CPT_TEST_2
+  - get: L:SWITCH_AFCS_CPT_ALERT
+  - get: L:SWITCH_AFCS_WARN_CPT_TEST_1
+  - get: L:SWITCH_AFCS_WARN_CPT_TEST_2
+  - get: L:SWITCH_AFCS_CPT_TEST_1
+  - get: L:SWITCH_AFCS_CPT_TEST_2
+  - get: L:ROTARY_CPT_CLOCK_SET
+  - get: B:INSTRUMENT_Clock_Time
+  - get: B:INSTRUMENT_Clock_Stopwatch_Push
+  - get: L:AIRSPEED_CPT_BUG_1
+  - get: L:AIRSPEED_CPT_BUG_2
+  - get: L:AIRSPEED_CPT_BUG_3
+  - get: L:AIRSPEED_CPT_BUG_4
+  - get: L:BUG_CPT_REF_SPEED
+  - get: L:LX_CPT_DH
+  - get: L:LX_CPT_DH
+    set: (>H:LX_CPT_DH)
+  - get: L:ROTARY_RA_CPT_DH_SET
+  - get: L:CPT_TCAS_SCREEN_EMISSIVE
+  - get: L:SWITCH_TCAS_CPT_ON_PUSH
+    set: (>H:SWITCH_TCAS_CPT_ON)
+  - get: L:SWITCH_TCAS_CPT_RNG_PUSH
+    set: (>H:SWITCH_TCAS_CPT_RNG)
+  - get: L:SWITCH_INSTR_SRC_CPT_FLT_DIR
+  - get: L:SWITCH_INSTR_SRC_CPT_FLT_DIR
+    set: (>H:SWITCH_INSTR_SRC_CPT_FLT_DIR)
+  - get: L:SWITCH_INSTR_SRC_CPT_IAS
+  - get: L:SWITCH_INSTR_SRC_CPT_IAS
+    set: (>H:SWITCH_INSTR_SRC_CPT_IAS)
+  - get: L:SWITCH_INSTR_SRC_CPT_ATT
+  - get: L:SWITCH_INSTR_SRC_CPT_ATT
+    set: (>H:SWITCH_INSTR_SRC_CPT_ATT)
+  - get: L:SWITCH_INSTR_SRC_CPT_ALT
+  - get: L:SWITCH_INSTR_SRC_CPT_ALT
+    set: (>H:SWITCH_INSTR_SRC_CPT_ALT)
+  - get: L:SWITCH_INSTR_SRC_CPT_HDG
+  - get: L:SWITCH_INSTR_SRC_CPT_HDG
+    set: (>H:SWITCH_INSTR_SRC_CPT_HDG)
+  - get: L:SWITCH_INSTR_SRC_CPT_NAV
+  - get: L:SWITCH_INSTR_SRC_CPT_NAV
+    set: (>H:SWITCH_INSTR_SRC_CPT_NAV)
+  - get: L:LX_CPT_INNER_PUSH
+  - get: L:LX_CPT_INNER_PUSH
+    set: (>H:LX_CPT_INNER)
+  - get: L:LX_CPT_MIDDLE_PUSH
+  - get: L:LX_CPT_MIDDLE_PUSH
+    set: (>H:LX_CPT_MIDDLE)
+  - get: L:LX_CPT_OUTER_PUSH
+  - get: L:LX_CPT_OUTER_PUSH
+    set: (>H:LX_CPT_OUTER)
+  - get: L:STBY_HSI_CAGE_PUSH
+  - get: A:ATTITUDE CAGE:3, bool #it's actually pull to cage but whatever
+    set: 3 (>K:2:ATTITUDE_CAGE_BUTTON)
+    #the one time i would appreaciate an html event, and it doesn't have one
+  - get: L:SWITCH_MAX_IND_RESET_PUSH
+    set: 0 (>L:OVSPD_N1_PEAK_ENG_1, percent)
+  - get: L:SWITCH_MAX_IND_RESET_PUSH
+    set: 0 (>L:OVSPD_N1_PEAK_ENG_2, percent)
+  - get: L:SWITCH_MAX_IND_RESET_PUSH
+    set: 0 (>L:OVSPD_N1_PEAK_ENG_3, percent)
+  - get: L:SWITCH_MAX_IND_RESET_PUSH
+    set: 0 (>L:OVSPD_N3_PEAK_ENG_1, percent)
+  - get: L:SWITCH_MAX_IND_RESET_PUSH
+    set: 0 (>L:OVSPD_N3_PEAK_ENG_2, percent)
+  - get: L:SWITCH_MAX_IND_RESET_PUSH
+    set: 0 (>L:OVSPD_N3_PEAK_ENG_3, percent)
+  - get: L:SWITCH_MAX_IND_RESET_PUSH
+    set: 0 (>L:TGT_PEAK_ENG_1, percent)
+  - get: L:SWITCH_MAX_IND_RESET_PUSH
+    set: 0 (>L:TGT_PEAK_ENG_2, percent)
+  - get: L:SWITCH_MAX_IND_RESET_PUSH
+    set: 0 (>L:TGT_PEAK_ENG_3, percent)
+
+  - get: L:ANN_RESET
+  - get: L:NEEDLE_EPR_BUG_ENG_1
+  - get: L:NEEDLE_EPR_BUG_ENG_2
+  - get: L:NEEDLE_EPR_BUG_ENG_3
+  - get: L:LEVER_LANDING_GEAR
+  - get: L:TOGGLE_BRAKE_SYS_SEL
+  - get: L:TOGGLE_BRAKE_SYS_SEL
+    set: (>H:TOGGLE_BRAKE_SYS_SEL)
+  - get: L:SWITCH_AFCS_FO_TEST_1
+  - get: L:SWITCH_AFCS_FO_TEST_2
+  - get: L:SWITCH_AFCS_WARN_FO_TEST_1
+  - get: L:SWITCH_AFCS_WARN_FO_TEST_2
+  - get: L:SWITCH_INSTR_COMP_FO_TEST_1
+  - get: L:SWITCH_INSTR_COMP_FO_TEST_2
+  - get: L:AIRSPEED_FO_BUG_1
+  - get: L:AIRSPEED_FO_BUG_2
+  - get: L:AIRSPEED_FO_BUG_3
+  - get: L:AIRSPEED_FO_BUG_4
+  - get: L:BUG_FO_REF_SPEED
+  - get: L:LX_FO_DH
+  - get: L:LX_FO_DH
+    set: (>H:LX_FO_DH)
+  - get: L:ROTARY_RA_FO_DH_SET
+  - get: L:FO_TCAS_SCREEN_EMISSIVE
+  - get: L:SWITCH_TCAS_FO_ON_PUSH
+    set: (>H:SWITCH_TCAS_FO_ON)
+  - get: L:SWITCH_TCAS_FO_RNG_PUSH
+    set: (>H:SWITCH_TCAS_FO_RNG)
+  - get: L:SWITCH_INSTR_SRC_FO_FLT_DIR
+  - get: L:SWITCH_INSTR_SRC_FO_FLT_DIR
+    set: (>H:SWITCH_INSTR_SRC_FO_FLT_DIR)
+  - get: L:SWITCH_INSTR_SRC_FO_IAS
+  - get: L:SWITCH_INSTR_SRC_FO_IAS
+    set: (>H:SWITCH_INSTR_SRC_FO_IAS)
+  - get: L:SWITCH_INSTR_SRC_FO_ATT
+  - get: L:SWITCH_INSTR_SRC_FO_ATT
+    set: (>H:SWITCH_INSTR_SRC_FO_ATT)
+  - get: L:SWITCH_INSTR_SRC_FO_ALT
+  - get: L:SWITCH_INSTR_SRC_FO_ALT
+    set: (>H:SWITCH_INSTR_SRC_FO_ALT)
+  - get: L:SWITCH_INSTR_SRC_FO_HDG
+  - get: L:SWITCH_INSTR_SRC_FO_HDG
+    set: (>H:SWITCH_INSTR_SRC_FO_HDG)
+  - get: L:SWITCH_INSTR_SRC_FO_NAV
+  - get: L:SWITCH_INSTR_SRC_FO_NAV
+    set: (>H:SWITCH_INSTR_SRC_FO_NAV)
+  - get: L:SWITCH_WX_FO_AZIM_PUSH
+  - get: L:LX_FO_INNER_PUSH
+  - get: L:LX_FO_INNER_PUSH
+    set: (>H:LX_FO_INNER)
+  - get: L:LX_FO_MIDDLE_PUSH
+  - get: L:LX_FO_MIDDLE_PUSH
+    set: (>H:LX_FO_MIDDLE)
+  - get: L:LX_FO_OUTER_PUSH
+  - get: L:LX_FO_OUTER_PUSH
+    set: (>H:LX_FO_OUTER)
+
+#---------------------------
+#Inertial Navigation Systems
+
+
+  #----INS 1----
+  - get: L:ROTARY_INS_MODE_1
+  - get: L:INS_1_ROTARY_WPT
+  - get: L:INS_1_ROTARY_WPT
+    set: (>H:INS_1_WAYPOINT_ROLLER)
+  - get: L:INS_1_ROTARY_AUTO #auto/man/rmt knob
+  - get: L:INS_1_ROTARY_AUTO #needs HTML event
+    set: (>H:INS_1_AUTO_MODE)
+  - get: L:INS_1_ROTARY_MODE #display rotary
+  - get: L:INS_1_ROTARY_MODE #needs HTML event
+    set: (>H:INS_1_DISPLAY_MODE)
+
+  - get: H:PAD_INS_1_KEY_0
+  - get: H:PAD_INS_1_KEY_1
+  - get: H:PAD_INS_1_KEY_2
+  - get: H:PAD_INS_1_KEY_3
+  - get: H:PAD_INS_1_KEY_4
+  - get: H:PAD_INS_1_KEY_5
+  - get: H:PAD_INS_1_KEY_6
+  - get: H:PAD_INS_1_KEY_7
+  - get: H:PAD_INS_1_KEY_8
+  - get: H:PAD_INS_1_KEY_9
+
+  - get: H:PAD_INS_1_KEY_CLEAR
+  - get: H:INS_1_KEY_CHG
+  - get: H:INS_1_KEY_INSERT
+  - get: H:INS_1_KEY_HOLD
+
+  #----PMS 1----
+  - get: H:PAD_PMS_CPT_LSK_1
+  - get: H:PAD_PMS_CPT_LSK_2
+  - get: H:PAD_PMS_CPT_LSK_3
+  - get: H:PAD_PMS_CPT_LSK_4
+  - get: H:PAD_PMS_CPT_LSK_5
+  - get: H:PAD_PMS_CPT_LSK_6
+  - get: H:PAD_PMS_CPT_1
+  - get: H:PAD_PMS_CPT_2
+  - get: H:PAD_PMS_CPT_3
+  - get: H:PAD_PMS_CPT_4
+  - get: H:PAD_PMS_CPT_5
+  - get: H:PAD_PMS_CPT_6
+  - get: H:PAD_PMS_CPT_7
+  - get: H:PAD_PMS_CPT_8
+  - get: H:PAD_PMS_CPT_9
+  - get: H:PAD_PMS_CPT_0
+  - get: H:PAD_PMS_CPT_CLR
+  - get: H:PAD_PMS_CPT_SP
+  - get: H:PAD_PMS_CPT_INSERT
+  - get: H:PAD_PMS_CPT_BACK
+  - get: H:PAD_PMS_CPT_FWD
+  - get: H:PAD_PMS_CPT_ALTN
+  - get: H:PAD_PMS_CPT_STATUS
+  - get: H:PAD_PMS_CPT_NAV
+  - get: H:PAD_PMS_CPT_PERF_MGT
+  - get: L:PMS_CPT_BRT
+
+
+  #----INS 2----
+  - get: L:ROTARY_INS_MODE_2
+  - get: L:INS_2_ROTARY_WPT
+  - get: L:INS_2_ROTARY_WPT
+    set: (>H:INS_2_WAYPOINT_ROLLER)
+  - get: L:INS_2_ROTARY_AUTO #auto/man/rmt knob
+  - get: L:INS_2_ROTARY_AUTO #needs HTML event
+    set: (>H:INS_2_AUTO_MODE)
+  - get: L:INS_2_ROTARY_MODE #display rotary
+  - get: L:INS_2_ROTARY_MODE #needs HTML event
+    set: (>H:INS_2_DISPLAY_MODE)
+
+  - get: H:PAD_INS_2_KEY_0
+  - get: H:PAD_INS_2_KEY_1
+  - get: H:PAD_INS_2_KEY_2
+  - get: H:PAD_INS_2_KEY_3
+  - get: H:PAD_INS_2_KEY_4
+  - get: H:PAD_INS_2_KEY_5
+  - get: H:PAD_INS_2_KEY_6
+  - get: H:PAD_INS_2_KEY_7
+  - get: H:PAD_INS_2_KEY_8
+  - get: H:PAD_INS_2_KEY_9
+
+  - get: H:PAD_INS_2_KEY_CLEAR
+  - get: H:INS_2_KEY_CHG
+  - get: H:INS_2_KEY_INSERT
+  - get: H:INS_2_KEY_HOLD
+
+  #----PMS 2----
+  - get: H:PAD_PMS_FO_LSK_1
+  - get: H:PAD_PMS_FO_LSK_2
+  - get: H:PAD_PMS_FO_LSK_3
+  - get: H:PAD_PMS_FO_LSK_4
+  - get: H:PAD_PMS_FO_LSK_5
+  - get: H:PAD_PMS_FO_LSK_6
+  - get: H:PAD_PMS_FO_1
+  - get: H:PAD_PMS_FO_2
+  - get: H:PAD_PMS_FO_3
+  - get: H:PAD_PMS_FO_4
+  - get: H:PAD_PMS_FO_5
+  - get: H:PAD_PMS_FO_6
+  - get: H:PAD_PMS_FO_7
+  - get: H:PAD_PMS_FO_8
+  - get: H:PAD_PMS_FO_9
+  - get: H:PAD_PMS_FO_0
+  - get: H:PAD_PMS_FO_CLR
+  - get: H:PAD_PMS_FO_SP
+  - get: H:PAD_PMS_FO_INSERT
+  - get: H:PAD_PMS_FO_BACK
+  - get: H:PAD_PMS_FO_FWD
+  - get: H:PAD_PMS_FO_ALTN
+  - get: H:PAD_PMS_FO_STATUS
+  - get: H:PAD_PMS_FO_NAV
+  - get: H:PAD_PMS_FO_PERF_MGT
+  - get: L:PMS_FO_BRT
+
+  #----INS 3 (aft pedestal)----
+  - get: L:ROTARY_INS_MODE_3
+  - get: L:INS_3_ROTARY_WPT
+  - get: L:INS_3_ROTARY_WPT
+    set: (>H:INS_3_WAYPOINT_ROLLER)
+  - get: L:INS_3_ROTARY_AUTO #auto/man/rmt knob
+  - get: L:INS_3_ROTARY_AUTO #needs HTML event
+    set: (>H:INS_3_AUTO_MODE)
+  - get: L:INS_3_ROTARY_MODE #display rotary
+  - get: L:INS_3_ROTARY_MODE #needs HTML event
+    set: (>H:INS_3_DISPLAY_MODE)
+
+  - get: H:PAD_INS_3_KEY_0
+  - get: H:PAD_INS_3_KEY_1
+  - get: H:PAD_INS_3_KEY_2
+  - get: H:PAD_INS_3_KEY_3
+  - get: H:PAD_INS_3_KEY_4
+  - get: H:PAD_INS_3_KEY_5
+  - get: H:PAD_INS_3_KEY_6
+  - get: H:PAD_INS_3_KEY_7
+  - get: H:PAD_INS_3_KEY_8
+  - get: H:PAD_INS_3_KEY_9
+
+  - get: H:PAD_INS_3_KEY_CLEAR
+  - get: H:INS_3_KEY_CHG
+  - get: H:INS_3_KEY_INSERT
+  - get: H:INS_3_KEY_HOLD
+
+
+#center pedestal fctl/hp fuel valves
+
+  - get: L:LEVER_PITCH_DISC
+  - get: L:LEVER_ROLL_DISC
+  - get: L:SPOILER_AUTO_DISABLE
+  - get: L:SWITCH_CPT_AT_DISCO_PUSH
+  - get: L:SWITCH_FO_AT_DISCO_PUSH
+  - get: L:ROTARY_CTR_CONSOLE_LIGHT
+  - get: L:ROTARY_ENG_INSTR_LIGHTS_KGS
+  - get: L:GEAR_HORN_CUTOUT
+
+  - get: A:FUELSYSTEM VALVE SWITCH:2, Bool
+    set: "`2 ${value} (>K:FUELSYSTEM_VALVE_SET)`"
+  - get: A:FUELSYSTEM VALVE SWITCH:7, Bool
+    set: "`7 ${value} (>K:FUELSYSTEM_VALVE_SET)`"
+  - get: A:FUELSYSTEM VALVE SWITCH:4, Bool
+    set: "`4 ${value} (>K:FUELSYSTEM_VALVE_SET)`"
+
+#aft pedestal
+  #TCAS
+  - get: L:ROTARY_TCAS_MODE
+  - get: L:TOGGLE_TCAS_SYS
+  - get: L:SWITCH_TCAS_IDENT
+  - get: A:TRANSPONDER CODE:1, BCO16 # XPDR Code
+    set: (>K:XPNDR_SET)
+  - get: A:TRANSPONDER IDENT:1, Bool # Ident
+  #wx radar
+  - get: L:SWITCH_WX_OFF
+  - get: L:SWITCH_WX_OFF #someone assigned a wrong variable and this is actually the test button
+    set: (>H:SWITCH_WX_OFF)
+  - get: L:SWITCH_WX_TEST
+  - get: L:SWITCH_WX_TEST
+    set: (>H:SWITCH_WX_TEST)
+  - get: L:SWITCH_WX_WX
+  - get: L:SWITCH_WX_WX
+    set: (>H:SWITCH_WX_WX)
+  - get: L:SWITCH_WX_MAP
+  - get: L:SWITCH_WX_MAP
+    set: (>H:SWITCH_WX_MAP)
+  - get: L:ROTARY_WX_GAIN
+  - get: L:ROTARY_WX_TILT
+  - get: L:SWITCH_WX_IDENT
+  - get: L:SWITCH_WX_IDENT
+    set: (>H:SWITCH_WX_IDENT)
+  - get: L:SWITCH_WX_STAB
+  - get: L:SWITCH_WX_STAB
+    set: (>H:SWITCH_WX_STAB)
+  #radio comms
+  - get: A:COM ACTIVE FREQUENCY:1, Hz # COM1 ACTIVE
+    set: (>K:COM_RADIO_SET_HZ)
+  - get: A:COM ACTIVE FREQUENCY:2, Hz # COM2 ACTIVE
+    set: (>K:COM2_RADIO_SET_HZ)
+  - get: A:COM ACTIVE FREQUENCY:3, Hz # COM2 ACTIVE
+    set: (>K:COM3_RADIO_SET_HZ)
+  - get: A:COM STANDBY FREQUENCY:1, Hz # COM1 STANDBY
+    set: (>K:COM_STBY_RADIO_SET_HZ)
+  - get: A:COM STANDBY FREQUENCY:2, Hz # COM2 STANDBY
+    set: (>K:COM2_STBY_RADIO_SET_HZ)
+  - get: A:COM STANDBY FREQUENCY:3, Hz # COM2 STANDBY
+    set: (>K:COM3_STBY_RADIO_SET_HZ)
+  #frequency panels
+  - get: L:TOGGLE_COMM_TFR_1
+  - get: L:TOGGLE_COMM_TFR_1
+    set: (>H:COM_1_SWAP)
+
+  - get: L:TOGGLE_COMM_TFR_2
+  - get: L:TOGGLE_COMM_TFR_2
+    set: (>H:COM_2_SWAP)
+
+  - get: L:TOGGLE_COMM_TFR_3
+  - get: L:TOGGLE_COMM_TFR_3
+    set: (>H:COM_3_SWAP)
+
+  #sound panel
+  - get: L:SWITCH_RADIO_CPT_HF_1
+  - get: L:SWITCH_RADIO_CPT_HF_1
+    set: (>H:SWITCH_RADIO_CPT_HF_1)
+  - get: L:SWITCH_RADIO_CPT_HF_1_PREV
+  - get: L:SWITCH_RADIO_CPT_HF_2
+  - get: L:SWITCH_RADIO_CPT_HF_2
+    set: (>H:SWITCH_RADIO_CPT_HF_2)
+  - get: L:SWITCH_RADIO_CPT_HF_2_PREV
+  - get: L:SWITCH_RADIO_CPT_INT
+  - get: L:SWITCH_RADIO_CPT_INT
+    set: (>H:SWITCH_RADIO_CPT_INT)
+  - get: L:SWITCH_RADIO_CPT_INT_PREV
+  - get: L:SWITCH_RADIO_CPT_PA
+  - get: L:SWITCH_RADIO_CPT_PA
+    set: (>H:SWITCH_RADIO_CPT_PA)
+  - get: L:SWITCH_RADIO_CPT_PA_PREV
+  - get: L:SWITCH_RADIO_CPT_PTT
+  - get: L:SWITCH_RADIO_CPT_PTT
+    set: (>H:SWITCH_RADIO_CPT_PTT)
+  - get: L:SWITCH_RADIO_CPT_VHF_1
+  - get: L:SWITCH_RADIO_CPT_VHF_1
+    set: (>H:SWITCH_RADIO_CPT_VHF_1)
+  - get: L:SWITCH_RADIO_CPT_VHF_1_PREV
+  - get: L:SWITCH_RADIO_CPT_VHF_2
+  - get: L:SWITCH_RADIO_CPT_VHF_2
+    set: (>H:SWITCH_RADIO_CPT_VHF_2)
+  - get: L:SWITCH_RADIO_CPT_VHF_2_PREV
+  - get: L:SWITCH_RADIO_CPT_VHF_3
+  - get: L:SWITCH_RADIO_CPT_VHF_3
+    set: (>H:SWITCH_RADIO_CPT_VHF_3)
+  - get: L:SWITCH_RADIO_CPT_VHF_3_PREV
+
+  - get: L:SWITCH_RADIO_FO_HF_1
+  - get: L:SWITCH_RADIO_FO_HF_1
+    set: (>H:SWITCH_RADIO_FO_HF_1)
+  - get: L:SWITCH_RADIO_FO_HF_1_PREV
+  - get: L:SWITCH_RADIO_FO_HF_2
+  - get: L:SWITCH_RADIO_FO_HF_2
+    set: (>H:SWITCH_RADIO_FO_HF_2)
+  - get: L:SWITCH_RADIO_FO_HF_2_PREV
+  - get: L:SWITCH_RADIO_FO_INT
+  - get: L:SWITCH_RADIO_FO_INT
+    set: (>H:SWITCH_RADIO_FO_INT)
+  - get: L:SWITCH_RADIO_FO_INT_PREV
+  - get: L:SWITCH_RADIO_FO_PA
+  - get: L:SWITCH_RADIO_FO_PA
+    set: (>H:SWITCH_RADIO_FO_PA)
+  - get: L:SWITCH_RADIO_FO_PA_PREV
+  - get: L:SWITCH_RADIO_FO_PTT
+  - get: L:SWITCH_RADIO_FO_PTT
+    set: (>H:SWITCH_RADIO_FO_PTT)
+  - get: L:SWITCH_RADIO_FO_VHF_1
+  - get: L:SWITCH_RADIO_FO_VHF_1
+    set: (>H:SWITCH_RADIO_FO_VHF_1)
+  - get: L:SWITCH_RADIO_FO_VHF_1_PREV
+  - get: L:SWITCH_RADIO_FO_VHF_2
+  - get: L:SWITCH_RADIO_FO_VHF_2
+    set: (>H:SWITCH_RADIO_FO_VHF_2)
+  - get: L:SWITCH_RADIO_FO_VHF_2_PREV
+  - get: L:SWITCH_RADIO_FO_VHF_3
+  - get: L:SWITCH_RADIO_FO_VHF_3
+    set: (>H:SWITCH_RADIO_FO_VHF_3)
+  - get: L:SWITCH_RADIO_FO_VHF_3_PREV
+
+  - get: L:XMLVAR_CPT_DME_1
+  - get: L:XMLVAR_CPT_DME_1_SWITCH_DOWN
+  - get: L:XMLVAR_CPT_DME_2
+  - get: L:XMLVAR_CPT_DME_2_SWITCH_DOWN
+  - get: L:XMLVAR_CPT_HF_2
+  - get: L:XMLVAR_CPT_HF_2_SWITCH_DOWN
+  - get: L:XMLVAR_CPT_INT
+  - get: L:XMLVAR_CPT_INT_2
+  - get: L:XMLVAR_CPT_INT_2_SWITCH_DOWN
+  - get: L:XMLVAR_CPT_INT_SWITCH_DOWN
+  - get: L:XMLVAR_CPT_MARKER
+  - get: L:XMLVAR_CPT_MARKER_SWITCH_DOWN
+  - get: L:XMLVAR_CPT_PA
+  - get: L:XMLVAR_CPT_PA_SWITCH_DOWN
+  - get: L:XMLVAR_CPT_VHF_1
+  - get: L:XMLVAR_CPT_VHF_1_SWITCH_DOWN
+  - get: L:XMLVAR_CPT_VHF_2
+  - get: L:XMLVAR_CPT_VHF_2_SWITCH_DOWN
+  - get: L:XMLVAR_CPT_VHF_3
+  - get: L:XMLVAR_CPT_VHF_3_SWITCH_DOWN
+  - get: L:XMLVAR_FO_DME_1
+  - get: L:XMLVAR_FO_DME_1_SWITCH_DOWN
+  - get: L:XMLVAR_FO_DME_2
+  - get: L:XMLVAR_FO_DME_2_SWITCH_DOWN
+  - get: L:XMLVAR_FO_HF_1
+  - get: L:XMLVAR_FO_HF_1_SWITCH_DOWN
+  - get: L:XMLVAR_FO_HF_2
+  - get: L:XMLVAR_FO_HF_2_SWITCH_DOWN
+  - get: L:XMLVAR_FO_INT
+  - get: L:XMLVAR_FO_INT_SWITCH_DOWN
+  - get: L:XMLVAR_FO_MARKER
+  - get: L:XMLVAR_FO_MARKER_SWITCH_DOWN
+  - get: L:XMLVAR_FO_PA
+  - get: L:XMLVAR_FO_PA_SWITCH_DOWN
+  - get: L:XMLVAR_FO_VHF_1
+  - get: L:XMLVAR_FO_VHF_1_SWITCH_DOWN
+  - get: L:XMLVAR_FO_VHF_2
+  - get: L:XMLVAR_FO_VHF_2_SWITCH_DOWN
+  - get: L:XMLVAR_FO_VHF_3
+  - get: L:XMLVAR_FO_VHF_3_SWITCH_DOWN
+
+  - get: L:SWITCH_RADIO_CPT_PTT
+  - get: L:SWITCH_RADIO_CPT_PTT
+    set: (>H:SWITCH_RADIO_CPT_PTT)
+  - get: L:TOGGLE_RADIO_CPT_ADF_1
+  - get: L:TOGGLE_RADIO_CPT_ADF_1
+    set: (>H:TOGGLE_RADIO_CPT_ADF_1)
+  - get: L:TOGGLE_RADIO_CPT_ADF_2
+  - get: L:TOGGLE_RADIO_CPT_ADF_2
+    set: (>H:TOGGLE_RADIO_CPT_ADF_2)
+  - get: L:SWITCH_RADIO_CPT_VOICE
+  - get: L:SWITCH_RADIO_CPT_VOICE
+    set: (>H:SWITCH_RADIO_CPT_VOICE)
+  - get: L:SWITCH_RADIO_FO_PTT
+  - get: L:SWITCH_RADIO_FO_PTT
+    set: (>H:SWITCH_RADIO_FO_PTT)
+  - get: L:TOGGLE_RADIO_FO_ADF_1
+  - get: L:TOGGLE_RADIO_FO_ADF_1
+    set: (>H:TOGGLE_RADIO_FO_ADF_1)
+  - get: L:TOGGLE_RADIO_FO_ADF_2
+  - get: L:TOGGLE_RADIO_FO_ADF_2
+    set: (>H:TOGGLE_RADIO_FO_ADF_2)
+  - get: L:SWITCH_RADIO_FO_VOICE
+  - get: L:SWITCH_RADIO_FO_VOICE
+    set: (>H:SWITCH_RADIO_FO_VOICE)
+  - get: L:ROTARY_ADF_1_MODE_BIG
+  - get: L:ROTARY_ADF_1_MODE_BIG
+    set: (>H:ROTARY_ADF_1_MODE_BIG)
+  - get: A:ADF VOLUME:1, Percent # ADF Volume
+    set: (>K:ADF_VOLUME_SET)
+  - get: L:ROTARY_ADF_2_MODE_BIG
+  - get: L:ROTARY_ADF_2_MODE_BIG
+    set: (>H:ROTARY_ADF_2_MODE_BIG)
+  - get: A:ADF VOLUME:2, Percent # ADF Volume
+    set: (>K:ADF2_VOLUME_SET)
+  - get: A:ADF ACTIVE FREQUENCY:1, BCD32 # ADF1 Active
+    set: (>K:ADF_ACTIVE_SET)
+  - get: A:ADF ACTIVE FREQUENCY:2, BCD32 # ADF2 Active
+    set: (>K:ADF2_ACTIVE_SET)
+  - get: L:PUSH_ROTARY_SELCAL_1_PUSH
+  - get: L:PUSH_ROTARY_SELCAL_1_PUSH
+    set: (>H:PUSH_ROTARY_SELCAL_1)
+  - get: L:PUSH_ROTARY_SELCAL_2_PUSH
+  - get: L:PUSH_ROTARY_SELCAL_2_PUSH
+    set: (>H:PUSH_ROTARY_SELCAL_2)
+  - get: L:ROTARY_SELCAL_MARKER
+  - get: L:ROTARY_SELCAL_MODE_1
+  - get: L:ROTARY_SELCAL_MODE_2
+  - get: L:V_Panel_01_056
+  - get: L:V_Panel_01_072
+  - get: L:V_Panel_01_239
+  #Flight Engineer Overhead
+  - get: L:HANDLE_FIRE_APU
+  - get: L:HANDLE_FIRE_APU
+    set: (>H:HANDLE_FIRE_APU)
+  - get: L:SWITCH_EXTING_SHORT_PUSH
+  - get: L:SWITCH_EXTING_SHORT_PUSH
+    set: (>H:SWITCH_EXTING_SHORT)
+  - get: L:SWITCH_EXTING_TEST
+  - get: L:SWITCH_EXTING_TEST
+    set: (>H:SWITCH_EXTING_TEST)
+
+  - get: L:ROTARY_FIRE_DETECT_TEST_ENG_1
+  - get: L:ROTARY_FIRE_DETECT_TEST_ENG_2
+  - get: L:ROTARY_FIRE_DETECT_TEST_ENG_3
+  - get: L:ROTARY_FIRE_DETECT_TEST_APU
+  - get: L:SWITCH_FIRE_DETECT_TEST_A
+  - get: L:SWITCH_FIRE_DETECT_TEST_A
+    set: (>H:SWITCH_FIRE_DETECT_TEST_A)
+  - get: L:SWITCH_FIRE_DETECT_TEST_B
+  - get: L:SWITCH_FIRE_DETECT_TEST_B
+    set: (>H:SWITCH_FIRE_DETECT_TEST_B)
+  - get: L:SWITCH_FIRE_DETECT_BELL_PUSH
+  - get: L:SWITCH_FIRE_DETECT_BELL_PUSH
+    set: (>H:SWITCH_AURAL_WARN_TEST)
+
+  - get: L:ROTARY_PYLON_OVHT_ENG_1
+  - get: L:ROTARY_PYLON_OVHT_ENG_2
+  - get: L:ROTARY_PYLON_OVHT_ENG_3
+  - get: L:SWITCH_PYLON_OVHT_TEST_PUSH
+
+  - get: L:SWITCH_TURB_OVHT_TEST_A
+  - get: L:SWITCH_TURB_OVHT_TEST_A
+    set: (>H:SWITCH_TURB_OVHT_TEST_A)
+  - get: L:SWITCH_TURB_OVHT_TEST_B
+  - get: L:SWITCH_TURB_OVHT_TEST_B
+    set: (>H:SWITCH_TURB_OVHT_TEST_B)
+
+  - get: L:ROTARY_WHEEL_WELL_TEST
+  - get: L:SWITCH_WHEEL_WELL_TEST_A
+  - get: L:SWITCH_WHEEL_WELL_TEST_A
+    set: (>H:SWITCH_WHEEL_WELL_TEST_A)
+  - get: L:SWITCH_WHEEL_WELL_TEST_B
+  - get: L:SWITCH_WHEEL_WELL_TEST_B
+    set: (>H:SWITCH_WHEEL_WELL_TEST_B)
+
+  - get: L:SWITCH_BRAKE_TEMP_LR
+  - get: L:SWITCH_BRAKE_TEMP_LR
+    set: (>H:SWITCH_BRAKE_TEMP_LR)
+  - get: L:SWITCH_BRAKE_TEMP_RF
+  - get: L:SWITCH_BRAKE_TEMP_RF
+    set: (>H:SWITCH_BRAKE_TEMP_RF)
+  - get: L:SWITCH_BRAKE_TEMP_LF
+  - get: L:SWITCH_BRAKE_TEMP_LF
+    set: (>H:SWITCH_BRAKE_TEMP_LF)
+  - get: L:SWITCH_BRAKE_TEMP_RR
+  - get: L:SWITCH_BRAKE_TEMP_RR
+    set: (>H:SWITCH_BRAKE_TEMP_RR)
+  - get: L:BT_TEST
+  #Hydraulics Panel
+  - get: H:HYDRAULICS_0
+  - get: H:HYDRAULICS_1
+  - get: H:HYDRAULICS
+  - get: L:GUARD_HYD_PUMP_A1
+  - get: L:SWITCH_HYD_PUMP_A1
+  - get: L:ROTARY_HYD_B2_MODE
+  - get: L:ROTARY_HYD_B2_MODE
+    set: (>H:HYDRAULICS)
+  - get: L:GUARD_HYD_PUMP_B1
+  - get: L:SWITCH_HYD_PUMP_B1
+  - get: L:SWITCH_HYD_PUMP_B1
+    set: (>H:HYDRAULICS)
+  - get: L:GUARD_HYD_PUMP_C1
+  - get: L:SWITCH_HYD_PUMP_C1
+  - get: L:SWITCH_HYD_PUMP_C1
+    set: (>H:HYDRAULICS)
+  - get: L:ROTARY_HYD_C2_MODE
+  - get: L:ROTARY_HYD_C2_MODE
+    set: (>H:HYDRAULICS)
+  - get: L:GUARD_HYD_PUMP_D1
+  - get: L:SWITCH_HYD_PUMP_D1
+  - get: L:SWITCH_HYD_PUMP_D1
+    set: (>H:HYDRAULICS)
+
+  - get: L:SWITCH_PTU_AB
+  - get: L:SWITCH_PTU_AB
+    set: (>H:HYDRAULICS)
+  - get: L:GUARD_HYD_RAT
+  - get: L:SWITCH_HYD_RAT
+  - get: L:SWITCH_HYD_AC_PUMP_B3
+  - get: L:SWITCH_HYD_AC_PUMP_B3
+    set: (>H:HYDRAULICS)
+  - get: L:SWITCH_HYD_AC_PUMP_C3
+  - get: L:SWITCH_HYD_AC_PUMP_C3
+    set: (>H:HYDRAULICS)
+  - get: L:SWITCH_PTU_CD
+  - get: L:SWITCH_PTU_CD
+    set: (>H:HYDRAULICS)
+  #Pneumatics panel
+  - get: H:PNEUMATICS_0
+  - get: H:PNEUMATICS_1
+  - get: H:PNEUMATICS
+  - get: L:SWITCH_HI_PRESS_ENG_1
+  - get: L:SWITCH_HI_PRESS_ENG_1
+    set: (>H:PNEUMATICS)
+  - get: L:SWITCH_HI_PRESS_ENG_2
+  - get: L:SWITCH_HI_PRESS_ENG_2
+    set: (>H:PNEUMATICS)
+  - get: L:SWITCH_HI_PRESS_ENG_3
+  - get: L:SWITCH_HI_PRESS_ENG_3
+    set: (>H:PNEUMATICS)
+  - get: L:SWITCH_ISLN_VALVE_ENG_1
+  - get: L:SWITCH_ISLN_VALVE_ENG_1
+    set: (>H:PNEUMATICS)
+  - get: L:SWITCH_ISLN_VALVE_ENG_2
+  - get: L:SWITCH_ISLN_VALVE_ENG_2
+    set: (>H:PNEUMATICS)
+  - get: L:SWITCH_ISLN_VALVE_ENG_3
+  - get: L:SWITCH_ISLN_VALVE_ENG_3
+    set: (>H:PNEUMATICS)
+
+  - get: L:SWITCH_APU_ISLN_VALVE
+  - get: L:SWITCH_APU_ISLN_VALVE
+    set: (>H:PNEUMATICS)
+  - get: L:SWITCH_XBLEED_1
+  - get: L:SWITCH_XBLEED_1
+    set: (>H:PNEUMATICS)
+  - get: L:SWITCH_XBLEED_3
+  - get: L:SWITCH_XBLEED_3
+    set: (>H:PNEUMATICS)
+
+  - get: L:SWITCH_PACK_FLOW_ENG_1
+  - get: L:SWITCH_PACK_FLOW_ENG_1
+    set: (>H:PNEUMATICS)
+  - get: L:SWITCH_PACK_FLOW_ENG_2
+  - get: L:SWITCH_PACK_FLOW_ENG_2
+    set: (>H:PNEUMATICS)
+  - get: L:SWITCH_PACK_FLOW_ENG_3
+  - get: L:SWITCH_PACK_FLOW_ENG_3
+    set: (>H:PNEUMATICS)
+
+  - get: L:SWITCH_BLEED_1_COOL_PUSH
+  - get: L:SWITCH_BLEED_1_COOL_PUSH
+    set: (>H:SWITCH_BLEED_1_COOL)
+  - get: L:SWITCH_BLEED_PLENUM_ENG_1
+  - get: L:SWITCH_BLEED_PLENUM_ENG_1
+    set: (>H:PNEUMATICS)
+  - get: L:SWITCH_BLEED_1_WARM_PUSH
+  - get: L:SWITCH_BLEED_1_WARM_PUSH
+    set: (>H:SWITCH_BLEED_1_WARM)
+  - get: L:SWITCH_BLEED_2_COOL_PUSH
+  - get: L:SWITCH_BLEED_2_COOL_PUSH
+    set: (>H:SWITCH_BLEED_2_COOL)
+  - get: L:SWITCH_BLEED_PLENUM_ENG_2
+  - get: L:SWITCH_BLEED_PLENUM_ENG_2
+    set: (>H:PNEUMATICS)
+  - get: L:SWITCH_BLEED_2_WARM_PUSH
+  - get: L:SWITCH_BLEED_2_WARM_PUSH
+    set: (>H:SWITCH_BLEED_2_WARM)
+  - get: L:SWITCH_BLEED_3_COOL_PUSH
+  - get: L:SWITCH_BLEED_3_COOL_PUSH
+    set: (>H:SWITCH_BLEED_3_COOL)
+  - get: L:SWITCH_BLEED_PLENUM_ENG_3
+  - get: L:SWITCH_BLEED_PLENUM_ENG_3
+    set: (>H:PNEUMATICS)
+  - get: L:SWITCH_BLEED_3_WARM_PUSH
+  - get: L:SWITCH_BLEED_3_WARM_PUSH
+    set: (>H:SWITCH_BLEED_3_WARM)
+
+  - get: L:SWITCH_HOT_AIR_ENG_1
+  - get: L:SWITCH_HOT_AIR_ENG_1
+    set: (>H:PNEUMATICS)
+  - get: L:SWITCH_HOT_AIR_ENG_3
+  - get: L:SWITCH_HOT_AIR_ENG_3
+    set: (>H:PNEUMATICS)
+  - get: L:SWITCH_ISLN_VALVE_OVHT_2A
+  - get: L:SWITCH_ISLN_VALVE_OVHT_2A
+    set: (>H:PNEUMATICS)
+  - get: L:SWITCH_ISLN_VALVE_OVHT_2B
+  - get: L:SWITCH_ISLN_VALVE_OVHT_2B
+    set: (>H:PNEUMATICS)
+  - get: L:SWITCH_RAM_AUTO
+  - get: L:SWITCH_RAM_AUTO
+    set: (>H:PNEUMATICS)
+
+  - get: L:ROTARY_AREA_OVHT
+  - get: L:ROTARY_AREA_OVHT
+    set: (>H:ROTARY_AREA_OVHT)
+  - get: L:SWITCH_AREA_OVHT_TEST
+  - get: L:SWITCH_AREA_OVHT_TEST
+    set: (>H:SWITCH_AREA_OVHT_TEST)
+
+  - get: L:SWITCH_FLT_STA_CLOSE
+  - get: L:SWITCH_FLT_STA_CLOSE
+    set: (>H:PNEUMATICS)
+  - get: L:ROTARY_FLT_STA
+  - get: L:SWITCH_FWD_CAB_CLOSE
+  - get: L:SWITCH_FWD_CAB_CLOSE
+    set: (>H:PNEUMATICS)
+  - get: L:ROTARY_FWD_CAB
+  - get: L:SWITCH_MID_CAB_CLOSE
+  - get: L:SWITCH_MID_CAB_CLOSE
+    set: (>H:PNEUMATICS)
+  - get: L:ROTARY_MID_CAB
+  - get: L:SWITCH_AFT_CAB_CLOSE
+  - get: L:SWITCH_AFT_CAB_CLOSE
+    set: (>H:PNEUMATICS)
+  - get: L:ROTARY_AFT_CAB
+  #ECS Panel
+  - get: L:DRUM_1_FLT_CAB
+  - get: L:DRUM_2_FLT_CAB
+  # - get: H:ROTARY_FLT_CAB_INC
+  # - get: H:ROTARY_FLT_CAB_DEC
+  - get: L:DRUM_1_CAB_PRESS
+  # - get: H:ROTARY_CAB_PRESS_INC
+  # - get: H:ROTARY_CAB_PRESS_DEC
+
+  - get: L:ROTARY_CAB_PRESS_MODE
+  - get: L:ROTARY_CAB_PRESS_NORM
+  - get: L:ROTARY_CAB_PRESS_STBY
+
+  - get: L:OUTFLOW_VALVE_FWD
+  - get: L:OUTFLOW_VALVE_AFT
+  - get: L:SWITCH_CAB_PRESS_FWD_MNL
+  - get: L:SWITCH_CAB_PRESS_FWD_MNL
+    set: (>H:SWITCH_CAB_PRESS_FWD_MNL)
+  - get: L:SWITCH_CAB_PRESS_AFT_MNL
+  - get: L:SWITCH_CAB_PRESS_AFT_MNL
+    set: (>H:SWITCH_CAB_PRESS_AFT_MNL)
+
+  - get: L:ROTARY_PACK_SELECT
+
+  - get: L:SWITCH_COOL_AIR_OVBD
+  - get: L:SWITCH_COOL_AIR_OVBD
+    set: (>H:SWITCH_COOL_AIR_OVBD)
+  - get: L:SWITCH_CARGO_HEAT_FWD
+  - get: L:SWITCH_CARGO_HEAT_FWD
+    set: (>H:SWITCH_CARGO_HEAT_FWD)
+  - get: L:SWITCH_CARGO_HEAT_MID
+  - get: L:SWITCH_CARGO_HEAT_MID
+    set: (>H:SWITCH_CARGO_HEAT_MID)
+  - get: L:SWITCH_CARGO_HEAT_AFT
+  - get: L:SWITCH_CARGO_HEAT_AFT
+    set: (>H:SWITCH_CARGO_HEAT_AFT)
+  - get: L:SWITCH_INS_COOLING
+  - get: L:SWITCH_INS_COOLING
+    set: (>H:SWITCH_INS_COOLING)
+  - get: L:ROTARY_PACK_MODE
+  - get: L:ROTARY_PACK_AREA
+  - get: L:SWITCH_TEMP_SELECT
+  - get: L:SWITCH_TEMP_SELECT
+    set: (>H:SWITCH_TEMP_SELECT)
+  #engineers overhead misc
+  - get: L:SWITCH_SLAT_MONITOR
+  - get: L:SWITCH_SLAT_MONITOR
+    set: (>H:SWITCH_SLAT_MONITOR)
+  - get: L:GUARD_FE_SLAT_LOCK
+  - get: L:SWITCH_FE_SLAT_LOCK
+  - get: L:SWITCH_FE_SLAT_LOCK
+    set: (>H:SWITCH_FE_SLAT_LOCK)
+
+  - get: L:SWITCH_AURAL_WARN_TEST_PUSH
+  - get: L:SWITCH_AURAL_WARN_TEST_PUSH
+    set: (>H:SWITCH_AURAL_WARN_TEST)
+  - get: L:SWITCH_AURAL_WARN_MODE
+  - get: L:GALLEY_SMOKE_TEST
+
+  - get: L:GUARD_PAX_OXY_MANUAL
+  - get: L:SWITCH_PAX_OXY_MANUAL
+  - get: L:SWITCH_PAX_OXY_MANUAL
+    set: (>H:SWITCH_PAX_OXY_MANUAL)
+#Electrical Panel
+  - get: L:SWITCH_IDG_OIL_TEMP_PUSH
+  - get: L:SWITCH_IDG_OIL_TEMP_PUSH
+    set: (>H:SWITCH_IDG_OIL_TEMP)
+
+  - get: L:SWITCH_GALLEY_BUS_1
+  - get: L:SWITCH_GALLEY_BUS_1
+    set: (>H:SWITCH_GALLEY_BUS_1)
+  - get: L:SWITCH_GALLEY_BUS_2
+  - get: L:SWITCH_GALLEY_BUS_2
+    set: (>H:SWITCH_GALLEY_BUS_2)
+  - get: L:SWITCH_GALLEY_BUS_3
+  - get: L:SWITCH_GALLEY_BUS_3
+    set: (>H:SWITCH_GALLEY_BUS_3)
+
+  - get: L:GUARD_DISCO_IDG_1
+  - get: L:SWITCH_DISCO_IDG_1
+  - get: L:SWITCH_DISCO_IDG_1
+    set: (>H:ELECTRICAL)
+  - get: L:GUARD_DISCO_IDG_2
+  - get: L:SWITCH_DISCO_IDG_2
+  - get: L:SWITCH_DISCO_IDG_2
+    set: (>H:ELECTRICAL)
+  - get: L:GUARD_DISCO_IDG_3
+  - get: L:SWITCH_DISCO_IDG_3
+  - get: L:SWITCH_DISCO_IDG_3
+    set: (>H:ELECTRICAL)
+
+  - get: L:SWITCH_APU_BRG
+  - get: L:SWITCH_APU_BRG
+    set: (>H:ELECTRICAL)
+  - get: L:SWITCH_APU_TRIP
+  - get: L:SWITCH_APU_TRIP
+    set: (>H:ELECTRICAL)
+
+  - get: L:SWITCH_BRG_GEN_1
+  - get: L:SWITCH_BRG_GEN_1
+    set: (>H:ELECTRICAL)
+  - get: L:SWITCH_TRIP_GEN_1
+  - get: L:SWITCH_TRIP_GEN_1
+    set: (>H:ELECTRICAL)
+  - get: L:SWITCH_BRG_GEN_2
+  - get: L:SWITCH_BRG_GEN_2
+    set: (>H:ELECTRICAL)
+  - get: L:SWITCH_TRIP_GEN_2
+  - get: L:SWITCH_TRIP_GEN_2
+    set: (>H:ELECTRICAL)
+  - get: L:SWITCH_BRG_GEN_3
+  - get: L:SWITCH_BRG_GEN_3
+    set: (>H:ELECTRICAL)
+  - get: L:SWITCH_TRIP_GEN_3
+  - get: L:SWITCH_TRIP_GEN_3
+    set: (>H:ELECTRICAL)
+
+  - get: L:SWITCH_ELEC_KVAR_PUSH
+  - get: L:SWITCH_ELEC_KVAR_PUSH
+    set: (>H:SWITCH_ELEC_KVAR)
+
+  - get: L:SWITCH_GND_FLOW
+  - get: L:SWITCH_GND_FLOW
+    set: (>H:ELECTRICAL)
+  - get: L:SWITCH_GND_FLOW_OPEN
+  - get: L:SWITCH_GND_FLOW_OPEN
+    set: (>H:ELECTRICAL)
+  - get: L:SWITCH_GEN_FLOW_1
+  - get: L:SWITCH_GEN_FLOW_1
+    set: (>H:ELECTRICAL)
+  - get: L:SWITCH_GEN_FLOW_OPEN_1
+  - get: L:SWITCH_GEN_FLOW_OPEN_1
+    set: (>H:ELECTRICAL)
+  - get: L:SWITCH_GEN_FLOW_2
+  - get: L:SWITCH_GEN_FLOW_2
+    set: (>H:ELECTRICAL)
+  - get: L:SWITCH_GEN_FLOW_OPEN_2
+  - get: L:SWITCH_GEN_FLOW_OPEN_2
+    set: (>H:ELECTRICAL)
+  - get: L:SWITCH_GEN_FLOW_3
+  - get: L:SWITCH_GEN_FLOW_3
+    set: (>H:ELECTRICAL)
+  - get: L:SWITCH_GEN_FLOW_OPEN_3
+  - get: L:SWITCH_GEN_FLOW_OPEN_3
+    set: (>H:ELECTRICAL)
+
+  - get: L:TOGGLE_GND_APU
+  - get: L:TOGGLE_GND_APU
+    set: (>H:ELECTRICAL)
+  - get: L:TOGGLE_EXT_PWR
+  - get: L:TOGGLE_EXT_PWR
+    set: (>H:ELECTRICAL)
+  - get: L:EXTERNAL_POWER_ON
+
+  - get: L:SWITCH_TIE_FLOW_1
+  - get: L:SWITCH_TIE_FLOW_1
+    set: (>H:ELECTRICAL)
+  - get: L:SWITCH_BUS_1_BREAKER
+  - get: L:SWITCH_BUS_1_BREAKER
+    set: (>H:ELECTRICAL)
+  - get: L:SWITCH_TIE_FLOW_2
+  - get: L:SWITCH_TIE_FLOW_2
+    set: (>H:ELECTRICAL)
+  - get: L:SWITCH_BUS_2_BREAKER
+  - get: L:SWITCH_BUS_2_BREAKER
+    set: (>H:ELECTRICAL)
+  - get: L:SWITCH_TIE_FLOW_3
+  - get: L:SWITCH_TIE_FLOW_3
+    set: (>H:ELECTRICAL)
+  - get: L:SWITCH_BUS_3_BREAKER
+  - get: L:SWITCH_BUS_3_BREAKER
+    set: (>H:ELECTRICAL)
+
+  - get: L:SWITCH_DC_BUS_ISO
+  - get: L:SWITCH_DC_BUS_ISO
+    set: (>H:ELECTRICAL)
+
+  - get: L:TOGGLE_Battery
+  - get: L:TOGGLE_Battery
+    set: (>H:ELECTRICAL)
+  - get: L:ROTARY_AC_ESS_BUS
+  - get: L:ROTARY_AC_ESS_BUS
+    set: (>H:ELECTRICAL)
+
+  - get: L:ROTARY_PWR_SOURCE
+  - get: L:SWITCH_PMG_TEST_PUSH
+  - get: L:SWITCH_PMG_TEST_PUSH
+    set: (>H:SWITCH_PMG_TEST)
+  - get: L:ROTARY_STBY_DC_BUS
+
+#----------------------
+#------Fuel Panel------
+
+
+  - get: H:FUEL_0
+  - get: H:FUEL_1
+  - get: H:FUEL
+
+  - get: L:SWITCH_FUEL_QTY_2L
+  - get: H:SWITCH_FUEL_QTY_2L
+  - get: L:SWITCH_FUEL_XFR_1A
+  - get: L:SWITCH_FUEL_QTY_1A
+  - get: H:SWITCH_FUEL_QTY_1A
+  - get: L:SWITCH_FUEL_XFR_3A
+  - get: L:SWITCH_FUEL_QTY_3A
+  - get: H:SWITCH_FUEL_QTY_3A
+  - get: L:SWITCH_FUEL_QTY_2R
+  - get: H:SWITCH_FUEL_QTY_2R
+  - get: L:GROSS_WEIGHT
+
+  - get: L:SWITCH_FUEL_PUMP_2L_1
+  - get: L:SWITCH_FUEL_PUMP_2L_2
+  - get: L:SWITCH_FUEL_PUMP_1_1
+  - get: L:SWITCH_FUEL_PUMP_1_2
+  - get: L:GUARD_FUEL_GRAVITY_1A
+  - get: L:SWITCH_FUEL_GRAVITY_1A
+  - get: L:GUARD_FUEL_GRAVITY_3A
+  - get: L:SWITCH_FUEL_GRAVITY_3A
+  - get: L:SWITCH_FUEL_PUMP_3_1
+  - get: L:SWITCH_FUEL_PUMP_3_2
+  - get: L:SWITCH_FUEL_PUMP_2R_1
+  - get: L:SWITCH_FUEL_PUMP_2R_2
+
+  - get: L:SWITCH_FUEL_LEFT_XFEED
+  - get: L:SWITCH_FUEL_CTR_XFEED
+  - get: L:SWITCH_FUEL_RIGHT_XFEED
+
+
+  - get: L:GUARD_ENG_1_TANK_VALVE
+  - get: L:SWITCH_ENG_1_TANK_VALVE
+  - get: L:GUARD_ENG_2_TANK_VALVE
+  - get: L:SWITCH_ENG_2_TANK_VALVE
+  - get: L:GUARD_ENG_3_TANK_VALVE
+  - get: L:SWITCH_ENG_3_TANK_VALVE
+
+  - get: L:SWITCH_FUEL_QTY_TEST_PUSH
+  - get: H:SWITCH_FUEL_QTY_TEST
+  - get: L:SWITCH_FUEL_USED_RESET_PUSH
+  - get: H:SWITCH_FUEL_USED_RESET
+
+  - get: L:ROTARY_TANK_TEMP_SEL
+  - get: L:SWITCH_REFUEL_POWER_ON
+
+  #engine vib/n2 panel
+  - get: L:LX_STATUS_TEST_PUSH
+  - get: L:LX_STATUS_TEST_PUSH
+    set: (>H:LX_STATUS_TEST)
+  - get: L:SWITCH_STATUS_PICKUP_A
+  - get: L:SWITCH_STATUS_PICKUP_A
+    set: (>H:SWITCH_STATUS_PICKUP_A)
+  - get: L:SWITCH_STATUS_PICKUP_B
+  - get: L:SWITCH_STATUS_PICKUP_B
+    set: (>H:SWITCH_STATUS_PICKUP_B)
+  - get: L:ROTARY_ENG_STATUS
+  #engine oil panel
+  - get: L:SWITCH_OIL_FILTER_TEST_PUSH
+  - get: L:SWITCH_OIL_FILTER_TEST_PUSH
+    set: (>H:SWITCH_OIL_FILTER_TEST)
+  #extra fuel control
+  - get: L:GUARD_FUEL_CTRL_OVRD_ENG_1
+  - get: L:SWITCH_FUEL_CTRL_OVRD_ENG_1
+  - get: L:SWITCH_FUEL_CTRL_OVRD_ENG_1
+    set: (>H:SWITCH_FUEL_CTRL_OVRD_ENG_1)
+  - get: L:GUARD_FUEL_CTRL_OVRD_ENG_2
+  - get: L:SWITCH_FUEL_CTRL_OVRD_ENG_2
+  - get: L:SWITCH_FUEL_CTRL_OVRD_ENG_2
+    set: (>H:SWITCH_FUEL_CTRL_OVRD_ENG_2)
+  - get: L:GUARD_FUEL_CTRL_OVRD_ENG_3
+  - get: L:SWITCH_FUEL_CTRL_OVRD_ENG_3
+  - get: L:SWITCH_FUEL_CTRL_OVRD_ENG_3
+    set: (>H:SWITCH_FUEL_CTRL_OVRD_ENG_3)
+
+  - get: L:GUARD_FUEL_DUMP_2L
+  - get: L:SWITCH_FUEL_DUMP_2L
+  - get: L:SWITCH_FUEL_DUMP_2L
+    set: (>H:SWITCH_FUEL_DUMP_2L)
+  - get: L:GUARD_FUEL_DUMP_1
+  - get: L:SWITCH_FUEL_DUMP_1
+  - get: L:SWITCH_FUEL_DUMP_1
+    set: (>H:SWITCH_FUEL_DUMP_1)
+  - get: L:GUARD_FUEL_DUMP_MASTER
+  - get: L:SWITCH_FUEL_DUMP_MASTER
+  - get: L:SWITCH_FUEL_DUMP_MASTER
+    set: (>H:SWITCH_FUEL_DUMP_MASTER)
+  - get: L:GUARD_FUEL_DUMP_3
+  - get: L:SWITCH_FUEL_DUMP_3
+  - get: L:SWITCH_FUEL_DUMP_3
+    set: (>H:SWITCH_FUEL_DUMP_3)
+  - get: L:GUARD_FUEL_DUMP_2R
+  - get: L:SWITCH_FUEL_DUMP_2R
+  - get: L:SWITCH_FUEL_DUMP_2R
+    set: (>H:SWITCH_FUEL_DUMP_2R)
+#projectors
+  - get: L:GUARD_MOVIES_OFF
+  - get: L:MOVIES_OFF
+  - get: L:MOVIES_OFF
+    set: (>H:MOVIES_OFF)
+
+#----APU Panel----
+  - get: L:SWITCH_APU_BLEED
+  - get: L:SWITCH_APU_BLEED
+    set: (>K:APU_BLEED_AIR_SOURCE_SET)
+  - get: L:SWITCH_APU_BLEED
+    set: (>H:APU)
+  - get: L:SWITCH_APU_MODE
+  - get: L:GUARD_APU_AUTOFIRE
+  - get: L:SWITCH_APU_AUTOFIRE
+  - get: L:SWITCH_APU_AUTOFIRE
+    set: (>H:SWITCH_APU_AUTOFIRE)
+  - get: L:SWITCH_APU_START
+  - get: L:APU_STOP
+    set: (>K:APU_OFF_SWITCH)
+  - get: L:APU_STOP
+    set: 8 (>K:FUELSYSTEM_VALVE_CLOSE)
+  - get: L:TOGGLE_APU_POWER
+  - get: L:TOGGLE_APU_POWER
+    set: (>H:APU)
+#----Misc Systems----
+  - get: L:SWITCH_HUMIDITY_AIR
+  - get: L:SWITCH_HUMIDITY_AIR
+    set: (>H:SWITCH_HUMIDITY_AIR)
+  
+  - get: L:SWITCH_SMOKE_DETECT_TEST_PUSH
+  - get: L:SWITCH_SMOKE_DETECT_TEST_PUSH
+    set: (>H:SWITCH_SMOKE_DETECT_TEST)
+  - get: L:SWITCH_SMOKE_DETECT_SELECT
+  - get: L:SWITCH_SMOKE_DETECT_TONE
+
+  - get: L:SWITCH_FWD_CARGO_TONE
+  - get: L:SWITCH_FWD_CARGO_TONE
+    set: (>H:SWITCH_FWD_CARGO_TONE)
+  - get: L:GUARD_FWD_CARGO_EXT_ALTN
+  - get: L:SWITCH_FWD_CARGO_EXT_ALTN
+  - get: L:SWITCH_FWD_CARGO_EXT_ALTN
+    set: (>H:SWITCH_FWD_CARGO_EXT_ALTN)
+  - get: L:GUARD_FWD_CARGO_EXT_MAIN
+  - get: L:SWITCH_FWD_CARGO_EXT_MAIN
+  - get: L:SWITCH_FWD_CARGO_EXT_MAIN
+    set: (>H:SWITCH_FWD_CARGO_EXT_MAIN)
+  - get: L:FWD_CARGO_SHORT_TEST
+  - get: L:SWITCH_FWD_CARGO_DETECT_SEL
+  - get: L:FWD_CARGO_DETECT_TEST
+
+  - get: L:LX_WASTE_WATER_PUMP
+  - get: L:LX_WASTE_WATER_PUMP
+    set: (>H:LX_WASTE_WATER_PUMP)
+  - get: L:SWITCH_WASTE_WATER_MID
+  - get: L:SWITCH_WASTE_WATER_MID
+    set: (>H:SWITCH_WASTE_WATER_MID)
+  - get: L:SWITCH_WASTE_WATER_AFT
+  - get: L:SWITCH_WASTE_WATER_AFT
+    set: (>H:SWITCH_WASTE_WATER_AFT)
+  - get: L:ROTARY_FE_LIGHTS_INSTR_LBS
+  - get: L:ROTARY_FE_LIGHTS_PANEL
+  - get: L:ROTARY_FE_LIGHTS_CV_FWD
+  - get: L:ROTARY_FE_LIGHTS_FLOOD
+  - get: L:ROTARY_FE_LIGHTS_DESK
+  - get: L:SWITCH_FE_UTILITY_BRT
+  - get: L:ROTARY_FE_LIGHTS_CB_AFT
+#Cosmetics and misc
+  - get: L:COCKPIT_DOOR
+  - get: L:ESCAPE_HATCH_HANDLE
+  - get: L:OXY_PANEL_CPT_SWITCH_1
+  - get: L:OXY_PANEL_CPT_SWITCH_2
+  - get: L:OXY_PANEL_CPT_SWITCH_3
+  - get: L:Cockpit_Tristar_SeatSideArms001
+  - get: L:Cockpit_Tristar_SeatSideArms002
+  - get: L:Cockpit_Tristar_SeatSideArms003
+  - get: L:Cockpit_Tristar_SeatSideArms004
+  - get: L:Cockpit_Tristar_SeatSideArms005
+  - get: L:OXY_PANEL_FO_SWITCH_1
+  - get: L:OXY_PANEL_FO_SWITCH_2
+  - get: L:OXY_PANEL_FO_SWITCH_3
+  - get: L:CPT_VISOR_UP
+  - get: L:FO_VISOR_UP
+  - get: L:CPT_VISOR_SLIDE
+  - get: L:FO_VISOR_SLIDE
+#YOKE SWITCHES
+  - get: L:YOKE_CPT_TOGA_PUSH
+  - get: L:YOKE_CPT_TOGA_PUSH
+    set: (>H:YOKE_CPT_TOGA)
+  - get: L:YOKE_CPT_AP_DISCO
+  - get: L:YOKE_CPT_AP_DISCO
+    set: (>H:AUTOPILOT_AUTOPILOT_DISCONNECT)
+  - get: L:YOKE_FO_TOGA_PUSH
+  - get: L:YOKE_FO_TOGA_PUSH
+    set: (>H:YOKE_FO_TOGA)
+  - get: L:YOKE_FO_AP_DISCO
+  - get: L:YOKE_FO_AP_DISCO
+    set: (>H:AUTOPILOT_AUTOPILOT_DISCONNECT)
+#FLIGHT CONTROLS
+  # - get: A:BRAKE PARKING POSITION, Bool # PARKING BRAKE
+  #   set: (>K:PARKING_BRAKE_SET)
+  - get: B:LANDING_GEAR_ParkingBrake, Bool # PARKING BRAKE
+    set: (>B:LANDING_GEAR_ParkingBrake_Set)
+  - get: A:FLAPS HANDLE INDEX, Enum # FLAPS
+  - get: A:AILERON TRIM PCT, Percent scaler 16k # TRIM
+    set: (>K:AILERON_TRIM_SET)
+  - get: A:RUDDER TRIM PCT, Percent scaler 16k # TRIM
+    set: (>K:RUDDER_TRIM_SET)
+  - get: L:HANDLING_AileronsTrim
+  - get: L:HANDLING_RudderTrim
+master:
+#  - get: L:LEVER_SPOILERS
+#    set: "`${(value * 32767 - 16384)} (>K:AXIS_SPOILER_SET)`"
+  - get: L:HANDLING_ElevatorTrim
+  - get: A:ELEVATOR TRIM PCT, Percent scaler 16k # Elevator trim
+    set: (>K:ELEVATOR_TRIM_SET)
+  - get: L:LEFT_BRAKE_PEDAL_INPUT
+    set: "`${(value * 32767 - 16384)} (>K:AXIS_LEFT_BRAKE_SET)`"
+  - get: L:RIGHT_BRAKE_PEDAL_INPUT
+    set: "`${(value * 32767 - 16384)} (>K:AXIS_RIGHT_BRAKE_SET)`"
+  - get: L:INI_EVENT_THROTTLE1
+  - get: L:INI_EVENT_THROTTLE2
+  - get: L:INI_EVENT_THROTTLE3
+  #sync fuel levels, may be causing lag, disable for now
+  # - get: A:FUELSYSTEM TANK LEVEL:1, kilograms
+  # - get: A:FUELSYSTEM TANK LEVEL:2, kilograms
+  # - get: A:FUELSYSTEM TANK LEVEL:3, kilograms
+  # - get: A:FUELSYSTEM TANK LEVEL:4, kilograms
+  # - get: A:FUELSYSTEM TANK LEVEL:5, kilograms
+  # - get: A:FUELSYSTEM TANK LEVEL:6, kilograms
+  # - get: A:FUELSYSTEM TANK LEVEL:7, kilograms
+  # - get: A:FUELSYSTEM TANK LEVEL:8, kilograms

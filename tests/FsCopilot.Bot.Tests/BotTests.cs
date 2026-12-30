@@ -1,0 +1,277 @@
+namespace FsCopilot.Bot.Tests;
+
+using System.Net.WebSockets;
+using System.Text;
+using System.Text.Json.Nodes;
+
+public sealed class BotTests : IDisposable
+{
+    private const string Mine = "shared:\n  - get: L:A\n", Newer = "shared:\n  - get: L:A\n  - get: L:B\n";
+    private const string Server = "10", CommandForum = "20", RocketForum = "30";
+    private readonly Pretend _there = new();
+    private readonly string _memory = Path.GetTempFileName();
+    private readonly List<string> _log = [];
+    private readonly Settings _set = new() { Server = Server, CommandChannel = CommandForum, RocketChannel = RocketForum, PublishBy = ["7"], RocketBy = ["8", "900"], Repository = "me/page", Keep = ["FNX_32X"] };
+    private readonly Publisher _bot;
+
+    public BotTests()
+    {
+        System.IO.File.Delete(_memory);
+        var http = new HttpClient();
+        _bot = new(new Discord(http, "secret", _log.Add, _there.At + "/d"), new GitHubPage(http, "secret", _there.At + "/g"), () => _set, _memory, _log.Add);
+        _there.Repo["Definitions/microsoft_pc24.yaml"] = Mine;
+        _there.Repo["Definitions/PMDG 777F.yaml"] = Mine;
+        _there.Repo["Definitions/FNX_32X.yaml"] = Mine;
+        _there.Repo["Definitions/wbsim_c152_Fairing.yaml"] = Mine;
+        _there.Repo["Definitions/modules/fuel.yaml"] = Mine;
+        _there.Repo["Extras/pmdg-777.yaml"] = "name: 777\naircraft: PMDG 777\n";
+        _there.Repo["Extras/microsoft-pc24.yaml"] = "name: PC-24\naircraft: microsoft_pc24\n";
+        _there.Parents["21"] = CommandForum;
+        _there.Parents["31"] = RocketForum;
+    }
+
+    public void Dispose() { _there.Dispose(); System.IO.File.Delete(_memory); }
+
+    private Task Command(JsonObject file, string who = "7", string parent = CommandForum, JsonObject? second = null, string role = "1")
+    {
+        var files = new JsonObject { ["1"] = file };
+        if (second is not null) files["2"] = second;
+        return _bot.Happened("INTERACTION_CREATE", new JsonObject
+        {
+            ["type"] = 2, ["id"] = "5", ["token"] = "tok", ["channel_id"] = "21", ["channel"] = new JsonObject { ["parent_id"] = parent },
+            ["member"] = new JsonObject { ["user"] = new JsonObject { ["id"] = who }, ["roles"] = new JsonArray(role) },
+            ["data"] = new JsonObject { ["name"] = "publish", ["resolved"] = new JsonObject { ["attachments"] = files } }
+        });
+    }
+
+    private Task RocketOn(string id, JsonObject file, string who = "8", string thread = "31", string emoji = "🚀")
+    {
+        _there.Posts[id] = new JsonObject { ["id"] = id, ["channel"] = thread, ["author"] = new JsonObject { ["id"] = "55" }, ["attachments"] = new JsonArray(file) };
+        return _bot.Happened("MESSAGE_REACTION_ADD", new JsonObject
+        {
+            ["emoji"] = new JsonObject { ["name"] = emoji }, ["guild_id"] = Server, ["channel_id"] = thread, ["message_id"] = id, ["user_id"] = who,
+            ["member"] = new JsonObject { ["roles"] = new JsonArray() }
+        });
+    }
+
+    [Fact]
+    public async Task Command_says_it_first_then_replaces_even_a_profile_with_extras()
+    {
+        await Command(_there.File("microsoft_pc24.yaml", Newer));
+        Assert.Equal("✅ Profile microsoft_pc24 published by <@7>", Assert.Single(_there.Said));
+        Assert.Equal(["ack", "say", "commit"], _there.Order);
+        var now = _there.Repo["Definitions/microsoft_pc24.yaml"];
+        Assert.StartsWith("# Original author: https://discord.com/channels/10/21/900\n# Updated: 20", now);
+        Assert.EndsWith("\n\n" + Newer, now);
+        Assert.Equal("microsoft_pc24 updated from Discord", Assert.Single(_there.Commits));
+    }
+
+    [Fact]
+    public async Task Profile_and_extras_go_in_one_commit()
+    {
+        await Command(_there.File("microsoft_pc24.yaml", Newer), second: _there.File("my_pc24.yaml", "name: PC-24\naircraft: microsoft_pc24\nweights: yes\n"));
+        Assert.Equal("✅ Profile microsoft_pc24 and Extras file microsoft-pc24 published by <@7>", Assert.Single(_there.Said));
+        Assert.Single(_there.Commits);
+        Assert.Contains("weights: yes", _there.Repo["Extras/microsoft-pc24.yaml"]);
+        Assert.DoesNotContain("Extras/my_pc24.yaml", _there.Repo.Keys);
+    }
+
+    [Fact]
+    public async Task Command_only_in_its_forum_and_only_for_people_on_the_list()
+    {
+        await Command(_there.File("microsoft_pc24.yaml", Newer), parent: "99");
+        await Command(_there.File("microsoft_pc24.yaml", Newer), who: "6");
+        Assert.Equal(2, _there.Said.Count);
+        Assert.All(_there.Said, s => Assert.StartsWith("(only them)", s));
+        Assert.Empty(_there.Commits);
+        _set.PublishBy = ["1"];
+        await Command(_there.File("microsoft_pc24.yaml", Newer), who: "6");
+        Assert.Single(_there.Commits);
+    }
+
+    [Theory]
+    [InlineData("shared:\n  - get: L:A\n    colour: red\n", "line 3: FS Copilot doesn't know 'colour:'")]
+    [InlineData("shared:\n  - get: L:A\n   set: x\n", "can't be read")]
+    [InlineData("hello", "isn't a profile")]
+    [InlineData("name: X\naircraft: X\nwheels: yes\n", "'wheels' is not known")]
+    [InlineData("&a [*a]: 1\n", "a profile doesn't need")]
+    [InlineData("? &a [ *a ]\n: 1\n", "a profile doesn't need")]
+    public async Task Broken_files_are_refused_with_the_reason(string text, string reason)
+    {
+        await Command(_there.File("x.yaml", text));
+        Assert.StartsWith("❌ x wasn't published: ", Assert.Single(_there.Said));
+        Assert.Contains(reason, _there.Said[0]);
+        Assert.Empty(_there.Commits);
+    }
+
+    [Fact]
+    public async Task Same_word_twice_in_a_line_is_fine_like_in_the_app()
+    {
+        await Command(_there.File("x.yaml", "shared:\n  - get: L:A\n    set: a\n    set: b\n"));
+        Assert.Single(_there.Commits);
+    }
+
+    [Theory]
+    [InlineData("notes.txt")]
+    [InlineData("..%2Fx.yaml")]
+    public async Task Strange_names_are_refused(string name)
+    {
+        await Command(_there.File(name, Mine));
+        Assert.StartsWith("❌", Assert.Single(_there.Said));
+        Assert.Empty(_there.Commits);
+    }
+
+    [Fact]
+    public async Task Command_corrects_its_message_when_github_refuses()
+    {
+        _there.Refuse = true;
+        await Command(_there.File("microsoft_pc24.yaml", Newer));
+        Assert.Equal(2, _there.Said.Count);
+        Assert.Equal("❌ microsoft_pc24 wasn't published: the GitHub key isn't allowed to do that.", _there.Said[1]);
+        Assert.Equal(Mine, _there.Repo["Definitions/microsoft_pc24.yaml"]);
+    }
+
+    [Fact]
+    public async Task Tries_again_when_github_changed_in_between()
+    {
+        _there.MoveAway = 2;
+        await Command(_there.File("microsoft_pc24.yaml", Newer));
+        Assert.Single(_there.Said);
+        Assert.Single(_there.Commits);
+    }
+
+    [Fact]
+    public async Task Same_version_is_not_published_twice()
+    {
+        await Command(_there.File("microsoft_pc24.yaml", Mine));
+        Assert.Equal("That's already the version on GitHub.", Assert.Single(_there.Said));
+        Assert.Empty(_there.Commits);
+    }
+
+    [Fact]
+    public async Task Rocket_publishes_a_new_and_an_existing_aircraft_for_its_author()
+    {
+        await RocketOn("1000", _there.File("SD_Yak40_MSFS.yaml", "include:\n  - modules/fuel.yaml\n  - modules/none.yaml\n" + Mine));
+        await RocketOn("1001", _there.File("wbsim_c152_fairing.yaml", Newer));
+        Assert.Equal("✅ Profile SD_Yak40_MSFS published by <@55>\nNew on GitHub: SD_Yak40_MSFS\nNot on GitHub, so that part won't work: modules/none.yaml", _there.Said[0]);
+        Assert.Equal("✅ Profile wbsim_c152_Fairing published by <@55>", _there.Said[1]);
+        Assert.StartsWith("# Original author: https://discord.com/channels/10/31/1001\n", _there.Repo["Definitions/wbsim_c152_Fairing.yaml"]);
+        Assert.DoesNotContain("Definitions/wbsim_c152_fairing.yaml", _there.Repo.Keys);
+    }
+
+    [Theory]
+    [InlineData("microsoft_pc24.yaml")]
+    [InlineData("PMDG_777F.yaml")]
+    [InlineData("PMDG_777-200ER.yaml")]
+    [InlineData("FNX_32X.yaml")]
+    [InlineData("fuel.yaml")]
+    [InlineData("gsx.yaml")]
+    public async Task Rocket_never_touches_ours_with_more_options(string name)
+    {
+        var before = _there.Repo.ToDictionary();
+        await RocketOn("1000", _there.File(name, Newer));
+        Assert.Empty(_there.Said);
+        Assert.Equal(before, _there.Repo);
+    }
+
+    [Fact]
+    public async Task Other_rockets_channels_and_emojis_do_nothing()
+    {
+        _there.Parents["41"] = "40";
+        await RocketOn("1000", _there.File("a.yaml", Mine), who: "55");
+        await RocketOn("1001", _there.File("a.yaml", Mine), thread: "41");
+        await RocketOn("1002", _there.File("a.yaml", Mine), emoji: "👍");
+        await RocketOn("1003", _there.File("a.txt", Mine));
+        await RocketOn("1004", _there.File("a.yaml", "broken: [")); 
+        await RocketOn("1005", _there.File("a.yaml", "name: X\naircraft: X\n"));
+        Assert.Empty(_there.Said);
+        Assert.Empty(_there.Commits);
+    }
+
+    [Fact]
+    public async Task Rocket_counts_once_and_never_goes_back_to_an_older_post()
+    {
+        await RocketOn("1005", _there.File("yak.yaml", Newer));
+        await RocketOn("1005", _there.File("yak.yaml", Newer + "  - get: L:C\n"));
+        await RocketOn("1001", _there.File("yak.yaml", Mine));
+        Assert.Single(_there.Said);
+        Assert.Single(_there.Commits);
+        Assert.EndsWith(Newer, _there.Repo["Definitions/yak.yaml"]);
+    }
+
+    [Fact]
+    public async Task Catches_up_with_rockets_given_while_it_was_off()
+    {
+        await System.IO.File.WriteAllTextAsync(_memory, "1\n");
+        var recent = (ulong)(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - 1420070400000) << 22;
+        string id = recent.ToString(), older = (recent - 5).ToString();
+        foreach (var (m, text) in new[] { (id, Newer), (older, Mine) })
+            _there.Posts[m] = new JsonObject { ["id"] = m, ["channel"] = "31", ["author"] = new JsonObject { ["id"] = "55" }, ["attachments"] = new JsonArray(_there.File("yak.yaml", text)), ["reactions"] = new JsonArray(new JsonObject { ["emoji"] = new JsonObject { ["name"] = "🚀" } }) };
+        _there.Active = [new JsonObject { ["id"] = "31", ["parent_id"] = RocketForum, ["last_message_id"] = id }];
+        _there.Fans = "[{\"id\":\"3\"}]";
+        await _bot.Happened("GUILD_CREATE", new JsonObject { ["id"] = Server });
+        Assert.Empty(_there.Commits);
+        _there.Roles = "[\"900\"]";
+        await _bot.Happened("GUILD_CREATE", new JsonObject { ["id"] = Server });
+        await _bot.Happened("GUILD_CREATE", new JsonObject { ["id"] = Server });
+        Assert.Equal(2, _there.Commits.Count);
+        Assert.EndsWith(Newer, _there.Repo["Definitions/yak.yaml"]);
+    }
+
+    [Fact]
+    public void Heads_do_not_pile_up_but_other_authors_stay()
+    {
+        const string old = "# Original author: https://discord.com/channels/10/31/5\n# Updated: 2026-01-01 00:00:00\n\n";
+        const string other = "# Original author: https://discord.com/channels/10/77/6\n# Updated: 2026-01-01 00:00:00\n\n";
+        var text = ProfileFile.WithHead(old + "\n\n" + other + "# made by me\n" + Mine, "10", "31", "9", new(2026, 12, 31, 1, 2, 3));
+        Assert.Equal("# Original author: https://discord.com/channels/10/31/9\n# Updated: 2026-12-31 01:02:03\n\n" + other + "# made by me\n" + Mine, text);
+        Assert.Equal(9ul, ProfileFile.MessageOf(text));
+        Assert.Equal(("# made by me\n" + Mine).Trim(), ProfileFile.WithoutHead(text));
+    }
+
+    [Fact]
+    public async Task Connection_comes_back_after_a_cut()
+    {
+        var heard = new List<string>();
+        using var stop = new CancellationTokenSource();
+        var listening = new Discord(new HttpClient(), "secret", _log.Add, _there.At + "/d").Listen((what, _) => { lock (heard) heard.Add(what); }, stop.Token);
+        await Until(() => heard.Contains("READY"));
+        await Until(() => _there.Heard.Count(h => (int)h["op"]! == 1) > 2);
+        _there.Gateway!.Abort();
+        await Until(() => heard.Contains("RESUMED"));
+        lock (_there.Heard) Assert.Equal("S", (string?)_there.Heard.Last(h => (int)h["op"]! == 6)["d"]!["session_id"]);
+        stop.Cancel();
+        await listening.WaitAsync(TimeSpan.FromSeconds(5));
+
+        async Task Until(Func<bool> done)
+        {
+            for (var i = 0; i < 100; i++) { lock (heard) lock (_there.Heard) if (done()) return; await Task.Delay(100); }
+            Assert.Fail("waited too long: " + string.Join(" | ", _log));
+        }
+    }
+
+    [Fact]
+    public async Task Says_what_to_turn_on_when_discord_hides_messages()
+    {
+        var bot = new Discord(new HttpClient(), "secret", _log.Add, _there.At + "/d");
+        var listening = bot.Listen((what, _) => { if (what == "READY") _there.Gateway!.CloseOutputAsync((WebSocketCloseStatus)4014, "", default); }, default);
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() => listening.WaitAsync(TimeSpan.FromSeconds(8)));
+        Assert.Contains("Message Content Intent", e.Message);
+    }
+
+    [Fact]
+    public async Task Files_come_only_from_discord() =>
+        await Assert.ThrowsAsync<InvalidOperationException>(() => new Discord(new HttpClient(), "", _log.Add).Download("https://example.com/a.yaml", 10));
+
+    [Fact]
+    public void The_settings_file_in_the_package_can_be_read()
+    {
+        var file = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "FsCopilot.Bot", "settings.yaml");
+        var set = Settings.Parse(System.IO.File.ReadAllText(file));
+        Assert.Equal("1587967451185021028", set.CommandChannel);
+        Assert.Equal("1454271762534764756", set.RocketChannel);
+        Assert.Empty(set.PublishBy ?? []);
+        Assert.Equal(["FNX_32X"], set.Keep ?? []);
+        Assert.Equal("Keys", new Keys("a", "b").ToString());
+    }
+}

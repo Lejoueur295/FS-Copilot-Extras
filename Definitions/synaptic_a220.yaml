@@ -123,39 +123,10 @@ shared:
   - get: H:A220_CTP_WXR_1
   - get: H:A220_CTP_WXR_2
 
-  # ── INDB DSPLY ────────────────────────────────────────────────────────────
-
-    set: (>B:AIRLINER_CTP_INDB_L_1_Set)
-    set: (>B:AIRLINER_CTP_INDB_L_2_Set)
-
-    set: (>B:AIRLINER_CTP_INDB_R_1_Set)
-    set: (>B:AIRLINER_CTP_INDB_R_2_Set)
-
   # ── Buttons ───────────────────────────────────────────────────────────────
 
-    set: (>B:AIRLINER_CTP_MAP_1_Set)
-    set: (>B:AIRLINER_CTP_MAP_2_Set)
-
-    set: (>B:AIRLINER_CTP_FMS_1_Set)
-    set: (>B:AIRLINER_CTP_FMS_2_Set)
-
-    set: (>B:AIRLINER_CTP_CNS_1_Set)
-    set: (>B:AIRLINER_CTP_CNS_2_Set)
-
-    set: (>B:AIRLINER_CTP_CHKL_1_Set)
-    set: (>B:AIRLINER_CTP_CHKL_2_Set)
-
-    set: (>B:AIRLINER_CTP_SYN_1_Set)
-    set: (>B:AIRLINER_CTP_SYN_2_Set)
-
-    set: (>B:AIRLINER_CTP_DATA_1_Set)
-    set: (>B:AIRLINER_CTP_DATA_2_Set)
-
-    set: (>B:AIRLINER_CTP_TERR_1_Set)
-    set: (>B:AIRLINER_CTP_TERR_2_Set)
-
-    set: (>B:AIRLINER_CTP_TFC_1_Set)
-    set: (>B:AIRLINER_CTP_TFC_2_Set)
+  # MAP, FMS, CNS, CHKL, SYN, DATA, TERR, TFC and INDB are left out, the Extras file keeps
+  # both displays on the same page (a second press would go one page further)
 
   - get: H:A220_CTP_WX_1
     set: (>B:AIRLINER_CTP_WX_1_Set)
@@ -685,20 +656,6 @@ shared:
 
   # Letters, numbers, CLR and ENTER are left out, each pilot types on their own line. It's sent
   # when you click a field or press ENTER (screens: keyboard: in the Extras file)
-
-  # ── Page and mode keys ────────────────────────────────────────────────────
-    set: (>B:AIRLINER_KBD_MAP_1_Set)
-    set: (>B:AIRLINER_KBD_MAP_2_Set)
-    set: (>B:AIRLINER_KBD_FMS_1_Set)
-    set: (>B:AIRLINER_KBD_FMS_2_Set)
-    set: (>B:AIRLINER_KBD_CNS_1_Set)
-    set: (>B:AIRLINER_KBD_CNS_2_Set)
-    set: (>B:AIRLINER_KBD_CHKL_1_Set)
-    set: (>B:AIRLINER_KBD_CHKL_2_Set)
-    set: (>B:AIRLINER_KBD_SYN_1_Set)
-    set: (>B:AIRLINER_KBD_SYN_2_Set)
-    set: (>B:AIRLINER_KBD_DATA_1_Set)
-    set: (>B:AIRLINER_KBD_DATA_2_Set)
 
   # ── Arrows, paging, and CAS ───────────────────────────────────────────────
   - get: H:A220_KBD_LEFT_1

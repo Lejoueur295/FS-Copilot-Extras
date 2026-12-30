@@ -284,3 +284,7 @@ FsCopilot.Bridge/PackageSources/Modules/*
 
 # Visual Studio per-user launch configuration
 /FsCopilot/Properties/launchSettings.json
+
+# the bot's secrets and log
+keys.txt
+bot.log

@@ -1,0 +1,778 @@
+# Original author: https://discord.com/channels/1454265644416765974/1568323049550258216/1568324447847448586
+# Updated: 2026-11-06 18:01:45
+
+# FSS Tecnam P2012 V2 (Native) - FsCopilot YAML Configuration
+# Version: 0.0.1
+# Created By: DKgolnut
+# Special Thanks: 
+# Initial Release: 11/6/2026 
+# Updated: N/A
+
+# Known Issues:
+  # 11/6/2026
+   # - Issues related to AS1000MXi on bezel options for FPLN, PROC, Direct to, menu, etc. the screens do not pop up all the time on the second pilot. Both pilots will have to make sure they are synchronized for activation approaches, etc. **I have found importing flightplans into the plane via EFB works well, but make sure you set up approaches on the ground to ensure they are matching. 
+   # - I reached out to FSS regarding the VISORS, ARMRESTS and the rear cargo door (that leads to the Storage netting with Chocks, Tie down straps, etc.) Not having Lvars/Bvars or events to sync them. Thomas there is looking at it to hopefully correct. 
+
+# FIXES:
+  # 
+   # - 
+
+# Added:
+  #  - 
+include:
+  - modules/AS_G1000_NXi.yaml
+  - modules/fuel.yaml
+  - modules/payload.yaml
+master:
+  - get: A:GENERAL ENG THROTTLE LEVER POSITION:1, position
+    set: "`${value} (>B:ENGINE_Throttle_1_Set)`"  
+  - get: A:GENERAL ENG THROTTLE LEVER POSITION:2, position
+    set: "`${value} (>B:ENGINE_Throttle_2_Set)`"
+  - get: B:ENGINE_Propeller_1, position 16k
+    set: (>K:PROP_PITCH1_SET)
+  - get: B:ENGINE_Propeller_2, position 16k
+    set: (>K:PROP_PITCH2_SET)
+  - get: A:BRAKE LEFT POSITION EX1, Position 32k
+    set: "`${value - 16384} (>K:AXIS_LEFT_BRAKE_Set)`"
+  - get: A:BRAKE RIGHT POSITION EX1, Position 32k
+    set: "`${value - 16384} (>K:AXIS_RIGHT_BRAKE_Set)`"
+  - get: A:ELEVATOR TRIM PCT, percent scaler 16k # TRIM
+    set: (>K:ELEVATOR_TRIM_Set)
+  - get: L:XMLVAR_ElevatorTrim_Switch_1    
+  - get: A:AILERON TRIM PCT, percent scaler 16k # TRIM
+    set: (>K:AILERON_TRIM_Set_EX1)
+  - get: L:XMLVAR_AileronTrim_Switch_1
+    set: "`${value} (>B:HANDLING_AileronTrim_1_Set)`"    
+  - get: A:RUDDER TRIM PCT, percent scaler 16k # TRIM
+    set: (>K:RUDDER_TRIM_Set_EX1)
+  - get: L:XMLVAR_RudderTrim_Switch_1, Number
+    set: "`${value} (>B:HANDLING_RudderTrim_1_Set)`"
+
+shared:
+#   #############  FRONT PANEL - UPPER #############
+#   ## AUTOPILOT - Standard ##
+  - get: A:AUTOPILOT MASTER, Bool # On/off flag
+    set: "value ? '(>K:AUTOPILOT_ON)' : '(>K:AUTOPILOT_OFF)'"
+  - get: A:AUTOPILOT YAW DAMPER, Bool
+    set: (>K:YAW_DAMPER_Set)
+#  - get: A:AUTOPILOT FLIGHT DIRECTOR ACTIVE:1, Bool # FD
+  - get: K:TOGGLE_FLIGHT_DIRECTOR
+  - get: A:AUTOPILOT HEADING LOCK, Bool # HDG
+    set: "value ? '(>K:AP_HDG_HOLD_ON)' : '(>K:AP_HDG_HOLD_OFF)'"
+  - get: A:AUTOPILOT HEADING LOCK DIR:1, degrees # HEADING LOCK DIR
+    set: (>K:HEADING_BUG_Set)
+  - get: A:AUTOPILOT NAV1 LOCK, Bool # NAV
+    set: "value ? '(>K:AP_NAV1_HOLD_ON)' : '(>K:AP_NAV1_HOLD_OFF)'" 
+  - get: A:AUTOPILOT APPROACH HOLD, Bool # APR
+    set: "value ? '(>K:AP_APR_HOLD_ON)' : '(>K:AP_APR_HOLD_OFF)'"
+  - get: A:AUTOPILOT GLIDESLOPE HOLD, Bool # APR
+    set: "value ? '(>K:AP_GLIDESLOPE_HOLD_ON)' : '(>K:AP_GLIDESLOPE_HOLD_OFF)'"
+  - get: A:AUTOPILOT ALTITUDE LOCK, Bool # ALT
+    set: "value ? '(>K:AP_ALT_HOLD_ON)' : '(>K:AP_ALT_HOLD_OFF)'"
+  - get: L:XMLVAR_VNAVButtonValue # VNV
+  - get: A:AUTOPILOT VERTICAL HOLD, Bool # VS
+    set: "value ? '(>K:AP_VS_ON)' : '(>K:AP_VS_OFF)'"
+  - get: A:AUTOPILOT FLIGHT LEVEL CHANGE, Bool # FLC
+    set:  "value ? '(>K:FLIGHT_LEVEL_CHANGE_ON)' : '(>K:FLIGHT_LEVEL_CHANGE_OFF)'"
+  - get: A:AUTOPILOT VERTICAL HOLD VAR:1, Feet per minute # UP/DN
+  - get: A:AUTOPILOT AIRSPEED HOLD VAR:1, Knots # UP/DN
+    set: (>K:AP_SPD_VAR_Set)
+  - get: A:AUTOPILOT BACKCOURSE HOLD, Bool # BC
+    set: "value ? '(>K:AP_BC_HOLD_ON)' : '(>K:AP_BC_HOLD_OFF)'"
+#  - get: A:INDICATED ALTITUDE, Feet # ALTITUDE INDICATOR
+#    set: (>K:AP_ALT_VAR_Set_ENGLISH)
+  - get: A:AUTOPILOT ALTITUDE LOCK VAR, Feet # ALTITUDE LOCK VAR
+    set: (>K:AP_ALT_VAR_Set_ENGLISH)
+
+
+#   ############# PEDISTAL PANELS  #############
+#   ## MFD KEYS PANEL ## - uses YURY's module and doesnt sync buttons
+  - get: H:AS1000_CONTROL_PAD_A
+  - get: H:AS1000_CONTROL_PAD_B
+  - get: H:AS1000_CONTROL_PAD_C
+  - get: H:AS1000_CONTROL_PAD_D
+  - get: H:AS1000_CONTROL_PAD_E
+  - get: H:AS1000_CONTROL_PAD_F
+  - get: H:AS1000_CONTROL_PAD_G
+  - get: H:AS1000_CONTROL_PAD_H
+  - get: H:AS1000_CONTROL_PAD_I
+  - get: H:AS1000_CONTROL_PAD_J
+  - get: H:AS1000_CONTROL_PAD_K
+  - get: H:AS1000_CONTROL_PAD_L
+  - get: H:AS1000_CONTROL_PAD_M
+  - get: H:AS1000_CONTROL_PAD_N  
+  - get: H:AS1000_CONTROL_PAD_O
+  - get: H:AS1000_CONTROL_PAD_P
+  - get: H:AS1000_CONTROL_PAD_Q
+  - get: H:AS1000_CONTROL_PAD_R
+  - get: H:AS1000_CONTROL_PAD_S
+  - get: H:AS1000_CONTROL_PAD_T
+  - get: H:AS1000_CONTROL_PAD_U
+  - get: H:AS1000_CONTROL_PAD_V
+  - get: H:AS1000_CONTROL_PAD_W
+  - get: H:AS1000_CONTROL_PAD_X
+  - get: H:AS1000_CONTROL_PAD_Y
+  - get: H:AS1000_CONTROL_PAD_Z 
+  - get: H:AS1000_CONTROL_PAD_SPC
+  - get: H:AS1000_CONTROL_PAD_BKSP
+  - get: H:AS1000_CONTROL_PAD_ENT_Push
+  - get: H:AS1000_CONTROL_PAD_DIRECTTO
+  - get: H:AS1000_CONTROL_PAD_MENU_Push
+  - get: H:AS1000_CONTROL_PAD_FPL_Push
+  - get: H:AS1000_CONTROL_PAD_PROC_Push
+  - get: H:AS1000_CONTROL_PAD_CLR
+  - get: H:AS1000_CONTROL_PAD_COM
+  - get: H:AS1000_CONTROL_PAD_NAV
+  - get: H:AS1000_CONTROL_PAD_XPDR
+  - get: H:AS1000_CONTROL_PAD_1
+  - get: H:AS1000_CONTROL_PAD_2
+  - get: H:AS1000_CONTROL_PAD_3
+  - get: H:AS1000_CONTROL_PAD_4
+  - get: H:AS1000_CONTROL_PAD_5
+  - get: H:AS1000_CONTROL_PAD_6
+  - get: H:AS1000_CONTROL_PAD_7 
+  - get: H:AS1000_CONTROL_PAD_8
+  - get: H:AS1000_CONTROL_PAD_9
+  - get: H:AS1000_CONTROL_PAD_0
+  - get: H:AS1000_CONTROL_PAD_DOT
+  - get: H:AS1000_CONTROL_PAD_PLUSMINUS
+#   ## AP MSTR, TRIM DISC, FLAPS LEVER PANEL ##
+  - get: B:FSS_SWITCH_AP_MASTER, bool # AP MASTER
+    set: (>B:FSS_SWITCH_AP_MASTER_Set)
+  - get: B:FSS_SWITCH_TRIM_DISC, bool # TRIM DISC
+    set: (>B:FSS_SWITCH_TRIM_DISC_Set)
+#  - get: B:HANDLING_FLAPS, Number # FLAPS LEVER
+#    set: |
+#      switch (value) {
+#          case  0: return '(>B:GENERIC_HANDLING_FLAPS_LEVER_Up)'
+#          case  1: return '(>B:GENERIC_HANDLING_FLAPS_LEVER_Center)'
+#          case  2: return '(>B:GENERIC_HANDLING_FLAPS_LEVER_Down)'
+#          default: return ''
+#      }
+  - get: A:FLAPS HANDLE PERCENT, position 16k # FLAPS LEVER
+    set: (>B:HANDLING_FLAPS_Set)    
+  - get: L:ParkingBrake_Position, Number # PARKING BRAKE
+    set: (>B:LANDING_GEAR_ParkingBrake_Set)
+  - get: B:FSS_SWITCH_AILERON_TRIM, Number # AILERON TRIM Master
+    set: (>B:FSS_SWITCH_AILERON_TRIM_Set)
+  - get: B:FSS_SWITCH_RUDDER_TRIM, Number # RUDDER TRIM Master
+    set: (>B:FSS_SWITCH_RUDDER_TRIM_Set)
+#   ############# FRONT PANELS  #############
+#   ## LOWER Pilot PANEL ##
+  - get: B:FSS_SWITCH_COVER_BACKUP_PATH, Number # BACKUP PATH COVER
+    set: (>B:FSS_SWITCH_COVER_BACKUP_PATH_Set)
+  - get: B:FSS_SWITCH_MULTIBUS_BACKUP_PATH, Number # MULTIBUS BACKUP PATH
+    set: (>B:FSS_SWITCH_MULTIBUS_BACKUP_PATH_Set) 
+  - get: B:FSS_SWITCH_COVER_EMERGENCY_BATTERY, Number # EMERGENCY BATTERY COVER
+    set: (>B:FSS_SWITCH_COVER_EMERGENCY_BATTERY_Set)
+  - get: B:FSS_SWITCH_MULTIBUS_EMERGENCY_BATTERY, Number # EMERGENCY BATTERY
+    set: (>B:FSS_SWITCH_MULTIBUS_EMERGENCY_BATTERY_Set)  
+  - get: L:FSS_P2012_SWITCH_ICE_LIGHT, Number # ICE LIGHT
+    set: (>B:FSS_SWITCH_ICE_LIGHT_Set)
+  - get: B:FSS_SWITCH_TKS_MODE, Number # TKS MODE
+    set: (>B:FSS_SWITCH_TKS_MODE_Set)
+  - get: B:FSS_SWITCH_TKS_MAX_MODE, Number # TKS MAX MODE BUTTON
+    set: (>B:FSS_SWITCH_TKS_MAX_MODE_Set)    
+  - get: B:FSS_SWITCH_STALL_WARNING_ICE_MODE, Number # STALL WARNING ICE MODE
+    set: (>B:FSS_SWITCH_STALL_WARNING_ICE_MODE_Set)
+  - get: B:FSS_SWITCH_WS_DEICE, Number # WS DEICE BUTTON
+    set: (>B:FSS_SWITCH_WS_DEICE_Set)
+  - get: B:FSS_SWITCH_TKS_BACKUP_PUMP_COVER, Number # BACKUP PUMP COVER
+    set: (>B:FSS_SWITCH_TKS_BACKUP_PUMP_COVER_Set)
+  - get: B:FSS_SWITCH_TKS_BACKUP_PUMP, Number # BACKUP PUMP SWITCH
+    set: (>B:FSS_SWITCH_TKS_BACKUP_PUMP_Set)
+  - get: B:DEICE_Pitot_1, Number # PITOT DEICE LH
+    set: (>B:DEICE_Pitot_1_Set)
+  - get: B:DEICE_Pitot_2, Number # PITOT DEICE RH
+    set: (>B:DEICE_Pitot_2_Set)
+  - get: B:FSS_SWITCH_STALL_HEATER, Number # STALL HEATER
+    set: (>B:FSS_SWITCH_STALL_HEATER_Set)
+#   ## LOWER CoPilot PANEL ##
+  - get: B:FSS_SWITCH_COCKPIT_AIR_DEFROST, Number # AIR DEFROST
+    set: (>B:FSS_SWITCH_COCKPIT_AIR_DEFROST_Set)
+  - get: B:FSS_BUTTON_COCKPIT_AIR_RESET_DEFROST, Number # AIR DEFROST RESET
+    set: (>B:FSS_BUTTON_COCKPIT_AIR_RESET_DEFROST_Set)
+  - get: B:FSS_SWITCH_COCKPIT_AIR_LEGS, Number # AIR LEGS
+    set: (>B:FSS_SWITCH_COCKPIT_AIR_LEGS_Set)
+  - get: B:FSS_BUUTTON_COCKPIT_AIR_RESET_LEGS, Number # AIR REST LEGS
+    set: (>B:FSS_BUTTON_COCKPIT_AIR_RESET_LEGS_Set)
+  - get: B:FSS_SWITCH_CABIN_HEATER, Number # CABIN HEATER
+    set: (>B:FSS_SWITCH_CABIN_HEATER_Set)
+  - get: B:FSS_SWITCH_AC_MISSION_PWR, Number # AC MISSION POWER
+    set: (>B:FSS_SWITCH_AC_MISSION_PWR_Set)
+  - get: B:FSS_SWITCH_AC_LH, Number # AC LH
+    set: (>B:FSS_SWITCH_AC_LH_Set)
+  - get: B:FSS_SWITCH_AC_RH, Number # AC RH
+    set: (>B:FSS_SWITCH_AC_RH_Set)
+  - get: B:FSS_SWITCH_REDUCED_MISSION_PWR, Number # REDUCED MISSION POWER
+    set: (>B:FSS_SWITCH_REDUCED_MISSION_PWR_Set)
+  - get: B:FSS_SWITCH_AC_FAN_LH, Number # AC FAN LH
+    set: (>B:FSS_SWITCH_AC_FAN_LH_Set)
+  - get: B:FSS_SWITCH_AC_FAN_RH, Number # AC FAN RH
+    set: (>B:FSS_SWITCH_AC_FAN_RH_Set)
+#   ## LEFT SIDE OF Pilot PFD ##
+  - get: B:FSS_BUTTON_AOASW, Number # AOA TEST SWITCH 
+    set: (>B:FSS_BUTTON_AOASW_Set)
+  - get: B:FSS_BUTTON_FIRE_DETECT, Number # FIRE DETECT TEST SWITCH 
+    set: (>B:FSS_BUTTON_FIRE_DETECT_Set)  
+  - get: B:FSS_SWITCH_WOW, Number # WOW SWITCH
+    set: (>B:FSS_SWITCH_WOW_Set)
+  - get: B:FSS_SWITCH_ALTERN_AIR_LH, Number # ALTERNATOR LH
+    set: (>B:FSS_SWITCH_ALTERN_AIR_LH_Set)
+  - get: B:FSS_SWITCH_ALTERN_AIR_RH, Number # ALTERNATOR RH
+    set: (>B:FSS_SWITCH_ALTERN_AIR_RH_Set)
+  - get: B:FSS_BUTTON_PFT, Number # PFT SWITCH for LH and RH
+    set: (>B:FSS_BUTTON_PFT_Set)
+#   ## RIGHT SIDE OF Pilot PFD ##
+  - get: B:AUTOPILOT_Baro_1_Sync_Set
+  - get: B:AUTOPILOT_Baro_1_Set
+  - get: B:AUTOPILOT_Baro_1_Dec
+  - get: B:AUTOPILOT_Baro_1_Inc
+  - get: L:XMLVAR_ELT_STATE
+    set: |
+      switch (value) {
+          case  0: return '(>B:SAFETY_ELT_1_Test)'
+          case  1: return '(>B:SAFETY_ELT_1_Arm)'
+          case  2: return '(>B:SAFETY_ELT_1_On)'
+         default: return ''
+       }
+#   ## UNDER Pilot PFD ##  
+  - get: B:LIGHTING_POTENTIOMETER_2, Number # Instrument Lighting Dimmer
+    set: (>B:LIGHTING_POTENTIOMETER_2_Set)
+  - get: B:LIGHTING_CABIN_1, Number # Cabin Lighting Dimmer
+    set: (>B:LIGHTING_CABIN_1_Set)
+  - get: B:LIGHTING_CABIN_4, Number # Cabin Lighting 4 Switch
+    set: (>B:LIGHTING_CABIN_4_Set)
+  - get: B:LIGHTING_CABIN_5, Number # Lighting 5 Emerg Light Switch
+    set: (>B:LIGHTING_CABIN_5_Set)
+  - get: B:FSS_SWITCH_PITCH_TRIM_SOURCE, Number # PITCH TRIM SOURCE
+    set: (>B:FSS_SWITCH_PITCH_TRIM_SOURCE_Set)
+  - get: B:FSS_BUTTON_FASTEN_SEATBELT_LIGHT, Number # FASTEN SEATBELT LIGHT SWITCH
+    set: (>B:FSS_BUTTON_FASTEN_SEATBELT_LIGHT_Set)
+  - get: L:AS1000_MID_Display_Backup_Active, Number # AS1000_MID_Display_Backup_Active
+    set: (>B:AS1000_MID_Display_Backup_Set)
+  - get: A:KOHLSMAN SETTING MB:2, Millibars # BARO
+    set: "`2 ${value * 16} (>K:2:KOHLSMAN_SET)`"
+  - get: L:FSS_P2006T_BACKUP_BARO_PRESSURE_MB
+  - get: L:FSS_P2006T_BACKUP_BARO_PRESSURE_INHG
+#   ## UNDER Pilot MFD ## 
+  - get: B:FSS_SWITCH_COCKPIT_AIR_DEFROST_EMERGENCY, Number # COCKPIT AIR DEFROST EMERGENCY
+    set: (>B:FSS_SWITCH_COCKPIT_AIR_DEFROST_EMERGENCY_Set) 
+
+#   #############  MISCELLANEOUS  #############
+#   ## Walk Around External ##
+  - get: A:COVER ON:0, bool # CHOCKS
+    set: 0 (>K:COVER_Set)
+  - get: A:COVER ON:1, bool # ENGINE COVER
+    set: 1 (>K:COVER_Set)
+  - get: A:COVER ON:2, bool # PITOT COVER L & R
+    set: 2 (>K:COVER_Set)
+  - get: A:COVER ON:3, bool # AVIONICS DOOR
+    set: 3 (>K:COVER_Set)
+  - get: L:WALKAROUND_FRONT_TIEDOWN
+  - get: L:WALKAROUND_REAR_TIEDOWN
+  - get: L:WALKAROUND_RIGHT_TIEDOWN
+  - get: L:WALKAROUND_LEFT_TIEDOWN  
+  - get: L:WALKAROUND_PANEL_LEFT_OIL_LEVEL
+  - get: L:WALKAROUND_PANEL_RIGHT_OIL_LEVEL
+  - get: L:WALKAROUND_PANEL_LEFT_OIL_LEVEL_VISIBLE
+  - get: L:WALKAROUND_PANEL_RIGHT_OIL_LEVEL_VISIBLE   
+  - get: L:FSS_P2012_PREHEATER_ON_1
+  - get: L:FSS_P2012_PREHEATER_ON_2  
+  - get: L:FSS_P2012_SOUND_GPU
+  - get: L:FSS_P2012_WHEEL_CHOCKS_FRONT
+  - get: L:FSS_P2012_WHEEL_CHOCKS_RIGHT
+  - get: L:FSS_P2012_WHEEL_CHOCKS_LEFT
+#   ## INTERNAL ITEMS ##
+  - get: L:FSS_P2012_HEADPHONESMODE
+  - get: L:FSS_P2012_PAPER_CHECKLIST_PLACED
+  - get: L:FSS_P2012_EMGC_CHECKLIST_PLACED
+  - get: L:FSS_P2012_WINDSHIELD_WIPE  
+  - get: L:FSS_P2012_CABIN_SUNSHADE_VISIBLE
+  - get: A:INTERACTIVE POINT GOAL:0, bool # PILOT DOOR
+  - get: A:INTERACTIVE POINT GOAL:1, bool # COPILOT DOOR
+  - get: A:INTERACTIVE POINT GOAL:2, bool # REAR PASSENGER DOOR LEFT
+  - get: A:INTERACTIVE POINT GOAL:3, bool # FRONT STORAGE DOOR
+  - get: A:INTERACTIVE POINT GOAL:4, bool # REAR PASSENGER DOOR RIGHT
+  - get: L:1:XMLVAR_3D_EFB_Hidden
+  - get: L:XMLVAR_YokeHidden1
+    set: (>B:HANDLING_Yoke_Hider_1_Set)
+  - get: L:XMLVAR_YokeHidden2
+    set: (>B:HANDLING_Yoke_Hider_2_Set)
+  - get: L:FSS_P2012_PASS_SAFETY_CARD_1
+  - get: L:FSS_P2012_PASS_SAFETY_CARD_2
+  - get: L:FSS_P2012_PASS_SAFETY_CARD_3
+  - get: L:FSS_P2012_PASS_SAFETY_CARD_4
+  - get: L:FSS_P2012_PASS_SAFETY_CARD_5
+  - get: L:FSS_P2012_PASS_SAFETY_CARD_6
+  - get: L:FSS_P2012_PASS_SAFETY_CARD_7
+  - get: L:FSS_P2012_PASS_SAFETY_CARD_8
+  - get: L:FSS_P2012_PASS_SAFETY_CARD_9
+  - get: L:FSS_P2012_PASS_SAFETY_CARD_10
+  - get: L:FSS_P2012_PASS_SAFETY_CARD_11
+  - get: L:FSS_P2012_PASS_SAFETY_CARD_12
+  - get: L:FSS_P2012_PASS_SAFETY_CARD_13
+  - get: L:FSS_P2012_PASS_SAFETY_CARD_14  
+#   #############  OVERHEAD PANELS  #############
+#   ## OVERHEAD CABIN LIGHTS PANEL ##
+  - get: A:LIGHT POTENTIOMETER:26, bool # CABIN LIGHTS L1
+    set: 48 (>K:ELECTRICAL_CIRCUIT_TOGGLE)
+  - get: A:LIGHT POTENTIOMETER:27, bool # CABIN LIGHTS L2
+    set: 49 (>K:ELECTRICAL_CIRCUIT_TOGGLE)
+  - get: A:LIGHT POTENTIOMETER:28, bool # CABIN LIGHTS L3
+    set: 50 (>K:ELECTRICAL_CIRCUIT_TOGGLE)
+  - get: A:LIGHT POTENTIOMETER:29, bool # CABIN LIGHTS L4
+    set: 51 (>K:ELECTRICAL_CIRCUIT_TOGGLE)
+  - get: A:LIGHT POTENTIOMETER:31, bool # CABIN LIGHTS R1
+    set: 52 (>K:ELECTRICAL_CIRCUIT_TOGGLE)
+  - get: A:LIGHT POTENTIOMETER:32, bool # CABIN LIGHTS R2
+    set: 53 (>K:ELECTRICAL_CIRCUIT_TOGGLE)
+  - get: A:LIGHT POTENTIOMETER:33, bool # CABIN LIGHTS R3
+    set: 54 (>K:ELECTRICAL_CIRCUIT_TOGGLE)
+  - get: A:LIGHT POTENTIOMETER:34, bool # CABIN LIGHTS R4
+    set: 55 (>K:ELECTRICAL_CIRCUIT_TOGGLE)
+#   ## STARTER SWITCH PANEL ##
+  - get: L:ELECTRICAL_Starter_1, number # STARTER 1
+    set: (>B:ELECTRICAL_Starter_1_Set)
+  - get: L:ELECTRICAL_Starter_2, number # STARTER 2
+    set: (>B:ELECTRICAL_Starter_2_Set)
+  - get: B:ENGINE_Master_1_Cover, bool # MASTER 1 COVER
+    set: (>B:ENGINE_Master_1_Cover_Set)
+  - get: B:ENGINE_Master_2_Cover, bool # MASTER 2 COVER
+    set: (>B:ENGINE_Master_2_Cover_Set)
+  - get: B:ENGINE_Master_1, bool # MASTER 1
+    set: (>B:ENGINE_Master_1_Set)
+  - get: B:ENGINE_Master_2, bool # MASTER 2
+    set: (>B:ENGINE_Master_2_Set)  
+  - get: B:FSS_SWITCH_FUELSYSTEM_PUMP_LH, number # FUEL SYSTEM LH
+    set: (>B:FSS_SWITCH_FUELSYSTEM_PUMP_LH_Set)
+  - get: B:FSS_SWITCH_FUELSYSTEM_PUMP_RH, number # FUEL SYSTEM RH
+    set: (>B:FSS_SWITCH_FUELSYSTEM_PUMP_RH_Set)  
+  - get: L:LIGHTING_CABIN_2, number # CABIN LIGHTS
+    set: (>B:LIGHTING_CABIN_2_Set)
+  - get: L:LIGHTING_CABIN_3, number # CABIN LIGHTS
+    set: (>B:LIGHTING_CABIN_3_Set)  
+#   ## FUEL SELECTOR PANEL ##
+  - get: B:FUEL_Crossfeed_1_Cover, bool # CROSSFEED 1 COVER
+    set: (>B:FUEL_Crossfeed_1_Cover_Set)
+  - get: B:FUEL_Crossfeed_2_Cover, bool # CROSSFEED 2 COVER
+    set: (>B:FUEL_Crossfeed_2_Cover_Set)
+  - get: A:FUELSYSTEM JUNCTION SETTING:1, number # FUEL JUNCTION 1
+    set: |
+      switch (value) {
+          case  2: return '(>B:FUEL_Selector_1_On)'
+          case  3: return '(>B:FUEL_Selector_1_Crossfeed)'
+          case  1: return '(>B:FUEL_Selector_1_Off)'
+          default: return ''
+      }
+  - get: A:FUELSYSTEM JUNCTION SETTING:2, number # FUEL JUNCTION 2
+    set: |
+      switch (value) {
+          case  2: return '(>B:FUEL_Selector_2_On)'
+          case  3: return '(>B:FUEL_Selector_2_Crossfeed)'
+          case  1: return '(>B:FUEL_Selector_2_Off)'
+          default: return ''
+      }
+#   ## ELECTRICAL (RED) SWITCH PANEL ##
+  - get: B:ELECTRICAL_Alternator_1, number # FIELD LH ALTERNATOR
+    set: (>B:ELECTRICAL_Alternator_1_Set)
+  - get: B:ELECTRICAL_Alternator_2, number # FIELD RH ALTERNATOR
+    set: (>B:ELECTRICAL_Alternator_2_Set)
+  - get: B:ELECTRICAL_Battery_1, number # MASTER BATTERY
+    set: (>B:ELECTRICAL_Battery_1_Set)
+  - get: B:FSS_SWITCH_MULTIBUS_BACKUP_BATTERY_LH, number # BACKUP BATTERY LH
+    set: (>B:FSS_SWITCH_MULTIBUS_BACKUP_BATTERY_LH_Set)
+  - get: B:FSS_SWITCH_MULTIBUS_BACKUP_BATTERY_RH, number # BACKUP BATTERY RH
+    set: (>B:FSS_SWITCH_MULTIBUS_BACKUP_BATTERY_RH_Set)
+  - get: B:FSS_SWITCH_MULTIBUS_CROSS_LH, number # CROSS FEED LH
+    set: (>B:FSS_SWITCH_MULTIBUS_CROSS_LH_Set)
+  - get: B:FSS_SWITCH_MULTIBUS_CROSS_RH, number # CROSS FEED RH
+    set: (>B:FSS_SWITCH_MULTIBUS_CROSS_RH_Set)
+  - get: B:FSS_SWITCH_MULTIBUS_COPILOT, number # TIE BUS
+    set: (>B:FSS_SWITCH_MULTIBUS_COPILOT_Set)   
+#   ## EXTERNAL LIGHTING (WHITE) SWITCH PANEL ##
+  - get: L:LIGHTING_TAXI_1, bool # TAXI LIGHTS
+    set: (>B:LIGHTING_TAXI_1_Set)
+  - get: L:LIGHTING_LANDING_1, bool # LANDING LIGHTS
+    set: (>B:LIGHTING_LANDING_1_Set)
+  - get: L:LIGHTING_STROBE_1, bool # STROBE LIGHTS
+    set: (>B:LIGHTING_STROBE_1_Set)
+  - get: L:LIGHTING_NAV_1, bool # NAV LIGHTS
+    set: (>B:LIGHTING_NAV_1_Set)  
+#   ## ABOVE BREAKER ROW ##
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_ALTERN_LH, bool # ALTERNATOR LH
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_ALTERN_LH_Set) 
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_ALTERN_RH, bool # ALTERNATOR RH
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_ALTERN_RH_Set) 
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_BAT, bool # BATTERY 
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_BAT_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_BUS_BAR_LH, bool # BUS BAR LH
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_BUS_BAR_LH_Set) 
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_BUS_BAR_RH, bool # BUS BAR RH
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_BUS_BAR_RH_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_EMG_EST_BUS, bool # EMERGENCY BUS
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_EMG_EST_BUS_Set)
+#   ## LH BUS (BLUE) BREAKER PANEL ##
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_FIELD, bool # FIELD
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_FIELD_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_REG_LH, bool # REGULATOR LH
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_REG_LH_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_AC_CTRL, bool # AC CONTROL
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_AC_CTRL_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_AC_FAN, bool # AC FAN
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_AC_FAN_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_AVIONIC_FAN_LH, bool # AVIONIC FAN LH
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_AVIONIC_FAN_LH_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_PITOT_HEAT_2, bool # PITOT HEAT 2
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_PITOT_HEAT_2_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_AC_EVAP_LH, bool # AC EVAP LH
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_AC_EVAP_LH_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_TAXI_LIGHT, bool # TAXI LIGHT
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_TAXI_LIGHT_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_MFD, bool # MFD
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_MFD_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_TAS, bool # TAS
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_TAS_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_XM_DATA_LINK, bool # XM DATA LINK   
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_XM_DATA_LINK_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_XPDR_2, bool # XPDR 2
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_XPDR_2_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_ICS_PASS_LH, bool # ICS PASS_LH 
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_ICS_PASS_LH_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_FMS, bool # FMS
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_FMS_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_STALL_HTR, bool # STALL HTR
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_STALL_HTR_Set)
+#   ## RH BUS (BLUE) BREAKER PANEL ##
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_FIELD_RH, bool # FIELD RH
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_FIELD_RH_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_REG_RH, bool # REGULATOR RH
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_REG_RH_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_USB_SOCKET, bool # USB SOCKET
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_USB_SOCKET_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_JACK_BOSE, bool # JACK BOSE
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_JACK_BOSE_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_AC_EVAP_RH, bool # AC EVAP RH
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_AC_EVAP_RH_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_DEICE_PUMP, bool # DEICE PUMPs
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_DEICE_PUMP_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_SAT_XCVR, bool # SAT XCVR
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_SAT_XCVR_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_ADF, bool # ADF  
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_ADF_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_WX_RDR, bool # WX RDR
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_WX_RDR_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_DME, bool # DME
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_DME_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_ICS_BOSE, bool # ICS BOSE
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_ICS_BOSE_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_STORM_SCOPE, bool # STORM SCOPE
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_STORM_SCOPE_Set)  
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_CREW_FAN, bool # CREW FAN HEAT
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_CREW_FAN_Set)
+#   ## ESSENTIAL BUS (ORANGE) BREAKER PANEL ##
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_EECS_LH_PANEL, bool # EECS LH PANEL
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_EECS_LH_PANEL_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_EECS_RH_PANEL, bool # EECS RH PANEL
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_EECS_RH_PANEL_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_ESSENT_BUS_VOLT, bool # ESSENTIAL BUS VOLTAGE
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_ESSENT_BUS_VOLT_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_COCKPIT_LIGHT, bool # COCKPIT LIGHT
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_COCKPIT_LIGHT_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_PITCH_TRIM, bool # PITCH TRIM
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_PITCH_TRIM_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_AHRS_1, bool # AHRS 1
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_AHRS_1_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_ADC_1, bool # ADC 1
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_ADC_1_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_GPS, bool # GPS
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_GPS_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_COM_1, bool # COM 1
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_COM_1_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_PFD_1, bool # PFD 1
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_PFD_1_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_FLAP_ACTUATOR, bool # FLAP ACTUATOR
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_FLAP_ACTUATOR_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_FUEL_PUMP_LH_1, bool # FUEL PUMP LH 1
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_FUEL_PUMP_LH_1_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_FUEL_PUMP_RH_1, bool # FUEL PUMP RH 1
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_FUEL_PUMP_RH_1_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_EIS_LH, bool # EIS LH
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_EIS_LH_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_EIS_RH, bool # EIS RH
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_EIS_RH_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_ECU_LH, bool # ECU LH
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_ECU_LH_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_ECU_RH, bool # ECU RH
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_ECU_RH_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_LANDING_LIGHT, bool # LANDING LIGHT
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_LANDING_LIGHT_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_WINDSHIELD_FAN, bool # WINDSHIELD FAN
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_WINDSHIELD_FAN_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_STROBE_LIGHT, bool # STROBE LIGHT
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_STROBE_LIGHT_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_PITOT_HEAT_1, bool # PITOT HEAT 1
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_PITOT_HEAT_1_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_AUDIO_PANEL, bool # AUDIO PANEL
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_AUDIO_PANEL_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_PILOT_SEAT, bool # PILOT SEAT
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_PILOT_SEAT_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_STALL_WARNING, bool # STALL WARNING
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_STALL_WARNING_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_XPDR_1, bool # XPDR 1
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_XPDR_1_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_EMERG_BAT, bool # EMERG BAT
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_EMERG_BAT_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_TKS_BACKUP_PUMP, bool # TKS BACKUP PUMP 
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_TKS_BACKUP_PUMP_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_DEICE_LIGHT, bool # DEICE LIGHT
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_DEICE_LIGHT_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_ANNUN_PANEL, bool # ANNUN PANEL
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_ANNUN_PANEL_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_BUS_BAR_LH_ESS, bool # BUS BAR LH ESS
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_BUS_BAR_LH_ESS_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_BUS_BAR_RH_ESS, bool # BUS BAR RH ESS
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_BUS_BAR_RH_ESS_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_TIE_BUS, bool # TIE BUS
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_TIE_BUS_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_CROSS_BUS_LH, bool # CROSS BUS LH
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_CROSS_BUS_LH_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_CROSS_BUS_RH, bool # CROSS BUS RH
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_CROSS_BUS_RH_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_DOORS, bool # DOORS
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_DOORS_Set) 
+#   ## MAIN BUS (GREEN) BREAKER PANEL ##
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_ROLL_TRIM, bool # ROLL TRIM
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_ROLL_TRIM_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_PFD_2, bool # PFD 2
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_PFD_2_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_COM_2, bool # COM 2
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_COM_2_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_GPS_2, bool # GPS 2
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_GPS_2_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_ADC_2, bool # ADC 2
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_ADC_2_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_AHRS_2, bool # AHRS 2
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_AHRS_2_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_RUDDER, bool # RUDDER TRIM
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_RUDDER_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_AP_1, bool # AP SERVOS
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_AP_1_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_Breaker_AP_2, bool # AP CONTROL
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_Breaker_AP_2_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_CABIN, bool # CABIN LIGHT
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_CABIN_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_MAP_PASS, bool # MAP PASS LIGHT
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_MAP_PASS_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_MAIN_BUS_VOLT, bool # MAIN BUS VOLTAGE
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_MAIN_BUS_VOLT_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_STARTER_LH, bool # STARTER LH
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_STARTER_LH_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_STARTER_RH, bool # STARTER RH
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_STARTER_RH_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_FUEL_PUMP_2_LH, bool # FUEL PUMP 2 LH
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_FUEL_PUMP_2_LH_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_FUEL_PUMP_2_RH, bool # FUEL PUMP 2 RH
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_FUEL_PUMP_2_RH_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_CONV_12V_1, bool # CONV 12V 1
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_CONV_12V_1_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_CONV_12V_2, bool # CONV 12V 2
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_CONV_12V_2_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_PROBE_DEICE, bool # PROBE DEICE
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_PROBE_DEICE_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_DEICE_TIMER_BOX, bool # DEICE TIMER BOX
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_DEICE_TIMER_BOX_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_NAV_LIGHT, bool # NAV LIGHT
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_NAV_LIGHT_Set)
+  - get: B:ELECTRICAL_ELECTRICAL_Switch_STBY_INSTR, bool # STBY INSTRUMENTS
+    set: (>B:ELECTRICAL_ELECTRICAL_Switch_STBY_INSTR_Set)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

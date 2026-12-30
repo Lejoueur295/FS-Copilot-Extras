@@ -1,5 +1,23 @@
-# Original author: https://discord.com/channels/1454265644416765974/1520379671446032425/1558127106301370418
-# Updated: 2026-10-09 14:40:55
+# Original author: https://discord.com/channels/1454265644416765974/1520379671446032425/1579592227607290008
+# Updated: 2026-12-30 22:53:06
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -8,7 +26,6 @@
 #Made By Discord @lolodom
 
 include:
-  - modules/PMS50_GTN_650-750.yaml
   - modules/payload.yaml
   - modules/fuel.yaml
 
@@ -20,13 +37,28 @@ master:
   set: (>K:AXIS_RIGHT_BRAKE_SET)
 - get: A:HEADING INDICATOR, Degrees
   set: (>K:GYRO_DRIFT_SET_EX1)
+- get: A:GENERAL ENG THROTTLE LEVER POSITION:1, Position 16k
+- get: A:GENERAL ENG MIXTURE LEVER POSITION:1, Position 16k 
+
+- get: L:C152X_SUMP_OIL_TEMPERATURE
+- get: L:C152X_OILREM
+- get: L:C152X_Maintenance_TIME
+
+- get: L:HANDLING_ElevatorTrim
+  set: (>B:HANDLING_ElevatorTrim_1_Set)
+
+#Select Instruments
+- get: L:C152X_ADF
+- get: L:C152X_EGT
+- get: L:C152X_ADF
+- get: L:C152X_XPNDR
+- get: L:C152X_DMEVIZ
+- get: L:C152X_APVIZ
+
+shared:
 - get: A:KOHLSMAN SETTING MB:2, Millibars 
   set: "`${value * 16}  (>K:2:KOHLSMAN_SET)`"
 
-shared:
-- get: B:NAVCOM_ADF_Freq_Khz_Set
-- get: L:HANDLING_ElevatorTrim
-  set: (>B:HANDLING_ElevatorTrim_1_Set)
 #Bottom Panel
 - get: A:RECIP ENG PRIMER:1, percent
 - get: B:ELECTRICAL_Alternator_1_Toggle
@@ -67,16 +99,14 @@ shared:
   set: (>K:PARKING_BRAKE_SET)
 - get: A:GENERAL ENG ANTI ICE POSITION:1, position 16k
   set: (>K:ANTI_ICE_GRADUAL_SET_ENG1) 
-- get: A:GENERAL ENG THROTTLE LEVER POSITION:1, Position 16k
-- get: A:GENERAL ENG MIXTURE LEVER POSITION:1, Position 16k 
 - get: A:FLAPS HANDLE PERCENT, position 16k
   set: (>B:HANDLING_Flaps_Set)
 - get: L:C152X_CABIN_AIR
 - get: L:C152X_CABIN_HEAT
 
 #MIP
-- get: A:ATTITUDE BARS POSITION, bool
-  set: "value > current ?  '1 (>K:ATTITUDE_BARS_POSITION_UP) ' : '1 (>K:ATTITUDE_BARS_POSITION_DOWN) '"
+- get: A:ATTITUDE BARS POSITION, percent ###
+  set: "value > current ?  '1 (>K:ATTITUDE_BARS_POSITION_UP) ' : '1 (>K:ATTITUDE_BARS_POSITION_DOWN) '" 
 
 - get: L:XMLVAR_Minutes_Delta
 - get: L:XMLVAR_Hours_Delta
@@ -86,7 +116,6 @@ shared:
 - get: A:NAV OBS:2, degrees
   set: (>K:VOR2_SET)
 - get: A:COM ACTIVE FREQUENCY:1, Hz
-
   set: (>K:COM_RADIO_SET_HZ)
 - get: A:COM ACTIVE FREQUENCY:2, Hz
   set: (>K:COM2_RADIO_SET_HZ)
@@ -101,17 +130,15 @@ shared:
 - get: A:COM TEST:1, Bool
   set: (>B:NAVCOM_COM2_Test_Set) 
 
-- get: A:NAV ACTIVE FREQUENCY:1, MHz
-  set: "`${value * 1000000} (>K:NAV1_STBY_SET_HZ)`"
-- get: A:NAV ACTIVE FREQUENCY:2, MHz
-  set: "`${value * 1000000} (>K:NAV2_STBY_SET_HZ)`"
+- get: A:NAV ACTIVE FREQUENCY:1, Hz
+  set: '`${value} (>K:NAV1_RADIO_SET_HZ)`'
+- get: A:NAV ACTIVE FREQUENCY:2, Hz
+  set: '`${value} (>K:NAV2_RADIO_SET_HZ)`'
 
 - get: A:NAV STANDBY FREQUENCY:1, MHz
   set: "`${value * 1000000} (>K:NAV1_STBY_SET_HZ)`"
 - get: A:NAV STANDBY FREQUENCY:2, MHz
   set: "`${value * 1000000} (>K:NAV2_STBY_SET_HZ)`"
-
-
 
 - get: A:COM VOLUME:2, Percent
   set: (>K:COM2_VOLUME_SET)
@@ -150,6 +177,9 @@ shared:
 - get: Z:KI227_CARD_ADJUSTMENT
 #DME Instrument addon
 - get: L:C152X_DME_POWER
+  set: (>A:CIRCUIT SWITCH ON:36, bool)
+- get: L:C152X_DME_POWER
+  set: (>L:C152X_DME_POWER)
 
 #Autopilot Intrument Addon
 - get: A:AUTOPILOT HEADING LOCK DIR:1, degrees
@@ -185,19 +215,19 @@ shared:
 - get: H:KR87_ADF_RELEASE
 - get: H:KR87_BFO_PRESS
 - get: H:KR87_BFO_RELEASE
-- get: H:KR87_FREQ_PRESS
-- get: H:KR87_FREQ_RELEASE
 - get: H:KR87_FLTET_PRESS
 - get: H:KR87_FLTET_RELEASE
 - get: H:KR87_SETRST_PRESS
 - get: H:KR87_SETRST_RELEASE
-- get: K:ADF_VOLUME_SET
-- get: H:KR87_KNOB_INNER_INC
-- get: H:KR87_KNOB_INNER_DEC
-- get: H:KR87_KNOB_OUTER_INC
-- get: H:KR87_KNOB_OUTER_DEC
-- get: Z:KR87_KNOB_INNER_PUSH
-  set: (>H:KR87_KNOB_INNER_PUSH)
+- get: A:ADF ACTIVE FREQUENCY:2, Frequency ADF BCD32
+  set: '`${value} (>K:ADF2_ACTIVE_SET)`'
+
+#ADF Normal
+- get: A:ADF VOLUME:1, Percent
+  set: '`${value} (>K:ADF_VOLUME_SET)`'
+- get: B:NAVCOM_ADF_Mode_Set
+- get: A:ADF ACTIVE FREQUENCY:1, Frequency ADF BCD32
+  set: '`${value} (>K:ADF_ACTIVE_SET)`'
 
 #EGT Intrument Addon
 - get: K:EGT1_DEC
@@ -223,16 +253,6 @@ shared:
 - get: H:Transponder8
 - get: H:Transponder9
 
-- get: K:ADF_VOLUME_INC
-- get: K:ADF_VOLUME_DEC
-- get: K:ADF_100_INC
-- get: K:ADF_100_DEC
-- get: K:ADF_10_INC
-- get: K:ADF_10_DEC
-- get: K:ADF_1_INC
-- get: K:ADF_1_DEC
-- get: B:NAVCOM_ADF_Mode_Set
-
 - get: L:C152X_XPNDR_KNOB
 - get: K:XPNDR_IDENT_ON
 - get: A:TRANSPONDER CODE:1, Bco16
@@ -241,15 +261,13 @@ shared:
 - get: A:GENERAL ENG FUEL VALVE:1, bool
   set: (>K:TOGGLE_FUEL_VALVE_ENG1)
 
-- get: A:KOHLSMAN SETTING MB:2, Millibars 
-  set: "`${value * 16}  (>K:2:KOHLSMAN_SET)`"
-
 # Top Panel
 - get: A:AUDIO PANEL VOLUME, percent
   set: (>K:AUDIO_PANEL_VOLUME_SET, number)
 - get: A:LIGHT POTENTIOMETER:4, percent
   set: K:LIGHT_POTENTIOMETER_4_SET
-- get: K:MARKER_BEACON_TEST_MUTE
+- get: A:MARKER BEACON TEST MUTE, Enum
+  set: '`${value} (>K:MARKER_BEACON_TEST_MUTE)`'
 - get: B:NAVCOM_AUDIO_Marker_Sensitivity_Toggle
 - get: L:C152X_SPKR_PHONE
 
@@ -269,10 +287,10 @@ shared:
 - get: Z:C152X_WA_duck, bool
 
 #covers
-- get: H:C152X_ENG_COVER
-- get: H:C152X_PITOT_COVER
-- get: H:C152X_CHOCKSL
-- get: H:C152X_CHOCKSR
+- get: L:C152X_ENG_COVER
+- get: L:C152X_PITOT_COVER
+- get: L:C152X_COCKSL
+- get: L:C152X_COCKSR
 
 
 

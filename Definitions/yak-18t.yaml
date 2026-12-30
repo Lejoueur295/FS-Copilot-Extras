@@ -1,0 +1,122 @@
+# Original author: https://discord.com/channels/1454265644416765974/1582386871009288333/1582826820322070790
+# Updated: 2026-12-16 18:28:44
+
+
+
+
+
+#Made By Discord @lolodom
+
+include:
+  - modules/payload.yaml
+  - modules/fuel.yaml
+
+master:
+
+- get: A:BRAKE LEFT POSITION, Position
+  set: (>K:AXIS_LEFT_BRAKE_SET)
+- get: A:BRAKE RIGHT POSITION, Position
+  set: (>K:AXIS_RIGHT_BRAKE_SET)
+- get: A:HEADING INDICATOR, Degrees
+  set: (>K:GYRO_DRIFT_SET_EX1)
+- get: A:GENERAL ENG THROTTLE LEVER POSITION:1, Position 16k
+# get: A:GENERAL ENG MIXTURE LEVER POSITION:1, Position 16k 
+- get: A:GENERAL ENG PROPELLER LEVER POSITION:1, position 16k
+
+- get: L:HANDLING_ElevatorTrim
+  set: (>B:HANDLING_ElevatorTrim_1_Set)
+
+shared:
+- get: L:INSTRUMENT_Altimeter_1
+  set: "`${value * 16}  (>K:2:KOHLSMAN_SET)`"
+
+#Bottom Left Switches
+- get: B:LANDING_GEAR_Gear_Set
+- get: B:ELECTRICAL_BATTERY_1_Set
+- get: B:ELECTRICAL_ALTERNATOR_1_Set
+- get: B:FUEL_Cutoff_1_set
+- get: B:ELECTRICAL_Avionics_Bus_1_set
+- get: A:BREAKER XPNDR, Bool
+- get: A:BREAKER NAVCOM1, Bool
+- get: A:LIGHT BEACON:1, Bool
+- get: A:LIGHT NAV, bool
+- get: A:LIGHT LANDING:1, Bool
+- get: B:FUEL_Selector_1_set
+
+#Center Panel
+- get: A:FLAPS HANDLE PERCENT, position 16k
+  set: (>B:HANDLING_Flaps_Set)
+- get: A:BRAKE PARKING INDICATOR, bool
+  set: (>K:PARKING_BRAKE_SET)
+- get: A:RECIP ENG COWL FLAP POSITION:1
+
+#Bottom Right Switches
+- get: A:LIGHT PANEL, Bool
+- get: B:DEICE_Pitot_1_set
+- get: L:Switch_Stall,bool
+
+#ADF
+- get: A:ADF VOLUME:1, Percent
+  set: '`${value} (>K:ADF_VOLUME_SET)`'
+- get: A:ADF ACTIVE FREQUENCY:1, Frequency ADF BCD32
+  set: '`${value} (>K:ADF_ACTIVE_SET)`'
+- get: A:ADF STANDBY FREQUENCY:1, Frequency ADF BCD32
+  set: '`${value} (>K:ADF_STBY_SET)`'
+- get: H:adf_AntAdf
+- get: H:adf_bfo
+
+#Transponder
+- get: A:TRANSPONDER CODE:1, BCO16
+  set: (>K:XPNDR_SET)
+- get: A:TRANSPONDER IDENT:1, Bool
+  set: (>K:XPNDR_IDENT_SET)
+- get: A:TRANSPONDER STATE:1, Enum
+
+#Main Panel
+- get: A:RECIP ENG LEFT MAGNETO:1, Bool 
+- get: A:RECIP ENG RIGHT MAGNETO:1, Bool 
+- get: A:GENERAL ENG STARTER:1, Bool 
+  set: (>K:SET_STARTER1_HELD)
+- get: A:RECIP ENG PRIMER:1, percent
+- get: B:INSTRUMENT_ADF_Set
+- get: B:INSTRUMENT_Attitude_Indicator_Cage_Set
+
+#GNS 430
+- get: A:COM VOLUME:1, Percent
+  set: (>K:COM1_VOLUME_SET)
+- get: A:NAV VOLUME:1, Percent
+  set: (>K:NAV1_VOLUME_SET_EX1)
+
+- get: A:COM ACTIVE FREQUENCY:1, Hz 
+  set: (>K:COM_RADIO_SET_HZ)
+- get: A:COM STANDBY FREQUENCY:1, Hz 
+  set: (>K:COM_STBY_RADIO_SET_HZ)
+- get: H:AS430_LeftSmallKnob_Push
+- get: A:GPS DRIVES NAV1, Bool 
+- get: H:AS430_MSG_Push
+- get: H:AS430_FPL_Push
+- get: H:AS430_PROC_Push
+- get: H:AS430_RightLargeKnob_Right
+- get: H:AS430_RightLargeKnob_Left
+- get: H:AS430_RightSmallKnob_Right
+- get: H:AS430_RightSmallKnob_Left
+- get: H:AS430_RightSmallKnob_Push
+- get: H:AS430_RNG_Dezoom
+- get: H:AS430_RNG_Zoom
+- get: H:AS430_DirectTo_Push
+- get: H:AS430_MENU_Push
+- get: H:AS430_CLR_Push
+- get: H:AS430_ENT_Push
+
+#Misc
+- get: L:WindowFrontL, bool
+- get: L:SunshadeL, bool
+- get: L:SunshadeR, bool
+- get: L:Yak18_DoorL, bool
+- get: L:Yak18_DoorR, bool
+
+#Covers
+- get: A:COVER ON:1, Bool
+- get: A:COVER ON:0, Bool
+- get: A:COVER ON:2, Bool
+

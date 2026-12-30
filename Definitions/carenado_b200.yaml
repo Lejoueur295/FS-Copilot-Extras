@@ -1,0 +1,676 @@
+# Original author: https://discord.com/channels/1454265644416765974/1572361203991318650/1574453166886355035
+# Updated: 2026-11-23 15:55:45
+
+# Carenado B200 - FsCopilot YAML Configuration
+# Version: 0.0.2 
+# Created By: dkgolnut
+# Special Thanks:
+# Initial Release:11/11/2026 
+# Updated: 11/23/2026
+
+# Known Issues
+ # - STARTER SWITCHES NOT SYNCHED
+
+# FIXES:
+   # - 11/11/2026 
+     # - Fixed typo on Fuel SEL switch.
+
+
+
+include:
+#  - modules/fuel.yaml
+  - modules/payload.yaml
+  - modules/AS_GNS530.yaml
+  - modules/PMS50_GTN_650-750.yaml
+  - modules/radios.yaml
+  - modules/transponder.yaml
+master:
+  - get: A:AILERON TRIM PCT, Position 16k # AILERON TRIM
+    set: (>K:AILERON_TRIM_SET_EX1)
+  - get: A:ELEVATOR TRIM PCT, position 16k # ELEVATOR TRIM BTN
+    set: (>K:ELEVATOR_TRIM_SET)
+  - get: A:RUDDER TRIM PCT, Position # RUDDER TRIM BTN
+    set: (>K:RUDDER_TRIM_SET) 
+  - get: B:ENGINE_THROTTLE_1, Number # THROTTLE LEVER ENG 1
+    set: (>B:ENGINE_THROTTLE_1_Set)
+  - get: B:ENGINE_THROTTLE_2, Number # THROTTLE LEVER ENG 2
+    set: (>B:ENGINE_THROTTLE_2_Set)
+  - get: A:GENERAL ENG PROPELLER LEVER POSITION:1, position 16k # PROPELLER LEVER
+    set: (>K:PROP_PITCH1_SET)
+  - get: A:GENERAL ENG PROPELLER LEVER POSITION:2, position 16k # PROPELLER LEVER
+    set: (>K:PROP_PITCH2_SET)
+  - get: B:ENGINE_ENGINE_CONDITION_1, Number  # CONDITION LEVER
+    set: (>B:ENGINE_ENGINE_CONDITION_1_Set)
+  - get: B:ENGINE_ENGINE_CONDITION_2, Number  # CONDITION LEVER
+    set: (>B:ENGINE_ENGINE_CONDITION_2_Set)
+  - get: A:BRAKE LEFT POSITION EX1, Position 32k
+    set: "`${value - 16384} (>K:AXIS_LEFT_BRAKE_SET)`"
+  - get: A:BRAKE RIGHT POSITION EX1, Position 32k
+    set: "`${value - 16384} (>K:AXIS_RIGHT_BRAKE_SET)`"
+  - get: A:FLAPS HANDLE INDEX, Number # FLAPS HANDLE
+
+shared:
+########### PEDESTAL PANELS  ###########
+# - # EFIS PANEL SWITCHES 
+  - get: A:LINE CONNECTION ON:'No1_BUSToPilot_EADI'_n, bool # No1_BUSToPilot_EADI
+  - get: A:LINE CONNECTION ON:'No2_BUSToPilot_EHSI'_n, bool # No2_BUSToPilot_EHSI
+# - # EHSI84 AUTOPILOT PANEL SWITCHES 
+  - get: L:XMLVAR_EHSI_NAV_MODE # EHSI NAV MODE
+  - get: A:AUTOPILOT HEADING LOCK VAR, degrees # HEADING LOCK VAR
+    set: "`${value} (>B:AUTOPILOT_HEADING_SELECTOR_Set)`"
+  - get: B:AUTOPILOT_HEADING_PUSH, number # HEADING LOCK PUSH
+    set: (>B:AUTOPILOT_HEADING_PUSH_Set)
+  - get: B:AUTOPILOT_TIMER_SET_PUSH # TIMER SET PUSH
+    set: (>B:AUTOPILOT_TIMER_SET_PUSH_Set)
+  - get: L:XMLVAR_EHSI_FORMAT_MODE # EHSI FORMAT MODE
+    set: |
+      switch (value) {
+          case  0: return '(>H:EHSI84_FORMAT_MODE_MAP)'
+          case  1: return '(>H:EHSI84_FORMAT_MODE_ARC)'
+          case  2: return '(>H:EHSI84_FORMAT_MODE_HSI)'
+          default: return ''
+      }
+  - get: L:XMLVAR_EHSI_RANGE, number # EHSI RANGE
+    set: |
+      switch (value) {
+          case  0: return '(>H:EHSI84_MAP_RANGE_1)'
+          case  1: return '(>H:EHSI84_MAP_RANGE_5)'
+          case  2: return '(>H:EHSI84_MAP_RANGE_10)'
+          case  3: return '(>H:EHSI84_MAP_RANGE_25)'
+          case  4: return '(>H:EHSI84_MAP_RANGE_450)'
+          case  5: return '(>H:EHSI84_MAP_RANGE_100)'
+          case  6: return '(>H:EHSI84_MAP_RANGE_200)'
+          case  7: return '(>H:EHSI84_MAP_RANGE_300)'
+          case  8: return '(>H:EHSI84_MAP_RANGE_600)'
+          default: return ''
+      }
+  - get: L:XMLVAR_EHSI84_BRG1_SOURCE # EHSI84_BRG1_MODE
+    set: (>B:AUTOPILOT_BRG_SRC_1_Toggle)
+  - get: L:XMLVAR_EHSI84_BRG2_SOURCE # EHSI84_BRG2_MODE
+    set: (>B:AUTOPILOT_BRG_SRC_2_Toggle)
+  - get: B:AUTOPILOT_CRS_SELECT, number # CRS SELECT
+    set: (>B:AUTOPILOT_CRS_SELECT_Toggle)   
+  - get: B:AUTOPILOT_RADIO_ALTIMETER_TEST, number # RADIO ALTIMETER TEST
+    set: (>B:AUTOPILOT_RADIO_ALTIMETER_TEST_Set)
+# - # COLLINS APS65 AUTOPILOT PANEL SWITCHES 
+  - get: B:AUTOPILOT_HEADING_MODE, number # HEADING MODE BTN
+    set: (>B:AUTOPILOT_HEADING_MODE_Set)
+  - get: B:AUTOPILOT_ALTITUDE_HOLD, number # ALTITUDE HOLD BTN
+    set: (>B:AUTOPILOT_ALTITUDE_HOLD_Set)
+  - get: B:AUTOPILOT_AUTOPILOT_NAVIGATION, number # AUTOPILOT NAVIGATION BTN
+    set: (>B:AUTOPILOT_AUTOPILOT_NAVIGATION_Toggle)
+  - get: B:AUTOPILOT_ALTITUDE_SELECT, number # ALTITUDE SELECT BTN
+    set: (>B:AUTOPILOT_ALTITUDE_SELECT_Set)
+  - get: B:AUTOPILOT_AUTOPILOT_APPROACH, number # AUTOPILOT APPROACH BTN
+    set: (>B:AUTOPILOT_AUTOPILOT_APPROACH_Set)
+  - get: B:AUTOPILOT_VS_MODE, number # VS MODE BTN
+    set: (>B:AUTOPILOT_VS_MODE_Set)
+  - get: B:AUTOPILOT_REV, number # REV BTN
+    set: (>B:AUTOPILOT_REV_Set)
+  - get: B:AUTOPILOT_AIRSPEED_HOLD, number # AIRSPEED HOLD BTN
+    set: (>B:AUTOPILOT_AIRSPEED_HOLD_Set)
+  - get: B:AUTOPILOT_CLIMB_MODE, number # CLIMB MODE BTN
+    set: (>B:AUTOPILOT_CLIMB_MODE_Set)
+  - get: B:AUTOPILOT_DISC_MODE, number # DISC MODE BTN
+    set: (>B:AUTOPILOT_DISC_MODE_Set)
+  - get: B:AUTOPILOT_YAW_DAMPER, number # YAW DAMPER BTN
+    set: (>B:AUTOPILOT_YAW_DAMPER_Set)
+  - get: B:AUTOPILOT_PUSH, number # AP MASTER BTN
+    set: (>B:AUTOPILOT_PUSH_Set)
+  - get: B:AUTOPILOT_BANK_KNOB, number # BANK KNOB 15L, 30L/R, 15R
+    set: |
+      switch (value) {
+          case  0: return '(>B:AUTOPILOT_BANK_KNOB_HALF_L)'
+          case  1: return '(>B:AUTOPILOT_BANK_KNOB_FULL)'
+          case  2: return '(>B:AUTOPILOT_BANK_KNOB_HALF_R)'
+          default: return ''
+      }
+  - get: B:AUTOPLIOT_HALF_BANK, number # HALF BANK BTN
+    set: (>B:AUTOPLIOT_HALF_BANK_Set)
+  - get: L:XML_VAR_VS_SPEED_SWITCH_Position, number # VS SPEED SWITCH
+    set: |
+      switch (value) {
+          case  0: return '1 (>B:AUTOPILOT_VS_CTRL_Dec)'
+          case  50: return ''
+          case  100: return '1 (>B:AUTOPILOT_VS_CTRL_Inc)'
+          default: return ''
+      }
+# - # WEATHER RADAR PANEL SWITCHES 
+  - get: L:XMLVAR_MFD_GAIN_KNOB # MFD GAIN KNOB
+  - get: L:XMLVAR_WX_TILT, number # WX TILT
+    set: |
+      switch (value) {
+          case  0: return '(>B:UNKNOWN_MFD_TILT_KNOB_1)'
+          case  1: return '(>B:UNKNOWN_MFD_TILT_KNOB_2)'
+          case  2: return '(>B:UNKNOWN_MFD_TILT_KNOB_3)'
+          case  3: return '(>B:UNKNOWN_MFD_TILT_KNOB_4)'
+          case  4: return '(>B:UNKNOWN_MFD_TILT_KNOB_5)'
+          default: return ''
+      }
+    
+  - get: L:XMLVAR_WX_RANGE, number # WX RANGE
+    set: |
+      switch (value) {
+          case  0: return '(>B:UNKNOWN_MFD_RANGE_KNOB_1)'
+          case  1: return '(>B:UNKNOWN_MFD_RANGE_KNOB_2)'
+          case  2: return '(>B:UNKNOWN_MFD_RANGE_KNOB_3)'
+          case  3: return '(>B:UNKNOWN_MFD_RANGE_KNOB_4)'
+          case  4: return '(>B:UNKNOWN_MFD_RANGE_KNOB_5)'
+          default: return ''
+      }
+# - # RUDDER and ELV trim Switches
+  - get: B:UNKNOWN_ELEV_TRIM_SWICHT, number # ELEV TRIM SWITCH MISPELLED VAR
+    set: (>B:UNKNOWN_ELEV_TRIM_SWICHT_Set)
+
+
+
+# - # PRESSURIZATION PANEL SWITCHES (NEEDS WORK)
+  - get: A:PRESSURIZATION DUMP SWITCH, bool # PRESSURIZATION DUMP SWITCH
+    set: (>K:PRESSURIZATION_PRESSURE_DUMP_SWITCH)
+  - get: B:INSTRUMENT_CABIN_ALT_SET_KNOB, number # CABIN ALTITUDE SET KNOB
+#    set: "value > current ? '0 (>K:PRESSURIZATION_PRESSUREALT_Inc)'' : '0 (>K:PRESSURIZATION_PRESSUREALT_Dec)'"
+  - get: B:INSTRUMENT_CABIN_ALT_RATE_KNOB, number # CABIN RATE KNOB
+#    set: "value > current ? '0 (>B:INSTRUMENT_CABIN_ALT_RATE_KNOB_Inc)'' : '0 (>B:INSTRUMENT_CABIN_ALT_RATE_KNOB_Dec)'"
+########### FRONT PANELS - UPPER MIDDLE ###########
+# - # COMM 1 PANEL SWITCHES
+  - get: B:UNKNOWN_RADIO_SWITCH_COMM_1_1, number # COMM 1
+    set: (>B:UNKNOWN_RADIO_SWITCH_COMM_1_1_Set)
+  - get: B:UNKNOWN_RADIO_SWITCH_COMM_2_1, number # COMM 2
+    set: (>B:UNKNOWN_RADIO_SWITCH_COMM_2_1_Set)  
+  - get: B:UNKNOWN_RADIO_SWITCH_NAV_1_1, number # NAV 1
+    set: (>B:UNKNOWN_RADIO_SWITCH_NAV_1_1_Set)
+  - get: B:UNKNOWN_RADIO_SWITCH_NAV_2_1, number # NAV 2
+    set: (>B:UNKNOWN_RADIO_SWITCH_NAV_2_1_Set)
+  - get: B:UNKNOWN_RADIO_SWITCH_MKR_BCN_1_1, number # MKR/BCN 1
+    set: (>B:UNKNOWN_RADIO_SWITCH_MKR_BCN_1_1_Set)
+  - get: B:UNKNOWN_RADIO_SWITCH_MKR_BCN_2_1, number # MKR/BCN 2
+    set: (>B:UNKNOWN_RADIO_SWITCH_MKR_BCN_2_1_Set)
+  - get: B:UNKNOWN_RADIO_SWITCH_DME_1_1, number # DME 1
+    set: (>B:UNKNOWN_RADIO_SWITCH_DME_1_1_Set)
+  - get: B:UNKNOWN_RADIO_SWITCH_DME_2_1, number # DME 2
+    set: (>B:UNKNOWN_RADIO_SWITCH_ADF_1, number # ADF 1
+    set: (>B:UNKNOWN_RADIO_SWITCH_ADF_1_Set)
+  - get: A:AUDIO PANEL VOLUME, percent # AUDIO PANEL VOLUME Inner KNOB
+    set: "value > current ? ' (>B:NAVCOM_AUDIO_Pilot_Volume_Inc)' : ' (>B:NAVCOM_AUDIO_Pilot_Volume_Dec)'"
+# - # ALTITUDE SELECTOR PANEL
+  - get: L:XMLVAR_ALT_ALERT_FIRED # ALTITUDE ALERT BTN
+  - get: L:XMLVAR_AUTOPILOT_PUSH # AUTOPILOT PUSH 100/1000BTN
+  - get: A:AUTOPILOT ALTITUDE LOCK VAR, feet # ALTITUDE LOCK VAR
+# - # ADF RADIO PANEL
+  - get: L:XMLVAR_ADF_MODE_KNOB # ADF MODE KNOB
+  - get: B:INSTRUMENT_ADF_STO, number # ADF STO
+    set: (>B:INSTRUMENT_ADF_STO_Set)
+  - get: B:INSTRUMENT_ADF_TEST, number # ADF TEST
+    set: (>B:INSTRUMENT_ADF_TEST_Set)  
+  - get: L:XMLVAR_ADF_SWAP_SWITCH, number # ADF SWAP SWITCH
+  - get: L:XMLVAR_ADF_FREQ_SET
+  - get: B:INSTRUMENT_ADF_SWAP, number # NAV SWAP
+    set: |
+      switch (value) {
+          case  0: return '(>B:INSTRUMENT_ADF_SWAP_Dec)'
+          case  1: return '(>B:INSTRUMENT_ADF_SWAP_CENTER)'
+          case  2: return '(>B:INSTRUMENT_ADF_SWAP_Inc)'
+            default: return ''
+      }
+# - # TRANPONDER PANEL
+  - get: L:XMLVAR_ATC_MODE_KNOB # ATC MODE KNOB
+  - get: B:INSTRUMENT_ATC_STO, number # ATC STO
+    set: (>B:INSTRUMENT_ATC_STO_Set)
+  - get: B:INSTRUMENT_ATC_TEST, number # ATC TEST
+    set: (>B:INSTRUMENT_ATC_TEST_Set)
+  - get: L:XMLVAR_ATC_SWAP_SWITCH, number
+# - # COMM RADIO PANEL
+  - get: L:XMLVAR_COM_MODE_KNOB # COM MODE KNOB
+  - get: B:INSTRUMENT_COM_STO, number # COM STO
+    set: (>B:INSTRUMENT_COM_STO_Set)
+  - get: B:INSTRUMENT_COM_TEST, number # COM TEST
+    set: (>B:INSTRUMENT_COM_TEST_Set)
+  - get: L:XMLVAR_COM_SWAP_SWITCH, number
+  - get: B:INSTRUMENT_COM_SWAP, number # NAV SWAP
+    set: |
+      switch (value) {
+          case  0: return '(>B:INSTRUMENT_COM_SWAP_Dec)'
+          case  1: return '(>B:INSTRUMENT_COM_SWAP_CENTER)'
+          case  2: return '(>B:INSTRUMENT_COM_SWAP_Inc)'
+            default: return ''
+      }
+# - # NAV RADIO PANEL
+  - get: L:XMLVAR_NAV_MODE_KNOB # NAV MODE KNOB
+  - get: B:INSTRUMENT_NAV_STO, number # NAV STO
+    set: (>B:INSTRUMENT_NAV_STO_Set)
+  - get: B:INSTRUMENT_NAV_TEST, number # NAV TEST
+    set: (>B:INSTRUMENT_NAV_TEST_Set)
+  - get: L:XMLVAR_NAV_SWAP_SWITCH, number # NAV SWAP
+  - get: B:INSTRUMENT_NAV_SWAP, number # NAV SWAP
+    set: |
+      switch (value) {
+          case  0: return '(>B:INSTRUMENT_NAV_SWAP_Dec)'
+          case  1: return '(>B:INSTRUMENT_NAV_SWAP_CENTER)'
+          case  2: return '(>B:INSTRUMENT_NAV_SWAP_Inc)'
+            default: return ''
+      }
+
+# - # CABIN LIGHT & STALL WARNING Switches
+  - get: B:INSTRUMENT_MFD85_TFC, number # TFC
+    set: (>B:INSTRUMENT_MFD85_TFC_Toggle)
+  - get: B:INSTRUMENT_MFD85_MODE, number # MODE
+    set: (>B:INSTRUMENT_MFD85_MODE_Toggle)
+  - get: B:INSTRUMENT_MFD85_INOP, number # INOP
+    set: (>B:INSTRUMENT_MFD85_INOP_Toggle)
+  - get: B:INSTRUMENT_MFD85_PGE, number # PGE
+    set: (>B:INSTRUMENT_MFD85_PGE_Toggle)
+  - get: B:INSTRUMENT_MFD85_EMG, number # EMG
+    set: (>B:INSTRUMENT_MFD85_EMG_Toggle)  
+  - get: B:INSTRUMENT_MFD85_LR1, number # LR1
+    set: (>B:INSTRUMENT_MFD85_LR1_Toggle)
+  - get: B:INSTRUMENT_MFD85_LR2, number # LR2
+    set: (>B:INSTRUMENT_MFD85_LR2_Toggle) 
+  - get: B:INSTRUMENT_MFD85_LR3, number # LR3
+    set: (>B:INSTRUMENT_MFD85_LR3_Toggle)
+  - get: B:INSTRUMENT_MFD85_LR4, number # LR4
+    set: (>B:INSTRUMENT_MFD85_LR4_Toggle)
+  - get: B:INSTRUMENT_MFD85_RNGINC, number # RNGINC
+    set: (>B:INSTRUMENT_MFD85_RNGINC_Toggle)
+  - get: B:INSTRUMENT_MFD85_RNGDEC, number # RNGDEC
+    set: (>B:INSTRUMENT_MFD85_RNGDEC_Toggle)
+  - get: B:INSTRUMENT_MFD85_RCL, number # RCL
+    set: (>B:INSTRUMENT_MFD85_RCL_Toggle)
+  - get: B:INSTRUMENT_MFD85_SKP, number # SKP
+    set: (>B:INSTRUMENT_MFD85_SKP_Toggle)
+  - get: B:INSTRUMENT_MFD85_CLR, number # CLR
+    set: (>B:INSTRUMENT_MFD85_CLR_Toggle)
+
+########### FRONT PANELS - UPPER RIGHT ###########
+# - # CABIN LIGHT & STALL WARNING Switches
+  - get: A:ATTITUDE BARS POSITION:1, Percent
+    set: "`${(value + 100) / 200} (>B:INSTRUMENT_HORIZON_BAR_1_Set)`"  
+  - get: A:KOHLSMAN SETTING MB:2, millibars # KOHLSMAN
+    set: "`2 ${value * 16} (>K:2:KOHLSMAN_SET)`"
+  - get: A:NAV OBS:1, Degrees # VOR 2 BEARING
+    set: "`${value} (>B:INSTRUMENT_CDI_COURSE_Set)`"
+  - get: A:AUTOPILOT HEADING LOCK DIR:1, Degrees
+    set: "`${value} (>B:INSTRUMENT_HEADING_Set)`"
+# - # COLLINS HSI BTN's
+  - get: L:XMLVAR_INSTRUMENT_ADF_RMI_BRG1_SOURCE:2, number # HSI BRG1
+  - get: L:XMLVAR_INSTRUMENT_ADF_RMI_BRG2_SOURCE:2, number # HSI BRG2
+# - # COLLINS RADIO ALTITUDE PANEL
+  - get: L:XMLVAR_Radar_Altitude_Test # RADAR ALTITUDE TEST
+  - get: L:XMLVAR_RADAR_DH_SET, number # RADAR DH SET
+#    set: "`${value} (>B:INSTRUMENT_RADAR_ALTITUDE_TARGET_Set)`"
+########### FRONT PANELS - UPPER LEFT ###########
+# - # COLLINS TURN & BANK BTN's
+  - get: L:XMLVAR_GYRO_CCW_PRESSED, number # COLLINS SLEW LEFT
+  - get: L:XMLVAR_GYRO_CW_PRESSED, number # COLLINS SLEW RIGHT
+  - get: L:XMLVAR_HSI_Calibration_Free_Slave, number # COLLINS SLAVE MODE BTN
+# - # EFIS SWITCH PANEL
+  - get: L:XMLVAR_EFIS_AUX_POWER_SWITCH, number # EFIS AUX POWER
+    set: |
+      switch (value) {
+          case  0: return '(>B:ELECTRICAL_EFIS_POWER_ON)'
+          case  1: return '(>B:ELECTRICAL_EFIS_POWER_OFF)'
+          case  2: return '(>B:ELECTRICAL_EFIS_POWER_TEST)'
+            default: return ''
+      }
+# - # COLLINS HSI BTN's
+  - get: L:XMLVAR_INSTRUMENT_ADF_RMI_BRG1_SOURCE:1, number # HSI BRG1
+  - get: L:XMLVAR_INSTRUMENT_ADF_RMI_BRG2_SOURCE:1, number # HSI BRG2
+# - # COLLINS DME BTN's
+  - get: B:INSTRUMENT_DME_SELECT_BUTTON, number # DME SELECT
+    set: (>B:INSTRUMENT_DME_SELECT_BUTTON_Set)
+  - get: B:INSTRUMENT_DME_POWER_SWITCH, number # DME POWER
+    set: (>B:INSTRUMENT_DME_POWER_SWITCH_Set)
+# - # COLLINS ALTIMETER 1 & NAV OBS
+  - get: L:XMLVAR_INSTRUMENT_ALT_TEST:1, number # ALTIMETER 1 TEST BTN
+  - get: A:KOHLSMAN SETTING MB:1, millibars # KOHLSMAN
+    set: "`1 ${value * 16} (>K:2:KOHLSMAN_SET)`"
+  - get: A:NAV OBS:2, Degrees # VOR 2 BEARING
+    set: "`${value} (>B:INSTRUMENT_CDI_OBS_Set)`"
+  - get: L:XMLVAR_ENGINE_Switch_PROP_SYNC, number # PROP SYNC BTN
+
+########### FRONT PANELS - UPPER MIDDLE ###########
+# - # CABIN LIGHT & STALL WARNING Switches
+
+########### FRONT PANELS - UPPER RIGHT ###########
+# - # CABIN LIGHT & STALL WARNING Switches
+  - get: A:NAV OBS:1, Degrees # VOR 2 BEARING
+    set: "`${value} (>B:INSTRUMENT_CDI_COURSE_Set)`"
+########### GLARESHIELD - UPPER LIP ###########
+# - # CAUTION & WARNINGS BTN's
+  - get: L:XMLVAR_MASTER_WARNING_ON, number # WARNING BTN
+  - get: L:XMLVAR_MASTER_CAUTION_ON, number # CAUTION BTN
+  - get: B:UNKNOWN_SAFETY_GUARD_L_ENG_FIRE, number # ENG FIRE TEST
+    set: (>B:UNKNOWN_SAFETY_GUARD_L_ENG_FIRE_Set)
+  - get: B:UNKNOWN_SAFETY_BUTTON_L_ENG_FIRE, number # ENG FIRE TEST
+    set: (>B:UNKNOWN_SAFETY_BUTTON_L_ENG_FIRE_Set)     
+  - get: B:UNKNOWN_SAFETY_GUARD_R_ENG_FIRE, number # ENG FIRE TEST
+    set: (>B:UNKNOWN_SAFETY_GUARD_R_ENG_FIRE_Set)
+  - get: B:UNKNOWN_SAFETY_BUTTON_R_ENG_FIRE, number # ENG FIRE TEST
+    set: (>B:UNKNOWN_SAFETY_BUTTON_R_ENG_FIRE_Set)  
+  - get: L:XMLVAR_MASTER_TEST_ON, number # TEST ALL LIGHTS BTN    
+########### FRONT PANELS - LOWER RIGHT ###########
+# - # CABIN LIGHT & STALL WARNING Switches
+  - get: B:UNKNOWN_CABIN_SWITCH_NO_SMOKE_FSB, number # CABIN LIGHT NO SMOKE
+    set: (>B:UNKNOWN_CABIN_SWITCH_NO_SMOKE_FSB_Set)
+  - get: B:UNKNOWN_STALLWARNING_TEST, number # STALL WARNING TEST
+    set: (>B:UNKNOWN_STALLWARNING_TEST_Set)
+# - # ENVIRONMENTAL Switches
+  - get: B:UNKNOWN_ENV_SWITCH_MANUAL_TEMP, number # MANUAL TEMP
+    set: (>B:UNKNOWN_ENV_SWITCH_MANUAL_TEMP_Set)
+  - get: B:UNKNOWN_ENGINE_BLEED_1, number # ENGINE BLEED 1 LEFT
+    set: (>B:UNKNOWN_ENGINE_BLEED_1_Set)
+  - get: B:UNKNOWN_ENGINE_BLEED_2, number # ENGINE BLEED 2 RIGHT
+    set: (>B:UNKNOWN_ENGINE_BLEED_2_Set)  
+  - get: B:UNKNOWN_AFT_BLOWER, number # AFT BLOWER
+    set: (>B:UNKNOWN_AFT_BLOWER_Set)
+  - get: B:UNKNOWN_ELEC_HEAT, number # ELECTRIC HEAT
+    set: (>B:UNKNOWN_ELEC_HEAT_Set)
+  - get: B:UNKNOWN_CABIN_TEMP_MODE, number # CABIN TEMP MODE
+    set: (>B:UNKNOWN_CABIN_TEMP_MODE_Set)
+  - get: B:UNKNOWN_SAFETY_SWITCH_ENG_FIRE_TEST, number # ENG FIRE TEST
+    set: (>B:UNKNOWN_SAFETY_SWITCH_ENG_FIRE_TEST_Set)
+  - get: L:XMLVAR_AUX_LEVER_CABIN_AIR, number # CABIN AIR PULL  
+  - get: L:XMLVAR_AUX_LEVER_COPILOT_AIR, number # COPILOT AIR PULL
+  - get: L:XMLVAR_AUXILIARY_SWITCH_Oxygen_Copilot, number # OXYGEN SWITCH Copilot
+
+########### FRONT PANELS - LOWER LEFT ###########
+  - get: B:LANDING_PARKING_BRAKE, number # PARKING BRAKE
+    set: (>B:LANDING_PARKING_BRAKE_Set) 
+  - get: L:XMLVAR_AUXILIARY_SWITCH_Oxygen_Pilot # OXYGEN SWITCH Pilot 
+  - get: B:ELECTRICAL_AVIONICS_MASTER, number # AVIONICS MASTER
+    set: (>B:ELECTRICAL_AVIONICS_MASTER_Set)
+  - get: B:INSTRUMENT_CRASH_LEVER_BATTERY, number # CRASH LEVER
+    set: (>B:INSTRUMENT_CRASH_LEVER_BATTERY_Set)
+  - get: B:ELECTRICAL_BATTERY, number # BATTERY
+    set: (>B:ELECTRICAL_BATTERY_Set)
+  - get: B:ELECTRICAL_GENERATOR_1, number # GENERATOR 1
+    set: (>B:ELECTRICAL_GENERATOR_1_Set)
+  - get: B:ELECTRICAL_GENERATOR_2, number # GENERATOR 2
+    set: (>B:ELECTRICAL_GENERATOR_2_Set)
+# - # IGNITION and START Switches (STARTER SWITCHES WILL NOT SYNCH)
+  - get: B:ENGINE_LEFT_IGNITION_1, number # IGNITION AUTO Left
+    set: (>B:ENGINE_LEFT_IGNITION_1_Set)
+  - get: B:ENGINE_RIGHT_IGNITION_2, number # IGNITION AUTO Right
+    set: (>B:ENGINE_RIGHT_IGNITION_2_Set)
+# - # ANTIICE Switches
+  - get: L:XMLVAR_DEICE_Switch_Engine_1, number # ANTIICE Left
+  - get: L:XMLVAR_DEICE_Switch_Engine_2, number # ANTIICE Right
+# - # AUTO Feather and Pilot Air Switches
+  - get: L:XMLVAR_CARENADO_SWITCH_Auto_Feather, number # Auto Feather
+  - get: L:XMLVAR_AUX_LEVER_PILOT_AIR, number # Pilot Air PULL
+# - # EXTERNAL LIGHT Switches
+  - get: B:LIGHTING_LANDING_LIGHTS_1, number # EXTERNAL LIGHTS Left
+    set: (>B:LIGHTING_LANDING_LIGHTS_1_Set)
+  - get: B:LIGHTING_LANDING_LIGHTS_2, number # EXTERNAL LIGHTS Right
+    set: (>B:LIGHTING_LANDING_LIGHTS_2_Set)
+  - get: B:LIGHTING_TAXI_LIGHTS, number # TAXI LIGHTS
+    set: (>B:LIGHTING_TAXI_LIGHTS_Set)
+  - get: B:LIGHTING_WING_LIGHT, number # WING LIGHTS
+    set: (>B:LIGHTING_WING_LIGHT_Set)
+  - get: B:LIGHTING_NAVIGATION_LIGHTS, number # NAVIGATION LIGHTS
+    set: (>B:LIGHTING_NAVIGATION_LIGHTS_Set)
+  - get: B:LIGHTING_RECOGNITION_LIGHTS, number # RECOGNITION LIGHTS
+    set: (>B:LIGHTING_RECOGNITION_LIGHTS_Set)  
+# - # ICE PRROTECTION SWITCH PANEL
+  - get: L:XMLVAR_AUX_LEVER_DEFROST, number # DEFROST PULL
+  - get: B:DEICE_WSHLD_DEICE_L, number # ICE PROTECTION Left
+    set: (>B:DEICE_WSHLD_DEICE_L_Set)
+  - get: B:DEICE_WSHLD_DEICE_R, number # ICE PROTECTION Right
+    set: (>B:DEICE_WSHLD_DEICE_R_Set)
+  - get: B:DEICE_STALL_WARN, number # STALL WARN
+    set: (>B:DEICE_STALL_WARN_Set)
+  - get: B:DEICE_DEICE_PROPELLER_1, number # DEICE PROPELLER Left
+    set: (>B:DEICE_DEICE_PROPELLER_1_Set)
+  - get: B:DEICE_DEICE_PROPELLER_2, number # DEICE PROPELLER Right
+    set: (>B:DEICE_DEICE_PROPELLER_2_Set)  
+  - get: B:DEICE_PITOT_PLT, number # PITOT HEAT PLT
+    set: (>B:DEICE_PITOT_PLT_Set) 
+  - get: B:DEICE_PITOT_CPLT, number # PITOT HEAT CPLT  
+    set: (>B:DEICE_PITOT_CPLT_Set)
+# - # LANDING GEAR SWITCH PANEL
+  - get: A:LINE BREAKER PULLED:'No1_BustoHydraulic_Pump'_n, bool # Hydraulic Pump
+  - get: L:XMLVAR_LG_TEST, number # LANDING GEAR TEST BTN
+  - get: B:LANDING_GEAR_LEVER, bool # LANDING GEAR
+    set: (>B:LANDING_GEAR_LEVER_Set)
+  - get: L:XMLVAR_WARN_HORN, number # WARN HORN BTN
+  - get: L:XMLVAR_HD_FLUID_SENSOR_TEST, number # HD FLUID SENSOR TEST BTN
+# - # INTERNAL LIGHT Switches
+  - get: B:LIGHTING_BEACON_LIGHT, number # BEACON LIGHTS
+    set: (>B:LIGHTING_BEACON_LIGHT_Set)
+  - get: B:LIGHTING_STROBE_LIGHTS, number # STROBE LIGHTS
+    set: (>B:LIGHTING_STROBE_LIGHTS_Set)
+  - get: B:LIGHTING_LOGO_LIGHTS, number # LOGO LIGHTS
+    set: (>B:LIGHTING_LOGO_LIGHTS_Set)  
+
+########### RIGHT SIDE PANELS ###########
+# - # BREAKERS PANEL - ENGINES
+  - get: A:LINE BREAKER PULLED:'No1_BustoPropSync'_n, bool # Prop Sync
+  - get: A:LINE BREAKER PULLED:'No2_BustoAuto_Feather'_n, bool # Auto Feather
+  - get: A:LINE BREAKER PULLED:'No1_BustoFire_det'_n, bool # Fire Det
+  - get: A:LINE BREAKER PULLED:'No1_BustoLeft_Anti_Ice'_n, bool # Left_Eng_Anti_Ice 
+  - get: A:LINE BREAKER PULLED:'No2_BustoRight_Anti_Ice'_n, bool # Right_Eng_Anti_Ice  
+  - get: A:LINE BREAKER PULLED:'No1_BustoLeft_Eng_Instr_BUS'_n, bool # Left_Eng_Instr
+  - get: A:LINE BREAKER PULLED:'No2_BustoRight_Eng_Instr_BUS'_n, bool # Right_Eng_Instr
+# - # BREAKERS PANEL - LIGHTS
+  - get: A:LINE BREAKER PULLED:'No1_BustoAvionics_Ann'_n, bool # Avionics Ann 
+  - get: A:LINE BREAKER PULLED:'No2_BustoCabin_Light_Passenger_1'_n, bool # Cabin Light Passenger 1
+  - get: A:LINE BREAKER PULLED:'No2_BustoCabin_Light_Passenger_2'_n, bool # Cabin Light Passenger 2
+  - get: A:LINE BREAKER PULLED:'No2_BustoCabin_Light_Passenger_3'_n, bool # Cabin Light Passenger 3
+  - get: A:LINE BREAKER PULLED:'No2_BustoCabin_Light_Passenger_4'_n, bool # Cabin Light Passenger 4
+  - get: A:LINE BREAKER PULLED:'No2_BustoCabin_Light_Passenger_5'_n, bool # Cabin Light Passenger 5
+  - get: A:LINE BREAKER PULLED:'No2_BustoCabin_Light_Passenger_6'_n, bool # Cabin Light Passenger 6
+  - get: A:LINE BREAKER PULLED:'No2_BustoCabin_Light_Passenger_7'_n, bool # Cabin Light Passenger 7
+  - get: A:LINE BREAKER PULLED:'No2_BustoCabin_Light_Passenger_8'_n, bool # Cabin Light Passenger 8
+  - get: A:LINE BREAKER PULLED:'No2_BustoCabin_Light_Passenger_9'_n, bool # Cabin Light Passenger 9 
+  - get: A:LINE BREAKER PULLED:'No1_BustoFasten_Seatbelt_and_No_Smoking_Lights'_n, bool # Fasten Seatbelt and No Smoking Lights
+  - get: A:LINE BREAKER PULLED:'No2_BustoSubPanel_Ovh_Panel_and_Console'_n, bool # SubPanel_Ovh_Panel_and_Console
+  - get: A:LINE BREAKER PULLED:'No2_BustoPanel_Side'_n, bool # Panel Side
+# - # BREAKERS PANEL - WARNINGS
+  - get: A:LINE BREAKER PULLED:'No1_BustoStall_Warn'_n, bool # Stall Warn
+  - get: A:LINE BREAKER PULLED:'No1_BustoLanding_Gear_Warning'_n, bool # Landing Gear Warning  
+  - get: A:LINE BREAKER PULLED:'No2_BustoLanding_Gear_Ind'_n, bool # Landing Gear Ind
+  - get: A:LINE BREAKER PULLED:'No1_BustoPower_Ann'_n, bool # Power Ann
+  - get: A:LINE BREAKER PULLED:'No2_BustoPower_Ind'_n, bool # Power Ind
+# - # BREAKERS PANEL - WEATHER
+  - get: A:LINE BREAKER PULLED:'No1_BustoSurface_Deice'_n, bool # Surface Deice
+  - get: A:LINE BREAKER PULLED:'No2_BustoWipers'_n, bool # Wipers
+# - # BREAKERS PANEL - ENVIRONMENTAL
+  - get: A:LINE BREAKER PULLED:'No1_BustoOxygen_Control'_n, bool # Oxygen Control
+  - get: A:LINE BREAKER PULLED:'No1_BustoPressure_Control'_n, bool # Pressure Control
+  - get: A:LINE BREAKER PULLED:'No1_BustoLeft_Bleed_Air_Control'_n, bool # Bleed Air Control Left
+  - get: A:LINE BREAKER PULLED:'No2_BustoRight_Bleed_Air_Control'_n, bool # Bleed Air Control Right
+# - # BREAKERS PANEL - FLIGHT
+  - get: A:LINE BREAKER PULLED:'No1_BustoLeft_Turn_Coordinator'_n, bool # Left_Eng_Turn_Coordinator
+  - get: A:LINE BREAKER PULLED:'No2_BustoRight_Turn_Coordinator'_n, bool # Right_Eng_Turn_Coordinator
+  - get: A:LINE BREAKER PULLED:'No1_BustoElectric_ELevator_Trim'_n, bool # Electric Elevator Trim
+  - get: A:LINE BREAKER PULLED:'No2_BustoOAT_Control'_n, bool # OAT Control
+# - # BREAKERS PANEL - ELECTRICAL
+  - get: A:LINE BREAKER PULLED:'LH_Gen_BustoMain_Battery_BUS'_n, bool # Left Main Battery BUS
+  - get: A:LINE BREAKER PULLED:'RH_Gen_BustoMain_Battery_BUS'_n, bool # Right Main Battery BUS
+# - # BREAKERS PANEL - AVIONICS
+  - get: A:LINE BREAKER PULLED:'No1_BustoAvionics_Master'_n, bool # Avionics Master
+  - get: A:LINE BREAKER PULLED:'No1_BustoAural_Warnings'_n, bool # Aural_Warnings
+  - get: A:LINE BREAKER PULLED:'No1_BustoPilot_Audio'_n, bool # Pilot Audio  
+  - get: A:LINE BREAKER PULLED:'Avionics_BUS_1ToCom_1'_n, bool # Avionics BUS 1ToCom 1
+  - get: A:LINE BREAKER PULLED:'Avionics_BUS_2ToCom_2'_n, bool # Avionics BUS 2ToCom 2
+  - get: A:LINE BREAKER PULLED:'Avionics_BUS_1ToNav_1'_n, bool # Avionics BUS 1ToNav 1
+  - get: A:LINE BREAKER PULLED:'Avionics_BUS_2ToNav_2'_n, bool # Avionics BUS 2ToNav 2
+  - get: A:LINE BREAKER PULLED:'Avionics_BUS_1ToCompass_1'_n, bool # Avionics BUS 1ToCompass 1
+  - get: A:LINE BREAKER PULLED:'Avionics_BUS_2ToCompass_2'_n, bool # Avionics BUS 2ToCompass 2
+  - get: A:LINE BREAKER PULLED:'Aux_Battery_BustoPilot_EHSI'_n, bool # Pilot EHSI
+  - get: A:LINE BREAKER PULLED:'Aux_Battery_BustoPilot_EADI'_n, bool # Pilot EADI
+  - get: A:LINE BREAKER PULLED:'No1_BustoPilot_EADI'_n, bool # Pilot EADI
+  - get: A:LINE BREAKER PULLED:'No1_BustoPilot_EHSI'_n, bool # Pilot EHSI
+  - get: A:LINE BREAKER PULLED:'Avionics_BUS_1ToADF'_n, bool # Avionics BUS 1ToADF
+  - get: A:LINE BREAKER PULLED:'Avionics_BUS_2ToWeather_Radar'_n, bool # Avionics BUS 2ToWeather Radar
+  - get: A:LINE BREAKER PULLED:'Avionics_BUS_1ToRMI_2'_n, bool # Avionics BUS 1ToRMI 2
+  - get: A:LINE BREAKER PULLED:'Avionics_BUS_2ToRMI_1'_n, bool # Avionics BUS 2ToRMI 1
+  - get: A:LINE BREAKER PULLED:'Avionics_BUS_1ToTransponder_1'_n, bool # Avionics BUS 1ToTransponder 1
+  - get: A:LINE BREAKER PULLED:'Avionics_BUS_2ToTransponder_2'_n, bool # Avionics BUS 2ToTransponder 2
+  - get: A:LINE BREAKER PULLED:'Avionics_BUS_1ToDME_1'_n, bool # Avionics BUS 1ToDME 1
+  - get: A:LINE BREAKER PULLED:'Avionics_BUS_2ToDME_2'_n, bool # Avionics BUS 2ToDME 2
+  - get: A:LINE BREAKER PULLED:'Avionics_BUS_1ToAutopilot'_n, bool # Avionics BUS 1ToAutopilot
+  - get: A:LINE BREAKER PULLED:'Avionics_BUS_1ToCAS'_n, bool # Avionics BUS 1ToCAS
+  - get: A:LINE BREAKER PULLED:'Avionics_BUS_1ToGPS'_n, bool # Avionics BUS 1ToGPS
+  - get: A:LINE BREAKER PULLED:'Avionics_BUS_1ToRadio_Altimeter'_n, bool # Avionics BUS 1ToRadio Altimeter
+
+########### LEFT SIDE PANELS ###########
+# - # ELT and OAT TEMP PANEL
+  - get: B:AUXILIARY_SAFETY_ELT, percent # ELT
+    set: (>B:AUXILIARY_SAFETY_ELT_Set)
+  - get: B:UNKNOWN_OAT_DEGREE_BUTTON, bool # OAT TEMP not changing
+    set: (>B:UNKNOWN_OAT_DEGREE_BUTTON_Set)
+# - # FUEL PANEL
+  - get: B:FUEL_TRANSFER_1_3, number # FUEL TRANSFER
+    set: (>B:FUEL_TRANSFER_1_3_Set)
+  - get: B:FUEL_PUMP_1_1, number # FUEL PUMP
+    set: (>B:FUEL_PUMP_1_1_Set)
+  - get: L:XMLVAR_FUEL_TEST_LIGHT_L, number # FUEL TEST LIGHT Left
+  - get: B:FUEL_CROSSFEED_1, number # FUEL CROSSFEED
+    set: (>B:FUEL_CROSSFEED_1_Set)
+  - get: B:FUEL_TANKSOURCE, number # FUEL SOURCE
+    set: (>B:FUEL_TANKSOURCE_Set)
+  - get: B:FUEL_TRANSFER_2_4, number # FUEL TRANSFER
+    set: (>B:FUEL_TRANSFER_2_4_Set)
+  - get: B:FUEL_PUMP_2_2, number # FUEL PUMP
+    set: (>B:FUEL_PUMP_2_2_Set)
+  - get: L:XMLVAR_FUEL_TEST_LIGHT_R, number # FUEL TEST LIGHT Right
+# - # BREAKER PANEL - Left
+  - get: L:XMLVAR_COVER_SWITCH_FUEL_SHUTOFF_1, number # FUEL SHUTOFF 1
+  - get: B:FUEL_VALVE_5, number # FUEL VALVE 5
+    set: (>B:FUEL_VALVE_5_Set)
+  - get: L:XMLVAR_COVER_SWITCH_FUEL_SHUTOFF_2, number # FUEL SHUTOFF 1
+  - get: B:FUEL_VALVE_6, number # FUEL VALVE 6
+    set: (>B:FUEL_VALVE_6_Set)
+  - get: A:LINE BREAKER PULLED:'No3_BUSToLeft_FireWall_Valve'_n, bool # Left_Eng_Fire_Wall
+  - get: A:LINE BREAKER PULLED:'No4_BUSToRight_FireWall_Valve'_n, bool # Right_Eng_Fire_Wall
+  - get: A:LINE BREAKER PULLED:'No3_BUSToLeft_Standby_Pump'_n, bool # Left_Eng_Standby_Pump
+  - get: A:LINE BREAKER PULLED:'No4_BUSToRight_Standby_Pump'_n, bool # Right_Eng_Standby_Pump
+  - get: A:LINE BREAKER PULLED:'No3_BUSToLeft_Transfer_Valve'_n, bool # Left_Eng_Transfer_Valve
+  - get: A:LINE BREAKER PULLED:'No4_BUSToRight_Transfer_Valve'_n, bool # Right_Eng_Transfer_Valve
+  - get: A:LINE BREAKER PULLED:'No3_BUSToLeft_Fuel_Qty_Ind'_n, bool # Left_Eng_Fuel_Qty_Ind
+  - get: A:LINE BREAKER PULLED:'No4_BUSToRight_Fuel_Qty_Ind'_n, bool # Right_Eng_Fuel_Qty_Ind
+  - get: A:LINE BREAKER PULLED:'No3_BustoLeft_Transfer_Pump'_n, bool # Left_Eng_Transfer_Pump
+  - get: A:LINE BREAKER PULLED:'No4_BustoRight_Transfer_Pump'_n, bool # Right_Eng_Transfer_Pump  
+  - get: A:LINE BREAKER PULLED:'No3_BUSToLeft_PropDeice'_n, bool # Left_Eng_Propeller_Deice
+  - get: A:LINE BREAKER PULLED:'No4_BUSToRight_PropDeice'_n, bool # Right_Eng_Propeller_Deice
+  - get: A:LINE BREAKER PULLED:'No3_BUSToFlaps_Motor'_n, bool # Left_Eng_Flaps_Motor
+  - get: A:LINE BREAKER PULLED:'No4_BUSToProp_Deice_Control'_n, bool # Prop Deicew Control
+  - get: A:LINE BREAKER PULLED:'No3_BUSToFlap_Control'_n, bool # Flap Control
+  - get: A:LINE BREAKER PULLED:'No4_BUSToProp_Gov'_n, bool # Prop_Gov
+  - get: A:LINE BREAKER PULLED:'No3_BUSToLeft_Ignition_Power'_n, bool # Left_Eng_Ignitor_Power
+  - get: A:LINE BREAKER PULLED:'No4_BUSToRight_Ignition_Power'_n, bool # Right_Eng_Ignitor_Power
+  - get: A:LINE BREAKER PULLED:'No3_BUSToLeft_Starter'_n, bool # Left_Eng_Start_Control
+  - get: A:LINE BREAKER PULLED:'No4_BUSToRight_Starter'_n, bool # Right_Eng_Start_Control
+# - # BREAKER PANEL - ENGINE INSTRUMENTS
+  - get: A:LINE BREAKER PULLED:'Left_Eng_Instr_BUSToEngine_Inst_Left_ITT'_n, bool # Left_Eng_Instr_ITT
+  - get: A:LINE BREAKER PULLED:'Right_Eng_Instr_BUSToEngine_Inst_Right_ITT'_n, bool # Right_Eng_Instr_ITT
+  - get: A:LINE BREAKER PULLED:'Left_Eng_Instr_BUSToEngine_Inst_Left_Torque'_n, bool # Left_Eng_Instr_Torque
+  - get: A:LINE BREAKER PULLED:'Right_Eng_Instr_BUSToEngine_Inst_Right_Torque'_n, bool # Right_Eng_Instr_Torque
+  - get: A:LINE BREAKER PULLED:'Left_Eng_Instr_BUSToEngine_Inst_Left_Prop'_n, bool # Left_Eng_Instr_Propeller
+  - get: A:LINE BREAKER PULLED:'Right_Eng_Instr_BUSToEngine_Inst_Right_Prop'_n, bool # Right_Eng_Instr_Propeller
+  - get: A:LINE BREAKER PULLED:'Left_Eng_Instr_BUSToEngine_Inst_Left_Turbine'_n, bool # Left_Eng_Instr_Turbine
+  - get: A:LINE BREAKER PULLED:'Right_Eng_Instr_BUSToEngine_Inst_Right_Turbine'_n, bool # Right_Eng_Instr_Turbine
+  - get: A:LINE BREAKER PULLED:'Left_Eng_Instr_BUSToEngine_Inst_Left_FuelFlow'_n, bool # Left_Eng_Instr_FuelFlow
+  - get: A:LINE BREAKER PULLED:'Right_Eng_Instr_BUSToEngine_Inst_Right_FuelFlow'_n, bool # Right_Eng_Instr_FuelFlow
+  - get: A:LINE BREAKER PULLED:'Left_Eng_Instr_BUSToEngine_Inst_Left_Oil_Press'_n, bool # Left_Eng_Instr_Oil_Press
+  - get: A:LINE BREAKER PULLED:'Right_Eng_Instr_BUSToEngine_Inst_Right_Oil_Press'_n, bool # Right_Eng_Instr_Oil_Press
+  - get: A:LINE BREAKER PULLED:'Left_Eng_Instr_BUSToEngine_Inst_Left_Oil_Temp'_n, bool # Left_Eng_Instr_Oil_Temp
+  - get: A:LINE BREAKER PULLED:'Right_Eng_Instr_BUSToEngine_Inst_Right_Oil_Temp'_n, bool # Right_Eng_Instr_Oil_Temp      
+
+########### OVERHEAD PANELS ###########
+  - get: L:1:XMLVAR_WIPER_SWITCH_POSITION, number # WIPERS
+    set: (>B:UNKNOWN_SAFETY_SWITCH_WIPERS_Set)
+# - # MASTER PANEL LIGHTS SWITCH
+  - get: B:LIGHTING_LIGHTING_SWITCH_MASTER, percent # MASTER LIGHTS
+    set: "`${value}  (>B:LIGHTING_LIGHTING_SWITCH_MASTER_Set)`" 
+  - get: A:LINE CONNECTION ON:'No2_BUSToCabin_Light_pilot'_n # PILOT CABIN LIGHTS
+  - get: A:LINE CONNECTION ON:'No2_BUSToInstrument_Indirect'_n # INSTRUMENT INDIRECT LIGHTS
+  - get: A:LINE CONNECTION ON:'No1_BUSToPilot_Flight_Side_Panel'_n # PILOT FLIGHT SIDE PANEL LIGHTS 
+  - get: A:LINE CONNECTION ON:'No2_BUSToPanel_Engine_Ins'_n # ENGINE INSTRUMENT PANEL LIGHTS
+  - get: A:LINE CONNECTION ON:'No1_BUSToAvionics_Ann'_n # AVIONICS ANNUNCIATOR LIGHTS
+  - get: A:LINE CONNECTION ON:'No2_BUSToSubPanel_Ovh_Panel_and_Console' # SUB PANEL LIGHTS
+  - get: A:LINE CONNECTION ON:'No2_BUSToPanel_Side'_n # PANEL SIDE LIGHTS
+  - get: A:LINE CONNECTION ON:'No2_BUSToPanel_Gyro_Ins'_n # GYRO INSTRUMENT PANEL LIGHTS
+  - get: A:LINE CONNECTION ON:'No2_BUSToCopilot_Flight_Instr'_n # COPILOT FLIGHT INSTRUMENT PANEL LIGHTS 
+# - # LIGHTS PANEL Knobs
+  - get: A:LIGHT PANEL POWER SETTING:3, percent # PILOT FLIGHT LIGHTS
+    set: "`${value} 3 (>K:2:PANEL_LIGHTS_POWER_SETTING_SET)`"
+  - get: A:LIGHT PANEL POWER SETTING:'Panel_Engine_Ins'_n, number # ENGINE LIGHTS
+    set: "value > current ? '1 (>B:LIGHTING_LIGHTING_KNOB_ENG_INSTRUMENT_Inc)' : '1 (>B:LIGHTING_LIGHTING_KNOB_ENG_INSTRUMENT_Dec)'"
+  - get: B:LIGHTING_LIGHTING_KNOB_OVERHEAD_FLOOD, percent # CABIN LIGHTS
+    set: "value > current ? '1 (>B:LIGHTING_LIGHTING_KNOB_OVERHEAD_FLOOD_Inc)' : '1 (>B:LIGHTING_LIGHTING_KNOB_OVERHEAD_FLOOD_Dec)'"
+  - get: A:LIGHT PANEL POWER SETTING:'Avionics_Ann'_n, number # AVIONICS LIGHTS
+    set: "value > current ? '1 (>B:LIGHTING_LIGHTING_KNOB_AVIONICS_Inc)' : '1 (>B:LIGHTING_LIGHTING_KNOB_AVIONICS_Dec)'"
+  - get: A:LIGHT PANEL POWER SETTING:'Instrument_Indirect'_n, number # Instrument_Indirect
+    set: "value > current ? '1 (>B:LIGHTING_LIGHTING_KNOB_INSTRUMENT_IND_Inc)' : '1 (>B:LIGHTING_LIGHTING_KNOB_INSTRUMENT_IND_Dec)'"
+  - get: A:LIGHT PANEL POWER SETTING:'SubPanel_Ovh_Panel_and_Console'_n, number #  SubPanel_Ovh_Panel    
+    set: "value > current ? '1 (>B:LIGHTING_LIGHTING_KNOB_OH_SUB_CONSOLE_Inc)' : '1 (>B:LIGHTING_LIGHTING_KNOB_OH_SUB_CONSOLE_Dec)'"
+  - get: B:LIGHTING_LIGHTING_KNOB_SIDEPANEL, percent # PANEL LIGHTS
+    set: "value > current ? '1 (>B:LIGHTING_LIGHTING_KNOB_SIDEPANEL_Inc)' : '1 (>B:LIGHTING_LIGHTING_KNOB_SIDEPANEL_Dec)'"
+  - get: A:LIGHT PANEL POWER SETTING:'Panel_Gyro_Ins'_n, number # Panel_Gyro_Ins      
+    set: "value > current ? '1 (>B:LIGHTING_LIGHTING_KNOB_COPILOT_GYRO_Inc)' : '1 (>B:LIGHTING_LIGHTING_KNOB_COPILOT_GYRO_Dec)'"
+  - get: A:LIGHT PANEL POWER SETTING:'Copilot_Flight_Instr'_n, number # Panel_Gyro_Ins      
+    set: "value > current ? '1 (>B:LIGHTING_LIGHTING_KNOB_COPILOT_FLIGHT_Inc)' : '1 (>B:LIGHTING_LIGHTING_KNOB_COPILOT_FLIGHT_Dec)'"
+# - # ELECTRICAL LOAD INSTRUMENTS PANEL
+  - get: L:XMLVAR_GEN_LOAD_BUTTON_PUSHED:1
+  - get: L:XMLVAR_GEN_LOAD_BUTTON_PUSHED:2
+  - get: L:XMLVAR_VOLT_FREQ_BUTTON_PUSHED
+
+########### MISCELLENEOUS ITEMS ###########
+# - # YOKES
+  - get: B:HANDLING_HANDLING_YOKE_HIDEABLE_1_HIDE, percent # HANDLING YOKE HIDE 1
+    set: (>B:HANDLING_HANDLING_YOKE_HIDEABLE_1_HIDE_Set)
+  - get: B:HANDLING_HANDLING_YOKE_HIDEABLE_2_HIDE, percent # HANDLING YOKE HIDE 2
+    set: (>B:HANDLING_HANDLING_YOKE_HIDEABLE_2_HIDE_Set)  
+  - get: B:AUTOPILOT_AUTOPILOT_DISCONNECT, number # AUTOPILOT DISCONNECT
+    set: (>B:AUTOPILOT_AUTOPILOT_DISCONNECT_Set)
+  - get: B:RADIO_NAV_IDENT, number # RADIO NAV IDENT
+    set: (>B:RADIO_NAV_IDENT_Set)
+# - # YOKE CLOCKS Can not sync
+# - # ARM RESTS
+  - get: B:COMMON_ARM_REST_PILOT_RIGHT_Toggle # Pilot Arm Rest
+  - get: B:COMMON_ARM_REST_COPILOT_LEFT_Toggle # CoPilot Arm Rest
+# - # COCKPIT WINDOWS
+  - get: L:XMLVAR_WINDOW_1 # WINDOW 1 Pilot
+  - get: L:XMLVAR_WINDOW_2 # WINDOW 2 CoPilot 
+# - # CABIN DRAWERS
+  - get: B:AUXILIARY_DRAWER_1, percent # AUXILIARY DRAWER 1
+    set: (>B:AUXILIARY_DRAWER_1_Set)
+  - get: B:AUXILIARY_DRAWER_2, percent # AUXILIARY DRAWER 2
+    set: (>B:AUXILIARY_DRAWER_2_Set)
+  - get: B:AUXILIARY_DRAWER_3, percent # AUXILIARY DRAWER 3
+    set: (>B:AUXILIARY_DRAWER_3_Set)
+  - get: B:AUXILIARY_DRAWER_4, percent # AUXILIARY DRAWER 4
+    set: (>B:AUXILIARY_DRAWER_4_Set)  
+  - get: B:COMMON_ACCESS_DOOR, percent # CABIN to COCKPIT DOOR
+    set: (>B:COMMON_ACCESS_DOOR_Set)
+  - get: L:XMLVAR_CARENADO_SUN_VISOR_1 # SUN VISOR 1
+  - get: L:XMLVAR_CARENADO_SUN_VISOR_2 # SUN VISOR 2
+# - # CABIN TABLES
+  - get: B:AUXILIARY_TABLE_L, percent # TABLE L
+    set: (>B:AUXILIARY_TABLE_L_Set)
+  - get: B:AUXILIARY_TABLE_R, percent # TABLE R
+    set: (>B:AUXILIARY_TABLE_R_Set)
+# - # CABIN LIGHTS 
+  - get: B:LIGHTING_LIGHT_CABIN_R1_SWITCH_1_R, percent # CABIN LIGHTS 1R
+    set: (>B:LIGHTING_LIGHT_CABIN_R1_SWITCH_1_R_Set)
+  - get: B:LIGHTING_LIGHT_CABIN_R1_SWITCH_2_R, percent # CABIN LIGHTS 2R
+    set: (>B:LIGHTING_LIGHT_CABIN_R1_SWITCH_2_R_Set)
+  - get: B:LIGHTING_LIGHT_CABIN_R1_SWITCH_3_R, percent # CABIN LIGHTS 3R
+  - get: B:LIGHTING_LIGHT_CABIN_R1_SWITCH_4_R, percent # CABIN LIGHTS 4R
+    set: (>B:LIGHTING_LIGHT_CABIN_R1_SWITCH_4_R_Set)
+  - get: B:LIGHTING_LIGHT_CABIN_R1_SWITCH_5_R, percent # CABIN LIGHTS 5R
+    set: (>B:LIGHTING_LIGHT_CABIN_R1_SWITCH_5_R_Set)
+  - get: B:LIGHTING_LIGHT_CABIN_L1_SWITCH_1_L, percent # CABIN LIGHTS 1L
+    set: (>B:LIGHTING_LIGHT_CABIN_L1_SWITCH_1_L_Set)
+  - get: B:LIGHTING_LIGHT_CABIN_L1_SWITCH_2_L, percent # CABIN LIGHTS 2L
+    set: (>B:LIGHTING_LIGHT_CABIN_L1_SWITCH_2_L_Set)
+  - get: B:LIGHTING_LIGHT_CABIN_L1_SWITCH_3_L, percent # CABIN LIGHTS 3L
+    set: (>B:LIGHTING_LIGHT_CABIN_L1_SWITCH_3_L_Set)
+  - get: B:LIGHTING_LIGHT_CABIN_L1_SWITCH_4_L, percent # CABIN LIGHTS 4L
+    set: (>B:LIGHTING_LIGHT_CABIN_L1_SWITCH_4_L_Set)
+  - get: B:LIGHTING_LIGHT_CABIN_BACK_BACK_1, percent # LUGGAGE LIGHT 
+    set: (>B:LIGHTING_LIGHT_CABIN_BACK_BACK_1_Set)
+# - # MAIN PASENGER EXIT DOOR    
+  - get: B:COMMON_WINDOW, percent # PASSENGER EXIT DOOR
+    set: (>B:COMMON_WINDOW_SET)

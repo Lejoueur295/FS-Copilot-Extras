@@ -1,0 +1,587 @@
+# Original author: https://discord.com/channels/1454265644416765974/1577589429365637252/1579665658948616292
+# Updated: 2026-12-08 01:14:47
+
+# Test build 0.2
+
+include:
+  - modules/payload.yaml
+  - modules/fuel.yaml
+
+master:
+  - get: A:ELEVATOR TRIM PCT, Percent scaler 16k # TRIM
+    set: (>K:ELEVATOR_TRIM_SET)
+  - get: A:GEAR STEER ANGLE PCT, Position 16k
+    set: "`${value * -1} (>K:AXIS_STEERING_SET)`"
+  - get: A:INTERACTIVE POINT GOAL:0, Bool
+    set: "1 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: A:INTERACTIVE POINT GOAL:1, Bool
+    set: "2 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: A:INTERACTIVE POINT GOAL:2, Bool
+    set: "3 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: A:INTERACTIVE POINT GOAL:3, Bool
+    set: "4 (>K:TOGGLE_AIRCRAFT_EXIT)" 
+  - get: A:INTERACTIVE POINT GOAL:4, Bool
+    set: "5 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: A:INTERACTIVE POINT GOAL:5, Bool
+    set: "6 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: A:INTERACTIVE POINT GOAL:6, Bool
+    set: "7 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: A:INTERACTIVE POINT GOAL:7, Bool
+    set: "8 (>K:TOGGLE_AIRCRAFT_EXIT)" 
+  - get: A:INTERACTIVE POINT GOAL:8, Bool
+    set: "9 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: A:INTERACTIVE POINT GOAL:9, Bool
+    set: "10 (>K:TOGGLE_AIRCRAFT_EXIT)" 
+  - get: A:INTERACTIVE POINT GOAL:10, Bool
+    set: "11 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: L:y40_ap_pitch_increment
+  
+shared:
+  - get: L:y40_cb_8_10_row
+  - get: L:y40_cb_8_10_single
+  - get: L:y40_cb_8_10_state
+  - get: L:y40_cb_8_11_row
+  - get: L:y40_cb_8_11_single
+  - get: L:y40_cb_8_11_state
+  - get: L:y40_cb_8_12_row
+  - get: L:y40_cb_8_12_single
+  - get: L:y40_cb_8_12_state
+  - get: L:y40_cb_8_13_row
+  - get: L:y40_cb_8_13_single
+  - get: L:y40_cb_8_13_state
+  - get: L:y40_cb_8_14_row
+  - get: L:y40_cb_8_14_single
+  - get: L:y40_cb_8_14_state
+  - get: L:y40_cb_8_15_row
+  - get: L:y40_cb_8_15_single
+  - get: L:y40_cb_8_15_state
+  - get: L:y40_cb_8_16_row
+  - get: L:y40_cb_8_16_single
+  - get: L:y40_cb_8_16_state
+  - get: L:y40_cb_8_17_row
+  - get: L:y40_cb_8_17_single
+  - get: L:y40_cb_8_17_state
+  - get: L:y40_cb_8_18_row
+  - get: L:y40_cb_8_18_single
+  - get: L:y40_cb_8_18_state
+  - get: L:y40_cb_8_19_row
+  - get: L:y40_cb_8_19_single
+  - get: L:y40_cb_8_19_state
+  - get: L:y40_cb_8_1_row
+  - get: L:y40_cb_8_1_single
+  - get: L:y40_cb_8_1_state
+  - get: L:y40_cb_8_20_row
+  - get: L:y40_cb_8_20_single
+  - get: L:y40_cb_8_20_state
+  - get: L:y40_cb_8_21_row
+  - get: L:y40_cb_8_21_single
+  - get: L:y40_cb_8_21_state
+  - get: L:y40_cb_8_22_row
+  - get: L:y40_cb_8_22_single
+  - get: L:y40_cb_8_22_state
+  - get: L:y40_cb_8_23_row
+  - get: L:y40_cb_8_23_single
+  - get: L:y40_cb_8_23_state
+  - get: L:y40_cb_8_24_row
+  - get: L:y40_cb_8_24_single
+  - get: L:y40_cb_8_24_state
+  - get: L:y40_cb_8_25_row
+  - get: L:y40_cb_8_25_single
+  - get: L:y40_cb_8_25_state
+  - get: L:y40_cb_8_26_row
+  - get: L:y40_cb_8_26_single
+  - get: L:y40_cb_8_26_state
+  - get: L:y40_cb_8_27_row
+  - get: L:y40_cb_8_27_single
+  - get: L:y40_cb_8_27_state
+  - get: L:y40_cb_8_28_row
+  - get: L:y40_cb_8_28_single
+  - get: L:y40_cb_8_28_state
+  - get: L:y40_cb_8_29_row
+  - get: L:y40_cb_8_29_single
+  - get: L:y40_cb_8_29_state
+  - get: L:y40_cb_8_2_row
+  - get: L:y40_cb_8_2_single
+  - get: L:y40_cb_8_2_state
+  - get: L:y40_cb_8_30_row
+  - get: L:y40_cb_8_30_single
+  - get: L:y40_cb_8_30_state
+  - get: L:y40_cb_8_31_row
+  - get: L:y40_cb_8_31_single
+  - get: L:y40_cb_8_31_state
+  - get: L:y40_cb_8_32_row
+  - get: L:y40_cb_8_32_single
+  - get: L:y40_cb_8_32_state
+  - get: L:y40_cb_8_33_row
+  - get: L:y40_cb_8_33_single
+  - get: L:y40_cb_8_33_state
+  - get: L:y40_cb_8_34_row
+  - get: L:y40_cb_8_34_single
+  - get: L:y40_cb_8_34_state
+  - get: L:y40_cb_8_35_row
+  - get: L:y40_cb_8_35_single
+  - get: L:y40_cb_8_35_state
+  - get: L:y40_cb_8_36_row
+  - get: L:y40_cb_8_36_single
+  - get: L:y40_cb_8_36_state
+  - get: L:y40_cb_8_3_row
+  - get: L:y40_cb_8_3_single
+  - get: L:y40_cb_8_3_state
+  - get: L:y40_cb_8_4_row
+  - get: L:y40_cb_8_4_single
+  - get: L:y40_cb_8_4_state
+  - get: L:y40_cb_8_5_row
+  - get: L:y40_cb_8_5_single
+  - get: L:y40_cb_8_5_state
+  - get: L:y40_cb_8_6_row
+  - get: L:y40_cb_8_6_single
+  - get: L:y40_cb_8_6_state
+  - get: L:y40_cb_8_7_row
+  - get: L:y40_cb_8_7_single
+  - get: L:y40_cb_8_7_state
+  - get: L:y40_cb_8_8_row
+  - get: L:y40_cb_8_8_single
+  - get: L:y40_cb_8_8_state
+  - get: L:y40_cb_8_9_row
+  - get: L:y40_cb_8_9_single
+  - get: L:y40_cb_8_9_state
+  - get: L:y40_cb_9_10_row
+  - get: L:y40_cb_9_10_single
+  - get: L:y40_cb_9_10_state
+  - get: L:y40_cb_9_11_row
+  - get: L:y40_cb_9_11_single
+  - get: L:y40_cb_9_11_state
+  - get: L:y40_cb_9_12_row
+  - get: L:y40_cb_9_12_single
+  - get: L:y40_cb_9_12_state
+  - get: L:y40_cb_9_13_row
+  - get: L:y40_cb_9_13_single
+  - get: L:y40_cb_9_13_state
+  - get: L:y40_cb_9_14_row
+  - get: L:y40_cb_9_14_single
+  - get: L:y40_cb_9_14_state
+  - get: L:y40_cb_9_15_row
+  - get: L:y40_cb_9_15_single
+  - get: L:y40_cb_9_15_state
+  - get: L:y40_cb_9_16_row
+  - get: L:y40_cb_9_16_single
+  - get: L:y40_cb_9_16_state
+  - get: L:y40_cb_9_17_row
+  - get: L:y40_cb_9_17_single
+  - get: L:y40_cb_9_17_state
+  - get: L:y40_cb_9_18_row
+  - get: L:y40_cb_9_18_single
+  - get: L:y40_cb_9_18_state
+  - get: L:y40_cb_9_19_row
+  - get: L:y40_cb_9_19_single
+  - get: L:y40_cb_9_19_state
+  - get: L:y40_cb_9_1_row
+  - get: L:y40_cb_9_1_single
+  - get: L:y40_cb_9_1_state
+  - get: L:y40_cb_9_20_row
+  - get: L:y40_cb_9_20_single
+  - get: L:y40_cb_9_20_state
+  - get: L:y40_cb_9_21_row
+  - get: L:y40_cb_9_21_single
+  - get: L:y40_cb_9_21_state
+  - get: L:y40_cb_9_22_row
+  - get: L:y40_cb_9_22_single
+  - get: L:y40_cb_9_22_state
+  - get: L:y40_cb_9_23_row
+  - get: L:y40_cb_9_23_single
+  - get: L:y40_cb_9_23_state
+  - get: L:y40_cb_9_24_row
+  - get: L:y40_cb_9_24_single
+  - get: L:y40_cb_9_24_state
+  - get: L:y40_cb_9_25_row
+  - get: L:y40_cb_9_25_single
+  - get: L:y40_cb_9_25_state
+  - get: L:y40_cb_9_26_row
+  - get: L:y40_cb_9_26_single
+  - get: L:y40_cb_9_26_state
+  - get: L:y40_cb_9_27_row
+  - get: L:y40_cb_9_27_single
+  - get: L:y40_cb_9_27_state
+  - get: L:y40_cb_9_28_row
+  - get: L:y40_cb_9_28_single
+  - get: L:y40_cb_9_28_state
+  - get: L:y40_cb_9_29_row
+  - get: L:y40_cb_9_29_single
+  - get: L:y40_cb_9_29_state
+  - get: L:y40_cb_9_2_row
+  - get: L:y40_cb_9_2_single
+  - get: L:y40_cb_9_2_state
+  - get: L:y40_cb_9_30_row
+  - get: L:y40_cb_9_30_single
+  - get: L:y40_cb_9_30_state
+  - get: L:y40_cb_9_31_row
+  - get: L:y40_cb_9_31_single
+  - get: L:y40_cb_9_31_state
+  - get: L:y40_cb_9_32_row
+  - get: L:y40_cb_9_32_single
+  - get: L:y40_cb_9_32_state
+  - get: L:y40_cb_9_33_row
+  - get: L:y40_cb_9_33_single
+  - get: L:y40_cb_9_33_state
+  - get: L:y40_cb_9_34_row
+  - get: L:y40_cb_9_34_single
+  - get: L:y40_cb_9_34_state
+  - get: L:y40_cb_9_35_row
+  - get: L:y40_cb_9_35_single
+  - get: L:y40_cb_9_35_state
+  - get: L:y40_cb_9_36_row
+  - get: L:y40_cb_9_36_single
+  - get: L:y40_cb_9_36_state
+  - get: L:y40_cb_9_3_row
+  - get: L:y40_cb_9_3_single
+  - get: L:y40_cb_9_3_state
+  - get: L:y40_cb_9_4_row
+  - get: L:y40_cb_9_4_single
+  - get: L:y40_cb_9_4_state
+  - get: L:y40_cb_9_5_row
+  - get: L:y40_cb_9_5_single
+  - get: L:y40_cb_9_5_state
+  - get: L:y40_cb_9_6_row
+  - get: L:y40_cb_9_6_single
+  - get: L:y40_cb_9_6_state
+  - get: L:y40_cb_9_7_row
+  - get: L:y40_cb_9_7_single
+  - get: L:y40_cb_9_7_state
+  - get: L:y40_cb_9_8_row
+  - get: L:y40_cb_9_8_single
+  - get: L:y40_cb_9_8_state
+  - get: L:y40_cb_9_9_row
+  - get: L:y40_cb_9_9_single
+  - get: L:y40_cb_9_9_state
+
+  - get: L:sd_6015_p0_001
+  - get: L:sd_6015_p0_004
+  - get: L:sd_6015_p0_007
+  - get: L:sd_6015_p0_008
+  - get: L:sd_6015_p0_012
+  - get: L:sd_6015_p0_101
+  - get: L:sd_6015_p0_101_held
+  - get: L:sd_6015_p0_101_until
+  - get: L:sd_6015_p0_102
+  - get: L:sd_6015_p0_107
+  - get: L:sd_6015_p0_108
+  - get: L:sd_6015_p0_109
+  - get: L:sd_6015_p0_301
+  - get: L:sd_6015_p0_302
+  - get: L:sd_6015_p1_001
+  - get: L:sd_6015_p1_002
+  - get: L:sd_6015_p1_003
+  - get: L:sd_6015_p1_005
+  - get: L:sd_6015_p1_006
+  - get: L:sd_6015_p1_007
+  - get: L:sd_6015_p1_009
+  - get: L:sd_6015_p1_011
+  - get: L:sd_6015_p1_013
+  - get: L:sd_6015_p1_014
+  - get: L:sd_6015_p1_015
+  - get: L:sd_6015_p1_016
+  - get: L:sd_6015_p1_017
+  - get: L:sd_6015_p1_018
+  - get: L:sd_6015_p1_019
+  - get: L:sd_6015_p1_020
+  - get: L:sd_6015_p1_021
+  - get: L:sd_6015_p1_022
+  - get: L:sd_6015_p1_023
+  - get: L:sd_6015_p1_024
+  - get: L:sd_6015_p1_027
+  - get: L:sd_6015_p1_028
+  - get: L:sd_6015_p1_029
+  - get: L:sd_6015_p1_101
+  - get: L:sd_6015_p1_101_held
+  - get: L:sd_6015_p1_101_until
+  - get: L:sd_6015_p1_302
+  - get: L:sd_6015_p1_303
+  - get: L:sd_6015_p1_304
+  - get: L:sd_6015_p2_102
+  - get: L:sd_6015_p2_103
+  - get: L:sd_6015_p3_102
+  - get: L:sd_6015_p3_103
+  - get: L:sd_6015_p4_001
+  - get: L:sd_6015_p4_002
+  - get: L:sd_6015_p4_003
+  - get: L:sd_6015_p4_004
+  - get: L:sd_6015_p4_005
+  - get: L:sd_6015_p4_006
+  - get: L:sd_6015_p4_007
+  - get: L:sd_6015_p4_008
+  - get: L:sd_6015_p4_014
+  - get: L:sd_6015_p4_015
+  - get: L:sd_6015_p4_016
+  - get: L:sd_6015_p4_017
+  - get: L:sd_6015_p4_018
+  - get: L:sd_6015_p4_019
+  - get: L:sd_6015_p4_020
+#  - get: L:sd_6015_p4_021
+#  - get: L:sd_6015_p4_022
+  - get: L:sd_6015_p4_025
+  - get: L:sd_6015_p4_026
+  - get: L:sd_6015_p4_027
+  - get: L:sd_6015_p4_033
+  - get: L:sd_6015_p4_035
+  - get: L:sd_6015_p4_101
+  - get: L:sd_6015_p4_103
+  - get: L:sd_6015_p4_104
+  - get: L:sd_6015_p4_105
+  - get: L:sd_6015_p4_301
+  - get: L:sd_6015_p4_405
+  - get: L:sd_6015_p4_406
+  - get: L:sd_6015_p4_407
+  - get: L:sd_6015_p4_418
+  - get: L:sd_6015_p4_419
+  - get: L:sd_6015_p4_420
+  - get: L:sd_6015_p4_602
+  - get: L:sd_6015_p4_603
+  - get: L:sd_6015_p4_901
+  - get: L:sd_6015_p4_902
+  - get: L:sd_6015_p4_911
+  - get: L:sd_6015_p4_914
+  - get: L:sd_6015_p5_003
+  - get: L:sd_6015_p5_004
+  - get: L:sd_6015_p5_005
+  - get: L:sd_6015_p5_006
+  - get: L:sd_6015_p5_007
+  - get: L:sd_6015_p5_008
+  - get: L:sd_6015_p5_009
+  - get: L:sd_6015_p5_010
+  - get: L:sd_6015_p5_011
+  - get: L:sd_6015_p5_012
+  - get: L:sd_6015_p5_013
+  - get: L:sd_6015_p5_601
+  - get: L:sd_6015_p5_602
+  - get: L:sd_6015_p5_603
+  - get: L:sd_6015_p5_604
+  - get: L:sd_6015_p6_001
+  - get: L:sd_6015_p6_002
+  - get: L:sd_6015_p6_006
+  - get: L:sd_6015_p6_007
+  - get: L:sd_6015_p6_008
+  - get: L:sd_6015_p6_009
+  - get: L:sd_6015_p6_010
+  - get: L:sd_6015_p6_106
+  - get: L:sd_6015_p6_107
+  - get: L:sd_6015_p6_108
+  - get: L:sd_6015_p6_109
+  - get: L:sd_6015_p7_003
+  - get: L:sd_6015_p7_004
+  - get: L:sd_6015_p7_005
+  - get: L:sd_6015_p7_006
+  - get: L:sd_6015_p7_007
+  - get: L:sd_6015_p7_008
+  - get: L:sd_6015_p7_009
+  - get: L:sd_6015_p7_010
+  - get: L:sd_6015_p7_410
+  - get: L:sd_6015_p7_501
+  - get: L:sd_6015_p7_502
+  - get: L:sd_6015_pa_103
+  - get: L:sd_6015_pa_104
+  - get: L:sd_6015_pa_105
+  - get: L:sd_6015_pa_106
+  - get: L:sd_6015_pa_107
+  - get: L:sd_6015_pa_108
+  - get: L:sd_6015_pa_109
+  - get: L:sd_6015_pa_110
+  - get: L:sd_6015_pa_404
+  - get: L:sd_6015_pa_714
+  - get: L:sd_6015_pa_718
+  - get: L:sd_6015_pa_719
+  - get: L:sd_6015_pa_720
+  - get: L:sd_6015_pa_731
+  - get: L:sd_6015_pa_732
+  - get: L:sd_6015_pa_735
+  - get: L:sd_6015_pa_736
+  - get: L:sd_6015_pa_914
+  - get: L:y40_gear_test_until
+  - get: L:sd6015_glt__temp
+  - get: L:y40_gmk_control_0
+  - get: L:y40_gmk_control_1
+  - get: L:y40_gmk_control_2
+  - get: L:y40_gmk_control_3
+  - get: L:y40_gmk_control_4
+  - get: L:y40_gmk_control_5
+  - get: L:SD6015_NDL_KPPMS0_SCL
+  - get: L:SD6015_NDL_KPPMS1_SCL
+  
+  - get: L:SD6015_NDL_FLAPS
+  
+  - get: L:SD6015 Startupcov
+  
+  - get: A:COM ACTIVE FREQUENCY:1, Hz
+    set: (>K:COM_RADIO_SET_HZ)
+  - get: A:COM ACTIVE FREQUENCY:2, Hz
+    set: (>K:COM2_RADIO_SET_HZ)
+  - get: A:COM ACTIVE FREQUENCY:3, Hz
+    set: (>K:COM3_RADIO_SET_HZ)
+  - get: A:TRANSPONDER CODE:1, Bco16
+    set: (>K:XPNDR_SET)
+  - get: A:ADF ACTIVE FREQUENCY:1, Frequency ADF BCD32
+    set: (>K:ADF_ACTIVE_SET)
+  - get: A:ADF STANDBY FREQUENCY:1, Frequency ADF BCD32
+    set: (>K:ADF_STBY_SET)
+  - get: A:ADF ACTIVE FREQUENCY:2, Frequency ADF BCD32
+    set: (>K:ADF2_ACTIVE_SET)
+  - get: A:ADF STANDBY FREQUENCY:2, Frequency ADF BCD32
+    set: (>K:ADF2_STBY_SET)
+  - get: A:NAV ACTIVE FREQUENCY:1, Hz
+    set: (>K:NAV1_RADIO_SET_HZ)
+  - get: A:NAV ACTIVE FREQUENCY:2, Hz
+    set: (>K:NAV2_RADIO_SET_HZ)
+  - get: A:NAV ACTIVE FREQUENCY:3, Hz
+    set: (>K:NAV3_RADIO_SET_HZ)
+  - get: A:NAV ACTIVE FREQUENCY:4, Hz
+    set: (>K:NAV4_RADIO_SET_HZ)
+  - get: A:NAV STANDBY FREQUENCY:1, Hz
+    set: (>K:NAV1_STBY_SET_HZ)
+  - get: A:NAV STANDBY FREQUENCY:2, Hz
+    set: (>K:NAV2_STBY_SET_HZ)
+  - get: A:NAV STANDBY FREQUENCY:3, Hz
+    set: (>K:NAV3_STBY_SET_HZ)
+  - get: A:NAV STANDBY FREQUENCY:4, Hz
+    set: (>K:NAV4_STBY_SET_HZ)
+  - get: A:NAV OBS:1, Degrees # CRS CTR 
+    set: (>K:VOR1_SET)
+  - get: A:NAV OBS:2, Degrees # CRS CTR
+    set: (>K:VOR2_SET)
+  - get: L:y40_nav048_test_marker
+  - get: L:y40_nav1_frequency
+  - get: L:y40_nav1_obs
+  - get: L:y40_nav1_power
+  - get: L:y40_nav1_power_switch
+  - get: L:y40_nav1_test1
+  - get: L:y40_nav1_test2
+  - get: L:y40_nav1_test3
+  - get: L:y40_nav1_vor_switch
+  - get: L:y40_nav2_frequency
+  - get: L:y40_nav2_obs
+  - get: L:y40_nav2_power
+  - get: L:y40_nav2_power_switch
+  - get: L:y40_nav2_test1
+  - get: L:y40_nav2_test2
+  - get: L:y40_nav2_test3
+  - get: L:y40_nav2_vor_switch
+  - get: L:y40_nav_on
+  - get: L:sd6015_kmpl_btn
+  - get: L:sd6015_kmpr_btn
+  - get: L:y40_dme1_km
+  - get: L:y40_dme2_km
+  - get: L:sd6015_obs1
+  - get: L:sd6015_obs2
+  - get: L:y40_input_1_1_1
+  - get: L:y40_input_1_1_2
+  - get: L:y40_input_1_1_3
+  - get: L:y40_input_1_2_1
+  - get: L:y40_input_1_2_2
+  - get: L:y40_input_1_2_3
+  - get: L:y40_input_1_3_1
+  - get: L:y40_input_1_3_2
+  - get: L:y40_input_1_3_3
+  - get: L:y40_input_1_4_1
+  - get: L:y40_input_1_4_2
+  - get: L:y40_input_1_4_3
+  - get: L:y40_input_1_5_1
+  - get: L:y40_input_1_5_2
+  - get: L:y40_input_1_5_3
+  - get: L:y40_input_1_6_1
+  - get: L:y40_input_1_6_2
+  - get: L:y40_input_1_6_3
+  - get: L:y40_input_1_7_1
+  - get: L:y40_input_1_7_2
+  - get: L:y40_input_1_7_3
+  - get: L:y40_input_1_8_1
+  - get: L:y40_input_1_8_2
+  - get: L:y40_input_1_8_3
+  - get: L:y40_input_1_9_1
+  - get: L:y40_input_1_9_2
+  - get: L:y40_input_1_9_3
+  - get: L:y40_input_2_1_1
+  - get: L:y40_input_2_1_2
+  - get: L:y40_input_2_1_3
+  - get: L:y40_input_2_2_1
+  - get: L:y40_input_2_2_2
+  - get: L:y40_input_2_2_3
+  - get: L:y40_input_2_3_1
+  - get: L:y40_input_2_3_2
+  - get: L:y40_input_2_3_3
+  - get: L:y40_input_2_4_1
+  - get: L:y40_input_2_4_2
+  - get: L:y40_input_2_4_3
+  - get: L:y40_input_2_5_1
+  - get: L:y40_input_2_5_2
+  - get: L:y40_input_2_5_3
+  - get: L:y40_input_2_6_1
+  - get: L:y40_input_2_6_2
+  - get: L:y40_input_2_6_3
+  - get: L:y40_input_2_7_1
+  - get: L:y40_input_2_7_2
+  - get: L:y40_input_2_7_3
+  - get: L:y40_input_2_8_1
+  - get: L:y40_input_2_8_2
+  - get: L:y40_input_2_8_3
+  - get: L:y40_input_2_9_1
+  - get: L:y40_input_2_9_2
+  - get: L:y40_input_2_9_3
+  - get: L:Y40_LAST_PICK_ID
+  - get: L:Y40_PICK_COUNT
+  - get: L:SD6015_KNB_DH
+  - get: L:SD6015_NDL_RADALT_DH
+  - get: A:DECISION HEIGHT, feet
+    set: (>K:DECISION_HEIGHT_SET)
+  - get: L:y40_dim_capt_1
+  - get: L:y40_dim_capt_2
+  - get: L:y40_dim_capt_3
+  - get: L:y40_gauges_on
+  - get: L:y40_light_white_control
+  - get: L:y40_light_red_control
+  - get: L:y40_light_right_control
+  - get: L:y40_light_aux_control
+  - get: L:y40_dim_fo_1
+  - get: L:y40_dim_fo_2
+  - get: L:y40_dim_fo_3
+  - get: L:y40_fire_cartridge_check
+#  - get: L:y40_throttle_catch_request
+  - get: A:BRAKE PARKING POSITION, Bool
+    set: (>K:PARKING_BRAKE_SET)
+    
+  - get: L:Y40_GROZA_WXR_MODE
+  - get: L:Y40_GROZA_STEER
+  - get: L:Y40_GROZA_HOOD
+  - get: L:GrozaPowerOff_UNTIL
+  - get: L:Y40_GROZA_OFF
+  - get: L:Y40_GROZA_TILT
+  - get: L:Y40_GROZA_TUNE
+  - get: L:Y40_GROZA_DIM
+  - get: L:Y40_GROZA_CONTRAST
+  - get: L:Y40_GROZA_MARK_DIM
+  - get: L:Y40_GROZA_WXR_RANGE_KM
+  
+  - get: L:Y40_KLN_PICK
+  - get: L:Y40_KLN_VISIBLE
+  - get: L:Y40_KLN_HOLD
+  - get: L:Y40_KLN_POWER
+  - get: L:Y40_KLN_PRESS_ALT
+  - get: L:Y40_KLN_PRESS_CLR
+  - get: L:Y40_KLN_PRESS_CRSR_L
+  - get: L:Y40_KLN_PRESS_CRSR_R
+  - get: L:Y40_KLN_PRESS_DTO
+  - get: L:Y40_KLN_PRESS_ENT
+  - get: L:Y40_KLN_PRESS_MSG
+  
+  - get: L:SD6015_KNB_UVID
+  - get: L:SD6015_UVID1_PRESSHG
+  - get: A:KOHLSMAN SETTING MB:1, Millibars # ALTIMETER CALIBRATION
+    set: "`1 ${value * 16} (>K:2:KOHLSMAN_SET) 1`"
+    
+  - get: A:FLAPS HANDLE INDEX, Enum # FLAPS
+  
+  - get: A:GENERAL ENG THROTTLE LEVER POSITION:1, Position 16k
+  - get: A:GENERAL ENG THROTTLE LEVER POSITION:2, Position 16k
+  - get: A:GENERAL ENG THROTTLE LEVER POSITION:3, Position 16k
+  
+#  - get: A:GEAR HANDLE POSITION, Bool
+#  - set: (>K:GEAR_TOGGLE)
+  - get: A:GEAR HANDLE POSITION, Bool               # Gear lever (1=up, 0=down)
+    set: "value >= 0.5 ? '(>K:GEAR_DOWN)' : '(>K:GEAR_UP)'"

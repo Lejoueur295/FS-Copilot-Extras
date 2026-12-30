@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!-- The profile bot against a pretend Discord and a pretend GitHub. -->
+    <PropertyGroup>
+        <TargetFramework>net9.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+        <PackageReference Include="xunit" Version="2.9.3" />
+        <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+        <PackageReference Include="YamlDotNet" Version="16.3.0" />
+        <Using Include="Xunit" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="..\..\FsCopilot.Bot\*.cs" Exclude="..\..\FsCopilot.Bot\Program.cs" LinkBase="Bot" />
+        <Compile Include="..\..\FsCopilot\Simulation\ExtraAircraft.cs" LinkBase="Extras" />
+        <Compile Include="..\..\FsCopilot\Simulation\ExtraWasm.cs" LinkBase="Extras" />
+        <Compile Include="..\..\FsCopilot\Simulation\ExtraProgram.cs" LinkBase="Extras" />
+    </ItemGroup>
+
+</Project>

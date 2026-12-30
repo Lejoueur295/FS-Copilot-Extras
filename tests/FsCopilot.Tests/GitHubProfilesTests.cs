@@ -36,7 +36,7 @@ public sealed class GitHubProfilesTests : IDisposable
 
     private GitHubProfiles New(string version = "1.5.1") => new(new HttpClient(new Page(this)), _folder, version);
     private async Task<string[]> Newer(string version = "1.5.1") =>
-        (await New(version).Check("A350", "A350.yaml", CancellationToken.None)).Select(f => f.RelativePath).Order().ToArray();
+        (await New(version).Check("A350", "A350.yaml", CancellationToken.None) ?? []).Select(f => f.RelativePath).Order().ToArray();
     private string At(string path) => Path.Combine(_folder, path);
     private void Put(string path, string text)
     {
@@ -68,7 +68,7 @@ public sealed class GitHubProfilesTests : IDisposable
         _page[path] += "# changed\n";
         Assert.Equal([path], await Newer());
 
-        Assert.True(New().Save(await New().Check("A350", "A350.yaml", CancellationToken.None)));
+        Assert.True(New().Save((await New().Check("A350", "A350.yaml", CancellationToken.None))!));
         Assert.Equal(_page[path], File.ReadAllText(At(path)));
         Assert.False(File.Exists(At(path) + ".mine"));
         Assert.Empty(await Newer());
@@ -84,7 +84,7 @@ public sealed class GitHubProfilesTests : IDisposable
 
         _page[Extras] += "# theirs\n";
         Assert.Equal([Extras], await Newer());
-        Assert.True(New().Save(await New().Check("A350", "A350.yaml", CancellationToken.None)));
+        Assert.True(New().Save((await New().Check("A350", "A350.yaml", CancellationToken.None))!));
         Assert.Contains("# theirs", File.ReadAllText(At(Extras)));
         Assert.Contains("# mine", File.ReadAllText(At(Extras) + ".mine"));
     }
@@ -124,8 +124,31 @@ public sealed class GitHubProfilesTests : IDisposable
         _page[Profile] += "# changed\n";
         _page[Extras] = "name: A350\naircraft: A350\nnot_a_word: 1\n";
         var before = File.ReadAllText(At(Profile));
-        Assert.False(New().Save(await New().Check("A350", "A350.yaml", CancellationToken.None)));
+        Assert.False(New().Save((await New().Check("A350", "A350.yaml", CancellationToken.None))!));
         Assert.Equal(before, File.ReadAllText(At(Profile)));
         Assert.Empty(Directory.GetFiles(_folder, "*.new", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public async Task Same_word_twice_in_a_line_is_no_problem()
+    {
+        Install();
+        _page[Profile] += "    set: a\n    set: b\n";
+        _page[Module] += "# changed\n";
+        Assert.Equal([Profile, Module], await Newer());
+        Assert.True(New().Save((await New().Check("A350", "A350.yaml", CancellationToken.None))!));
+        Assert.Empty(await Newer());
+    }
+
+    [Fact]
+    public async Task Aircraft_the_page_does_not_have_are_left_to_the_public_server()
+    {
+        Assert.Null(await New().Check("Yak", null, CancellationToken.None));
+        Assert.Null(await New("1.5.0").Check("A350", "A350.yaml", CancellationToken.None));
+        _offline = true;
+        Assert.NotNull(await New().Check("Yak", null, CancellationToken.None));
+        _offline = false;
+        _page["Definitions/Yak.yaml"] = "shared:\n  - get: L:A\n";
+        Assert.Contains((await New().Check("Yak", null, CancellationToken.None))!, f => f.RelativePath == "Definitions/Yak.yaml");
     }
 }

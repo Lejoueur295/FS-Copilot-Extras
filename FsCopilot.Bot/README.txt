@@ -1,0 +1,43 @@
+FS Copilot profile bot
+======================
+
+Puts profiles from Discord on the GitHub page. The app downloads them from there.
+
+/publish, in the command forum
+  Send a profile or an Extras file, or both at once. It says "Profile ... published by ..." and puts them on GitHub.
+  This can replace any profile, also the ones with an Extras file.
+
+Posts with a yaml and a rocket, in the other forum
+  Same thing, but never for an aircraft that has an Extras file, or that is under "keep:" in settings.yaml.
+  An older post never replaces a newer one. If the bot was off, it catches up with the last two weeks.
+  Rockets from before its very first start are left alone.
+
+Files the app can't read are refused.
+
+
+Setup, once
+-----------
+
+1. Start FsCopilotBot.exe once. It makes keys.txt and stops.
+
+2. The Discord key: discord.com/developers/applications > New Application > Bot.
+   - turn on "Message Content Intent" (without it the bot can't see the files in posts)
+   - Reset Token, and put it in keys.txt after discord=
+
+3. The GitHub key: github.com > Settings > Developer settings > Fine-grained tokens > Generate new token.
+   - Repository access: Only select repositories, FS-Copilot-Extras
+   - Permissions: Contents, Read and write. Nothing else
+   - put it in keys.txt after github=
+
+4. In settings.yaml:
+   - publish_by: who can use /publish
+   - rocket_by: whose rocket counts
+   Both are lists of Discord IDs of people or roles. Nobody can publish while they're empty.
+   Everything published goes to every pilot, so only put people you trust.
+
+5. Start FsCopilotBot.exe again. It shows a link: an admin of the Discord server has to open it to let the bot in.
+
+The bot only works while it runs, so leave the window open (or put it on a small server).
+What it does is in bot.log. Never share keys.txt: with it anybody can change the page.
+
+"FsCopilotBot check folder" only tells which yaml files in a folder it would refuse.

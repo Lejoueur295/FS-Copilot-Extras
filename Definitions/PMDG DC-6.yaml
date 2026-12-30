@@ -1,28 +1,32 @@
-# Original author: https://discord.com/channels/1454265644416765974/1514274518716121139/1561813015542767759
-# Updated: 2026-10-19 18:47:28
+# Original author: https://discord.com/channels/1454265644416765974/1514274518716121139/1572304296588873788
+# Updated: 2026-11-17 17:36:13
 
 # PMDG Douglas DC-6 - FS Copilot Profile
-# Version: 0.0.1
+# Version: 0.0.4
 # Created By: DKgolfnut 
 # Special Thanks: Capt. Frank & AFL625 for doing initial work on this profile
 # Initial Release: 10/19/2026 
-# Updated: N/A
+# Updated: 11/17/2026
 
 # Known Issues:
   # - OBS 1 & 2 jump when the PIC moves the OBS. Not sure what's wrong with it. I removed all logic for it, but it still behaves the same. 
   # - *** RECOMMEND that PIC set his OBS to correct course, PNF sets his to correct course. PIC ajusts his up and back 1 degree to make his gauge correct. Disregard PNF gauge as it will jump to 0 but highlight the OBS (HOVER WIH MOUSE) and it will have the correct DEGREES. I tested this on LANDING and it followed VOR and ILS correctly even changing from PIC to PNF.
-  # - BENDIX RNAV BTNS FOR FRQ (SWAP), FLT and SET are not synching. BOTH PILTS will need to hit them to stay in sync.
-
-
+  # - STARTING PLANE - I had to remove the Starter switch and Safety Swith from Synching due to clicking on and off. **BOTH PILOTS WILL HAVE TO HIT THE STARTER SWITCH TO START THE PLANE MANUALLY at the same time to start each engine** 
 # FIXES:
+  # - 11/17/2026 
+     # - Fixed Pressurization, PILOT COMM PANEL,COMM marker beacon switches, and ADF KNOBS with additional buttons for SWAP, FLT, SET/RST
+   # - 11/11/2026 
+     #- Changed Throttle mapping to generic "THROTTLE AXIS" in sim so one lever handles all throttles. 
+     # - Removed Sync on Starter/Safety switchs due to clicking on and off.
+     # - Fixed Reverse lever
    # - 10/19/2026 - Initial Release
-   # - 10/19/2026 - All Switches, Levers, CKPT Windows, Etc. are working including all breaker switches on rear bulkhead. 
+   # - All Switches, Levers, CKPT Windows, Etc. are working including all breaker switches on rear bulkhead. 
 
 include:
   - modules/AS_GNS430.yaml
   - modules/AS_GNS530.yaml
   - modules/transponder.yaml
-
+  - modules/radios.yaml
 master:
   - get: A:ELEVATOR TRIM PCT, position 16k # Elevator Trim
     set: (>K:ELEVATOR_TRIM_SET) 
@@ -36,7 +40,9 @@ master:
   - get: L:dc6_512_obj, percent # THROTTLE LEVER ENG 2
   - get: L:dc6_5121_obj, percent # THROTTLE LEVER ENG 2
   - get: L:dc6_513_obj, percent # THROTTLE LEVER ENG 3
+  - get: L:dc6_5131_obj, percent # THROTTLE LEVER ENG 3
   - get: L:dc6_514_obj, percent # THROTTLE LEVER ENG 4
+  - get: L:dc6_5141_obj, percent # THROTTLE LEVER ENG 4
 
 shared:
 ########### OVERHEAD PANELS - MIDDLE PANEL 4 ###########
@@ -60,9 +66,17 @@ shared:
     set: "`${value} (>L:dc6_134_obj)`"
   - get: L:dc6_135_obj, bool # ADF FREQ SWAP BTN
     set: "`${value} (>L:dc6_135_obj)`"
-  - get: L:ADFFreqSwap  
+  - get: L:ADFFreqSwap
+  - get: L:ADFActiveFreq  
+  - get: L:ADFStbyFreq
+  - get: L:ADFOuterIncrease
+  - get: L:ADFInnerIncrease
+  - get: L:ADFOuterDecrease
+  - get: L:ADFInnerDecrease
+  - get: L:FRQ_FLT_ET_Mode, number # ADF FLT/ET MODE
   - get: L:dc6_136_obj, bool # ADF FLT/ET BTN
     set: "`${value} (>L:dc6_136_obj)`" 
+  - get: L:SETRST, bool
   - get: L:dc6_137_obj, bool # ADF SET/RESET BTN
     set: "`${value} (>L:dc6_137_obj)`"
   - get: L:dc6_138_obj, bool # ADF TEST BTN 
@@ -139,11 +153,11 @@ shared:
   - get: L:ground_power_switch, bool # GROUND POWER SWITCH
   - get: L:ground_power_dim, number # GROUND POWER DIMMER
   - get: L:dc6_078_obj, number # INT/EXT BATTERY SWITCH 
-    set: 7801 (>K:ROTOR_BRAKE)
+#    set: 07801 (>K:ROTOR_BRAKE)
   - get: L:dc6_079_obj, number # TAKE OFF & LOW CABIN PRESSURE SWITCH
   - get: L:dc6_080_obj, number # EMERGENCY INSTRUMENT & LIGHTING POWER SWITCH
   - get: L:dc6_082_obj, number # BATTERY & GROUND POWER SWITCH
-    set: 8201 (>K:ROTOR_BRAKE)
+#    set: 08201 (>K:ROTOR_BRAKE)
   - get: L:dc6_083_obj, number # GENERATOR ENG 1
   - get: L:dc6_084_obj, number # GENERATOR ENG 2
   - get: L:dc6_085_obj, number # GENERATOR ENG 3
@@ -157,10 +171,11 @@ shared:
   - get: L:dc6_602_obj, number # ENGINE FUEL BOOST SWITCH
   - get: L:dc6_056_obj, number # CABIN ATTENDANT CALL BTN
   - get: L:dc6_057_obj, number # MECHANICs CALL BTN
-  - get: L:dc6_059_obj, number # ENGINE START SAFETY SWITCH
-    set: 5901 (>K:ROTOR_BRAKE)
-  - get: L:dc6_060_obj, number # ENGINE START SWITCH 
-    set: 6001 (>K:ROTOR_BRAKE)
+
+#  - get: L:dc6_059_obj, number # ENGINE START SAFETY SWITCH
+#    set: 5901 (>K:ROTOR_BRAKE)
+#  - get: L:dc6_060_obj, number # ENGINE START SWITCH 
+#    set: 6001 (>K:ROTOR_BRAKE)
   - get: L:dc6_061_obj, number # ENGINE SELECTOR SWITCH
   - get: L:dc6_052_obj, number # MAG SWITCH ENG 1
     set: "value > current ? '5207 (>K:ROTOR_BRAKE)' : '5208 (>K:ROTOR_BRAKE)'" 
@@ -216,8 +231,11 @@ shared:
   - get: L:dc6_233_obj, number # AC VOLTMETER SELECTOR
   - get: L:dc6_236_obj, number # DC VOLTAGE SELECTOR
 # - # PRESSURIZATION PANEL
+#  - get: L:dc6_2471_obj, number 
   - get: L:dc6_2471_obj, percent # CABIN START MARKER
-  - get: L:dc6_2473_obj, percent # CABIN HAND
+    set: "`${value > current ? 247107 : value < current ? 247108 : ''} (>K:ROTOR_BRAKE)`"
+  - get: L:dc6_2473_obj, percent # CABIN HAND small marker
+    set: "`${value > current ? 247307 : value < current ? 247308 : ''} (>K:ROTOR_BRAKE)`"
   - get: L:dc6_254_obj, number # CABIN ALT MANUAL INC/DEC
   - get: L:dc6_255_obj, number # CABIN AUTO/MANUAL SWITCH
   - get: L:dc6_256_obj, number # CABIN AUTO/MANUAL GUARD
@@ -384,7 +402,7 @@ shared:
   - get: L:dc6_536_obj, number # PROP RESYNCH BTN
   - get: L:dc6_537_obj, number # PROP RESYNCH ENG SWITCH
   - get: L:dc6_538_obj, number # REVERSE LEVER
-    set: 53801 (>K:ROTOR_BRAKE)
+#    set: 53801 (>K:ROTOR_BRAKE)
   - get: L:dc6_539_obj, number # CROSS FEED LEVER 1-2
   - get: L:dc6_540_obj, number # CROSS FEED LEVER 3-4
     
@@ -412,7 +430,11 @@ shared:
   - get: L:dc6_436_obj, number # GYRO PILOT ALT CONTROL ON/OFF SWITCH
     set: 43601 (>K:ROTOR_BRAKE)
   - get: L:dc6_541_obj, number # MARKER BEACON ON/OFF SWITCH
-  - get: L:dc6_542_obj, number # MARKER BEACON HI/LO SWITCH
+    set: 54101 (>K:ROTOR_BRAKE)
+  - get: L:dc6_542_obj, bool # MARKER BEACON HI/LO SWITCH
+    set: (>K:MARKER_BEACON_SENSITIVITY_HIGH)  
+  - get: A:MARKER BEACON_SENSITIVITY HIGH, bool # MARKER BEACON SENSITIVITY HIGH
+    set: (>K:MARKER_BEACON_SENSITIVITY_HIGH)  
 ########### PEDESTAL AREA - LOWER  ###########
   - get: A:BRAKE PARKING POSITION, Position # PARKING BRAKE
     set: "(>K:PARKING_BRAKES)"

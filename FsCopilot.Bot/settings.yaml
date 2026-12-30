@@ -1,0 +1,23 @@
+# Settings of the profile bot. Saved changes count right away, no restart needed.
+# IDs: turn on Developer Mode in Discord, then right click a server, channel, role or person > Copy ID.
+
+server: "1454265644416765974"
+
+# /publish only works here (a forum and all its posts, or a single post)
+command_channel: "1587967451185021028"
+# posts with a yaml and a 🚀 are looked for here
+rocket_channel: "1454271762534764756"
+
+# who can use /publish: people or roles. Nobody while it's empty
+publish_by: []
+#  - "123456789012345678"
+
+# whose 🚀 counts: people, roles or another bot. Nobody while it's empty
+rocket_by: []
+
+repository: Lejoueur295/FS-Copilot-Extras
+branch: main
+
+# profiles a 🚀 never replaces. Aircraft with an Extras file are already safe without being listed
+keep:
+  - FNX_32X

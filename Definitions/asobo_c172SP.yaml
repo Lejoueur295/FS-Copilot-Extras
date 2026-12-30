@@ -1,0 +1,179 @@
+# Original author: https://discord.com/channels/1454265644416765974/1583526064414531898/1583552567240167556
+# Updated: 2026-12-18 18:32:35
+
+
+
+
+
+#Made By Discord @lolodom
+include:
+  - modules/payload.yaml
+  - modules/fuel.yaml
+  - modules/AS_GNS530.yaml
+  - modules/AS_GNS430.yaml
+
+master:
+
+- get: A:BRAKE LEFT POSITION, Position
+  set: (>K:AXIS_LEFT_BRAKE_SET)
+- get: A:BRAKE RIGHT POSITION, Position
+  set: (>K:AXIS_RIGHT_BRAKE_SET)
+
+- get: A:GENERAL ENG THROTTLE LEVER POSITION:1, Position 16k 
+- get: A:GENERAL ENG MIXTURE LEVER POSITION:1, Position 16k 
+- get: A:ELEVATOR TRIM PCT, Percent scaler 16k # TRIM
+  set: (>K:ELEVATOR_TRIM_SET)
+
+
+shared:
+#Bottom Panel
+- get: A:RECIP ENG LEFT MAGNETO:1, Bool 
+- get: A:RECIP ENG RIGHT MAGNETO:1, Bool 
+- get: A:GENERAL ENG STARTER:1, Bool 
+  set: (>K:SET_STARTER1_HELD)
+
+- get: B:ELECTRICAL_Battery_1_set
+- get: B:ELECTRICAL_alternator_1_set
+
+- get: A:FUELSYSTEM PUMP SWITCH:1, Bool
+  set: "`${value} 1 (>K:2:FUELSYSTEM_PUMP_SET)`"
+- get: A:LIGHT BEACON:1, Bool # BEACON
+- get: A:LIGHT LANDING:1, Bool 
+- get: A:LIGHT TAXI:1, Bool 
+- get: A:LIGHT NAV:0, Bool 
+- get: A:LIGHT STROBE:0, Bool 
+- get: A:PITOT HEAT SWITCH, Bool # PITOT HEAT
+  set: "`1 ${value} (>K:2:PITOT_HEAT_SET)`"
+
+- get: A:LINE CONNECTION ON:'BUS_1_To_AVIONICS_BUS_1'_n, Bool 
+- get: A:LINE CONNECTION ON:'BUS_2_To_AVIONICS_BUS_2'_n, Bool 
+
+- get: B:LIGHTING_PANEL_1_Set
+- get: B:LIGHTING_POTENTIOMETER_7_Set
+- get: B:LIGHTING_PEDESTRAL_1_Set
+- get: B:LIGHTING_GLARESHIELD_1_Set
+
+- get: B:SAFETY_Alternate_Static_Air_set
+
+- get: A:FLAPS HANDLE PERCENT, position 16k
+  set: (>B:HANDLING_Flaps_Set)
+
+#Cabin Heat/ AIr doesnt work
+
+- get: A:BRAKE PARKING INDICATOR, bool
+  set: (>K:PARKING_BRAKE_SET)
+
+- get: B:FUEL_Valve_ShutoffValve_set
+- get: B:FUEL_Selector_1_Set
+
+#Main Panel
+- get: A:ENG EXHAUST GAS TEMPERATURE GES:1, percent
+  set: (>B:INSTRUMENT_EGT_Bug_Set)
+
+- get: H:oclock_select
+- get: H:oclock_control
+- get: H:oclock_control_long
+- get: H:oclock_oat
+
+- get: A:AIRSPEED TRUE CALIBRATE, Degrees
+
+- get: A:ATTITUDE BARS POSITION, Percent # ATTITUDE CALIBRATION
+  set: "`${value} 0 (>K:2:ATTITUDE_BARS_POSITION_SET)`"
+- get: A:KOHLSMAN SETTING MB:0, Millibars
+  set: "`${value * 16} (>K:KOHLSMAN_SET)`"
+- get: K:GYRO_DRIFT_SET_EX1 
+- get: A:AUTOPILOT HEADING LOCK DIR, degrees
+  set: (>K:HEADING_BUG_SET)
+- get: A:NAV OBS:1, degrees
+  set: (>K:VOR1_SET)
+- get: A:NAV OBS:2, degrees
+  set: (>K:VOR2_SET)
+- get: A:ADF CARD, degrees
+  set: (>B:INSTRUMENT_ADF_KNOB_Set)
+
+- get: B:NAVCOM_GPS_Approach_set
+- get: A:AUDIO PANEL VOLUME, percent
+  set: (>B:NAVCOM_AUDIO_Pilot_Volume_Set)
+- get: B:NAVCOM_AUDIO_COM1_Receive_set
+- get: B:NAVCOM_AUDIO_COM2_Receive_set
+- get: B:NAVCOM_AUDIO_NAV1_Receive_set
+- get: B:NAVCOM_AUDIO_NAV2_Receive_set
+- get: B:NAVCOM_AUDIO_MARKER1_Sound_set
+- get: B:NAVCOM_AUDIO_ADF1_Sound_Set
+- get: B:NAVCOM_AUDIO_DME1_Sound_Set
+- get: B:NAVCOM_AUDIO_ICS_Set
+- get: B:NAVCOM_AUDIO_AUX_Set
+- get: B:NAVCOM_AUDIO_Speaker_Set
+- get: B:NAVCOM_AUDIO_Transmit_Set
+
+- get: B:SAFETY_Light_Set
+
+- get: B:SAFETY_ELT_1_SET, Number
+
+#Autopilot
+- get: A:AUTOPILOT MASTER, Bool 
+  set: "value ? '(>K:AUTOPILOT_ON)' : '(>K:AUTOPILOT_OFF)'"
+- get: A:AUTOPILOT HEADING LOCK, Bool
+- get: A:AUTOPILOT NAV1 LOCK, Bool
+- get: A:AUTOPILOT APPROACH HOLD, Bool
+- get: A:AUTOPILOT BACKCOURSE HOLD, Bool
+- get: A:AUTOPILOT ALTITUDE LOCK, Bool
+- get: A:AUTOPILOT VERTICAL HOLD VAR:1, feet per minute
+- get: A:AUTOPILOT ALTITUDE LOCK VAR, feet
+- get: A:AUTOPILOT VERTICAL HOLD, Bool
+- get: B:AUTOPILOT_KAP140_ARM, Bool
+- get: B:AUTOPILOT_KAP140_BARO, Bool
+
+#Transponder
+- get: B:NAVCOM_Transponder_Mode_Set
+- get: K:XPNDR_IDENT_ON
+- get: A:TRANSPONDER CODE:1, Bco16
+  set: (>B:NAVCOM_Transponder_Code_Set)
+
+#ADF
+- get: B:AS87_ADF_[uid]_Set, bool
+- get: B:ADF_BFO_[uid]_Set, bool
+- get: B:AS87_FLT_[uid]_Set
+- get: B:AS87_SET_RESET_[uid]_Set
+- get: A:ADF ACTIVE FREQUENCY:1, Frequency ADF BCD32
+  set: '`${value} (>K:ADF_ACTIVE_SET)`'
+- get: A:ADF STANDBY FREQUENCY:1, Frequency ADF BCD32
+  set: '`${value} (>K:ADF_STBY_SET)`'
+- get: A:ADF VOLUME:1, Percent
+  set: '`${value} (>K:ADF_VOLUME_SET)`'
+
+#Curcuit Breaker
+- get: B:ELECTRICAL_Breaker_BTN_BREAKER_AVNFAN_Set
+- get: A:LINE BREAKER PULLED:'AVIONICS_BUS_2_To_Autopilot'_n, Bool
+- get: B:ELECTRICAL_Breaker_BTN_BREAKER_GPS_Set
+- get: B:ELECTRICAL_Breaker_BTN_BREAKER_NAVCOM1_Set
+- get: B:ELECTRICAL_Breaker_BTN_BREAKER_NAVCOM2_Set
+- get: B:ELECTRICAL_Breaker_BTN_BREAKER_ADF_Set
+- get: A:LINE BREAKER PULLED:'AVIONICS_BUS_2_To_Transponder'_n, Bool
+- get: A:LINE BREAKER PULLED:'BUS_1_To_CABIN_LIGHTS_BUS'_n, Bool
+- get: A:LINE BREAKER PULLED:'BUS_1_To_FlapsMotor'_n, Bool
+- get: B:ELECTRICAL_Breaker_BTN_BREAKER_INST_Set
+- get: A:LINE BREAKER PULLED:'BUS_1_To_AVIONICS_BUS_1'_n, Bool 
+- get: A:LINE BREAKER PULLED:'BUS_2_To_AVIONICS_BUS_2'_n, Bool 
+- get: B:ELECTRICAL_Breaker_BTN_BREAKER_TURNCOORD_Set
+- get: A:LINE BREAKER PULLED:'BUS_2_To_PANEL_LIGHTS_BUS'_n, Bool
+- get: A:LINE BREAKER PULLED:'Main_Alternator_To_ELEC_SPLIT_BUS'_n, Bool
+- get: A:LINE BREAKER PULLED:'CROSS_FEED_BUS_To_Warnings'_n, Bool
+
+
+#Misc
+- get: B:AIRCRAFT_Door_Window_Pilot_Set
+- get: B:AIRCRAFT_Door_Window_Set
+- get: B:LIGHTING_CABIN_1_Set
+- get: B:LIGHTING_CABIN_2_Set
+- get: B:AIRLINER_HUD_1_Set
+- get: B:AIRLINER_HUD_2_Set
+
+#Covers
+- get: A:COVER ON:3, Bool
+- get: A:COVER ON:2, Bool
+- get: A:COVER ON:1, Bool
+- get: A:COVER ON:0, Bool
+- get: L:1:Anim_CARGO_LEFT_Position
+- get: L:1:Anim_Oil_Cap_Position
+

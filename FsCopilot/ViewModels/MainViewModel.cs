@@ -319,8 +319,9 @@ public class MainViewModel : ReactiveObject, IDisposable
             .Where(defs => defs != null)
             .Select(defs => Observable.FromAsync(async ct =>
             {
-                if (!Updater.CanUpdateProfile(ExtraAircraft.All, defs!.Name))
-                    return (await github.Check(defs.Name, ExtrasFile(defs.Name), ct)).Count > 0;
+                if (await github.Check(defs!.Name, ExtrasFile(defs.Name), ct) is { } files) return files.Count > 0;
+                // not on our page: the public server may have it
+                if (!Updater.CanUpdateProfile(ExtraAircraft.All, defs.Name)) return false;
                 var updatedAt = await updater.Check(defs.Name, ct);
                 return updatedAt != null && updatedAt > defs.UpdatedAt;
             }))
@@ -535,10 +536,10 @@ public class MainViewModel : ReactiveObject, IDisposable
         {
             if (definitions.Value == null) return;
             var name = definitions.Value.Name;
-            if (!Updater.CanUpdateProfile(ExtraAircraft.All, name))
+            var files = await github.Check(name, ExtrasFile(name), ct);
+            if (files is not null || !Updater.CanUpdateProfile(ExtraAircraft.All, name))
             {
-                var files = await github.Check(name, ExtrasFile(name), ct);
-                if (files.Count == 0 || !github.Save(files))
+                if (files is not { Count: > 0 } || !github.Save(files))
                 {
                     Announcer.Say("Profile download failed.");
                     return;

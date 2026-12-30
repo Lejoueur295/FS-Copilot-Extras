@@ -1,0 +1,209 @@
+# Original author: https://discord.com/channels/1454265644416765974/1578113322656731226/1578114770287071263
+# Updated: 2026-12-03 18:24:51
+
+# Azurpoly C160 Transall - FsCopilot YAML Configuration
+# Version: 0.0.1 
+# Created By: Dkgolnut
+# Special Thanks:
+# Initial Release: 12/3/2026 
+# Updated: 
+
+# Known Issues
+ # - Everything seems to be working as intended
+
+# FIXES:
+   # -  
+     # - 
+
+
+
+include:
+  - modules/fuel.yaml
+  - modules/payload.yaml
+
+master:
+  - get: A:AILERON TRIM PCT, Position 16k # AILERON TRIM
+    set: (>K:AILERON_TRIM_SET_EX1)
+  - get: A:ELEVATOR TRIM PCT, position 16k # ELEVATOR TRIM BTN
+    set: (>K:ELEVATOR_TRIM_SET)
+  - get: A:RUDDER TRIM PCT, Position # RUDDER TRIM BTN
+    set: (>K:RUDDER_TRIM_SET) 
+  - get: B:ENGINE_Collective_Lever, percent
+  - get: A:COLLECTIVE HANDLE POSITION, Percent over 100 # COLLECTIVE LEVER
+    set: (>B:ENGINE_Collective_Lever_Set)
+  - get: L:RotorBrakeActive
+  - get: A:ROTOR BRAKE ACTIVE, Bool # ROTOR BRAKE
+    set: (>B:ROTOR_BRAKE_TOGGLE)
+shared:
+########### Main Panel Switches  ###########
+  - get: B:ELECTRICAL_Battery_1, number # BATTERY 1
+    set: (>B:ELECTRICAL_Battery_1_Toggle)
+  - get: B:ENGINE_Starter_1, number # ENGINE STARTER 1
+    set: (>B:ENGINE_Starter_1_Toggle)
+  - get: B:FUEL_Cutoff_1, bool # FUEL CUTOFF 1
+    set: (>B:FUEL_Cutoff_1_Toggle)
+  - get: B:ELECTRICAL_Alternator_1, bool # ALTERNATOR 1
+    set: (>B:ELECTRICAL_Alternator_1_Toggle)
+  - get: B:ENGINE_Magneto_1, number # MAGNETO 1
+    set: |
+      switch (value) {
+          case  0: return '(>B:ENGINE_Magneto_1_Off)'
+          case  1: return '(>B:ENGINE_Magneto_1_Right)'
+          case  2: return '(>B:ENGINE_Magneto_1_Left)'
+          case  3: return '(>B:ENGINE_Magneto_1_Both)'
+          default: return ''
+      }
+  - get: L:LIGHTING_NAV_1, number # NAV LIGHTS 1
+    set: (>B:LIGHTING_NAV_1_Set)
+  - get: L:LIGHTING_LANDING_1, number # LANDING LIGHTS 1
+    set: (>B:LIGHTING_LANDING_1_Set)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

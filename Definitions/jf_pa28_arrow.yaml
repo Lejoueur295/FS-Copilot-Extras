@@ -1,5 +1,14 @@
-# Original author: https://discord.com/channels/1454265644416765974/1558539352869437540/1559181132677779508
-# Updated: 2026-10-12 12:29:17
+# Original author: https://discord.com/channels/1454265644416765974/1558539352869437540/1582816759466041425
+# Updated: 2026-12-16 17:48:46
+
+# Original author: https://discord.com/channels/1454265644416765974/1558539352869437540/1579924740997382344
+# Updated: 2026-12-08 18:16:53
+
+
+
+
+
+
 
 
 
@@ -30,6 +39,9 @@ master:
   set: (>K:AXIS_RIGHT_BRAKE_SET)
 - get: A:HEADING INDICATOR, Degrees
   set: (>K:GYRO_DRIFT_SET_EX1)
+- get: B:ENGINE_Throttle_1_Set
+- get: B:ENGINE_Propeller_1_Set
+- get: B:FUEL_Mixture_1_Set
 
 shared:
 #Main instruments
@@ -43,11 +55,12 @@ shared:
   set: (>K:VOR1_SET)
 - get: A:NAV OBS:2, degrees
   set: (>K:VOR2_SET)
-- get: L:HSI_heading_knob, enum # Spin Slow fix later
+- get: A:AUTOPILOT HEADING LOCK DIR, degrees
+  set: (>K:HEADING_BUG_SET)
 - get: L:ADF_knob, enum
 - get: L:LEFT_MISC_lv_IsDown
 - get: L:LEFT_MISC_press_test_IsDown
-- get: L:LEFT_MISC_navgps, bool
+# get: L:LEFT_MISC_navgps, bool
 
 #Com1 Analogue 
 - get: L:KX170_COMM1_offon
@@ -105,9 +118,11 @@ shared:
   set: (>K:NAV3_Radio_set_hz)
   
 #ADF
-- get: L:KR85_dig1_counter
-- get: L:KR85_dig2_counter
-- get: L:KR85_dig3_counter
+# get: L:KR85_dig1_counter
+# get: L:KR85_dig2_counter
+# get: L:KR85_dig3_counter
+- get: A:ADF ACTIVE FREQUENCY:1, Frequency ADF BCD32
+  set: '`${value} (>K:ADF_ACTIVE_SET)`'
 - get: L:KR85_mode_knob
 - get: L:KR85_vol_knob, enum
 
@@ -137,9 +152,6 @@ shared:
 
 #Bottom Panel + Lights
 - get: L:LDG_GEAR_lever
-- get: B:ENGINE_Throttle_1_Set
-- get: B:ENGINE_Propeller_1_Set
-- get: B:FUEL_Mixture_1_Set
 - get: L:CENTRE_LOWER_nav_light, enum
 - get: L:CENTRE_LOWER_bat, bool
 - get: L:CENTRE_LOWER_alt, bool
@@ -209,7 +221,7 @@ shared:
   set: (>L:DOOR_upper_latch)
 
 #EFB
-- get: L:EFB_Home_SC, bool
+# get: L:EFB_Home_SC, bool
 - get: L:EXT_chocks
 - get: L:EXT_tiedowns			
 - get: L:EXT_towbar		

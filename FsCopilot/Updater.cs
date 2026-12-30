@@ -89,7 +89,8 @@ public sealed class Updater(string baseAddress)
     // The GitHub page our releases and profiles come from.
     internal const string Repository = "Lejoueur295/FS-Copilot-Extras";
 
-    // Aircraft with an Extras file get theirs from GitHubProfiles, the public one doesn't know about that file.
+    // Only for aircraft our GitHub page doesn't have (GitHubProfiles). Never for one with an Extras file, the public
+    // server doesn't know about that file.
     // The public Fenix profile would also send the MCDU keys twice. All the others can be updated from the server.
     public static bool CanUpdateProfile(IEnumerable<ExtraAircraft> extras, string aircraft) =>
         !FenixAirbusSupport.IsSupportedAircraft(aircraft) && aircraft != FenixAirbusSupport.SharedDefinitionName

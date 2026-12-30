@@ -1,0 +1,1601 @@
+# Original author: https://discord.com/channels/1454265644416765974/1581282446333321341/1584875149663141958
+# Updated: 2026-12-22 10:08:04
+
+#Version 0.1.4
+#- Adjusted NVU sync vars
+#- Adjusted certain axis sync vars
+
+include:
+  - modules/payload.yaml
+  - modules/fuel.yaml
+
+master:
+#  - get: L:T154_SYNC_PITCH
+#  - get: L:T154_SYNC_ROLL
+#  - get: L:T154_SYNC_YAW
+  - get: L:T154_SYNC_TRIM_PITCH
+  - get: L:T154_SYNC_TRIM_ROLL
+  - get: L:T154_SYNC_TRIM_YAW
+#  - get: A:ELEVATOR TRIM PCT, Percent scaler 16k # TRIM
+#    set: (>K:ELEVATOR_TRIM_SET)
+#  - get: A:GEAR STEER ANGLE PCT, Position 16k
+#    set: "`${value * -1} (>K:AXIS_STEERING_SET)`"
+  - get: A:STEER INPUT CONTROL, Percent over 100
+    set: "`${value * -1} (>K:AXIS_STEERING_SET)`"
+  - get: A:INTERACTIVE POINT GOAL:0, Bool
+    set: "1 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: A:INTERACTIVE POINT GOAL:1, Bool
+    set: "2 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: A:INTERACTIVE POINT GOAL:2, Bool
+    set: "3 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: A:INTERACTIVE POINT GOAL:3, Bool
+    set: "4 (>K:TOGGLE_AIRCRAFT_EXIT)" 
+  - get: A:INTERACTIVE POINT GOAL:4, Bool
+    set: "5 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: A:INTERACTIVE POINT GOAL:5, Bool
+    set: "6 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: A:INTERACTIVE POINT GOAL:6, Bool
+    set: "7 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: A:INTERACTIVE POINT GOAL:7, Bool
+    set: "8 (>K:TOGGLE_AIRCRAFT_EXIT)" 
+  - get: A:INTERACTIVE POINT GOAL:8, Bool
+    set: "9 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: A:INTERACTIVE POINT GOAL:9, Bool
+    set: "10 (>K:TOGGLE_AIRCRAFT_EXIT)" 
+  - get: A:INTERACTIVE POINT GOAL:10, Bool
+    set: "11 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: L:T154_SYNC_NVU_S1
+  - get: L:T154_SYNC_NVU_Z1
+  - get: L:T154_SYNC_NVU_NEXT_S1
+  - get: L:T154_SYNC_NVU_NEXT_Z1
+  - get: L:T154_SYNC_NVU_S2
+  - get: L:T154_SYNC_NVU_Z2
+  - get: L:T154_SYNC_NVU_NEXT_S2
+  - get: L:T154_SYNC_NVU_NEXT_Z2
+  - get: L:T154_SYNC_NVU_ZPU1
+  - get: L:T154_SYNC_NVU_ZPU2
+#  - get: L:T154_SYNZ_NVU_ACTIVE
+  - get: L:T154_SYNC_NVU_WIND_SPD
+  - get: L:T154_SYNC_NVU_WIND_DIR
+#  - get: L:T154_gauges_compas_pkp_gyro_course_L
+#  - get: L:T154_gauges_compas_pkp_gyro_course_R
+#  - get: L:T154_gauges_compas_big_knob 
+#  - get: L:T154_gauges_compas_big_tri_needle
+#  - get: L:T154_gauges_compas_big_true_course_needle 
+#  - get: L:T154_gauges_compas_radiocomp_scale_left
+#  - get: L:T154_gauges_compas_radiocomp_scale_right
+#  - get: L:T154_YOKE_IN_Y
+#  - get: L:T154_YOKE_IN_X
+#  - get: L:T154_YOKE_IN_Z
+#  - get: L:T154_GAUGES_ACS2_STOPWATCH_MINS
+#    set: (>L:T154_nvu_current_S1_1)
+#           (L:T154_nvu_current_S1_10) (>L:T154_nvu_current_S1_10)` : `
+#           (L:T154_nvu_current_S1_100) (>L:T154_nvu_current_S1_100)` : `
+#           (L:T154_nvu_current_S1_1000) (>L:T154_nvu_current_S1_1000)` : `
+#           (L:T154_nvu_current_S1_min_1) (>L:T154_nvu_current_S1_min_1)` : `
+#           (L:T154_nvu_current_S1_min_10) (>L:T154_nvu_current_S1_min_10)` : `
+#           (L:T154_nvu_current_S1_min_100) (>L:T154_nvu_current_S1_min_100)` : `
+#           (L:T154_nvu_current_S1_min_1000) (>L:T154_nvu_current_S1_min_1000)` : `
+#           (L:T154_nvu_current_S2_1) (>L:T154_nvu_current_S2_1)` : `
+#           (L:T154_nvu_current_S2_10) (>L:T154_nvu_current_S2_10)` : `
+#           (L:T154_nvu_current_S2_100) (>L:T154_nvu_current_S2_100)` : `
+#           (L:T154_nvu_current_S2_1000) (>L:T154_nvu_current_S2_1000)` : `
+#           (L:T154_nvu_current_S2_min_1) (>L:T154_nvu_current_S2_min_1)` : `
+#           (L:T154_nvu_current_S2_min_10) (>L:T154_nvu_current_S2_min_10)` : `
+#           (L:T154_nvu_current_S2_min_100) (>L:T154_nvu_current_S2_min_100)` : `
+#           (L:T154_nvu_current_S2_min_1000) (>L:T154_nvu_current_S2_min_1000)` : `
+#           (L:T154_nvu_current_Z1_1) (>L:T154_nvu_current_Z1_1)` : `
+#           (L:T154_nvu_current_Z1_10) (>L:T154_nvu_current_Z1_10)` : `
+#           (L:T154_nvu_current_Z1_100) (>L:T154_nvu_current_Z1_100)` : `
+#           (L:T154_nvu_current_Z1_1000) (>L:T154_nvu_current_Z1_1000)` : `
+#           (L:T154_nvu_current_Z1_min_1) (>L:T154_nvu_current_Z1_min_1)` : `
+#           (L:T154_nvu_current_Z1_min_10) (>L:T154_nvu_current_Z1_min_10)` : `
+#           (L:T154_nvu_current_Z1_min_100) (>L:T154_nvu_current_Z1_min_100)` : `
+#           (L:T154_nvu_current_Z1_min_1000) (>L:T154_nvu_current_Z1_min_1000)` : `
+#           (L:T154_nvu_current_Z2_1) (>L:T154_nvu_current_Z2_1)` : `
+#           (L:T154_nvu_current_Z2_10) (>L:T154_nvu_current_Z2_10)` : `
+#           (L:T154_nvu_current_Z2_100) (>L:T154_nvu_current_Z2_100)` : `
+#           (L:T154_nvu_current_Z2_1000) (>L:T154_nvu_current_Z2_1000)` : `
+#           (L:T154_nvu_current_Z2_min_1) (>L:T154_nvu_current_Z2_min_1)` : `
+#           (L:T154_nvu_current_Z2_min_10) (>L:T154_nvu_current_Z2_min_10)` : `
+#           (L:T154_nvu_current_Z2_min_100) (>L:T154_nvu_current_Z2_min_100)` : `
+#           (L:T154_nvu_current_Z2_min_1000) (>L:T154_nvu_current_Z2_min_1000)`
+#         "
+#  - get: L:T154_nvu_current_S1_1 
+#  - get: L:T154_nvu_current_S1_10 
+#  - get: L:T154_nvu_current_S1_100 
+#  - get: L:T154_nvu_current_S1_1000 
+#  - get: L:T154_nvu_current_S1_min_1 
+#  - get: L:T154_nvu_current_S1_min_10 
+#  - get: L:T154_nvu_current_S1_min_100 
+#  - get: L:T154_nvu_current_S1_min_1000 
+#  - get: L:T154_nvu_current_S2_1 
+#  - get: L:T154_nvu_current_S2_10 
+#  - get: L:T154_nvu_current_S2_100 
+#  - get: L:T154_nvu_current_S2_1000 
+#  - get: L:T154_nvu_current_S2_min_1 
+#  - get: L:T154_nvu_current_S2_min_10 
+#  - get: L:T154_nvu_current_S2_min_100 
+#  - get: L:T154_nvu_current_S2_min_1000 
+#  - get: L:T154_nvu_current_Z1_1 
+#  - get: L:T154_nvu_current_Z1_10 
+#  - get: L:T154_nvu_current_Z1_100 
+#  - get: L:T154_nvu_current_Z1_1000 
+#  - get: L:T154_nvu_current_Z1_min_1 
+#  - get: L:T154_nvu_current_Z1_min_10 
+#  - get: L:T154_nvu_current_Z1_min_100 
+#  - get: L:T154_nvu_current_Z1_min_1000 
+#  - get: L:T154_nvu_current_Z2_1 
+#  - get: L:T154_nvu_current_Z2_10 
+#  - get: L:T154_nvu_current_Z2_100 
+#  - get: L:T154_nvu_current_Z2_1000 
+#  - get: L:T154_nvu_current_Z2_min_1 
+#  - get: L:T154_nvu_current_Z2_min_10 
+#  - get: L:T154_nvu_current_Z2_min_100 
+#  - get: L:T154_nvu_current_Z2_min_1000 
+
+#  - get: A:RUDDER POSITION, Position 16k
+#    set: "`${value * -1} (>K:AXIS_RUDDER_SET)`"
+#  - get: L:T154_anim_rudder_anim
+#    set: "`${value * -1} (>K:AXIS_RUDDER_SET)`"
+#  - get: L:T154_gauges_misc_diss_abs_angle_1
+#  - get: L:T154_gauges_misc_diss_abs_angle_10
+#  - get: L:T154_gauges_misc_diss_abs_angle_100 
+#  - get: L:T154_gauges_misc_diss_minus_angle_1 
+#  - get: L:T154_gauges_misc_diss_minus_angle_10 
+#  - get: L:T154_gauges_misc_diss_plus_angle_1 
+#  - get: L:T154_gauges_misc_diss_plus_angle_10 
+#  - get: L:T154_gauges_misc_diss_wind_spd_1 
+#  - get: L:T154_gauges_misc_diss_wind_spd_10 
+#  - get: L:T154_gauges_misc_diss_wind_spd_100 
+
+
+
+shared:
+  - get: K:FLAPS_DECR
+  - get: K:FLAPS_INCR
+  - get: L:T154_SYNC_THR_1
+  - get: L:T154_SYNC_THR_2
+  - get: L:T154_SYNC_THR_3
+  - get: L:T154_SYNC_REVERSE
+  - get: L:T154_SYNC_BRAKE_L
+  - get: L:T154_SYNC_BRAKE_R
+#  - get: A:GENERAL ENG THROTTLE LEVER POSITION:1, Position 16k
+#    set: (>K:THROTTLE1_SET)
+#  - get: A:GENERAL ENG THROTTLE LEVER POSITION:2, Position 16k
+#    set: (>K:THROTTLE2_SET)
+#  - get: A:GENERAL ENG THROTTLE LEVER POSITION:3, Position 16k
+#    set: (>K:THROTTLE3_SET)
+#  - get: L:T154_CONTROLLS_THROTTLE_1_ENG
+#    set: |
+#      // value: the flying pilot's lever as TLA 0..1. Reverse is below -0.196, forward idle is 0.
+#      // Rebuilt through this sim's own calibration. Does nothing unless this sim is not flying (FSC_CONTROL 2).
+#      const r = Math.round(Math.min(1, Math.max(0, (-0.196 - value) / 0.144)) * 16384); // -0.196 -> 0, -0.340 -> 16384
+#      const f = Math.round(Math.min(1, Math.max(0, value)) * 16384);                    // forward command x 16384
+#      const rpn = value < 0 ? `
+#        ${r}
+#        (>K:THROTTLE1_SET) 0 (>K:SET_THROTTLE1_REVERSE_THRUST_ON)` : `
+#        ${f}
+#        (>K:THROTTLE1_SET) 0 (>K:SET_THROTTLE1_REVERSE_THRUST_OFF)`;
+#      rpn.replace(/\s+/g, ' ')
+#
+#    skp: A:GENERAL ENG THROTTLE LEVER POSITION:1, Position 16k
+##    set: "`(L:T154_controlls_revers_L) 0 == if{ 0 (>K:SET_THROTTLE1_REVERSE_THRUST_OFF) ${Math.round(Math.min(16384, Math.max(0, value * 16384)))} (>K:THROTTLE1_SET) }`"
+##    set: "`${value * 16384} (>K:THROTTLE1_SET)`"
+#  - get: L:T154_CONTROLLS_THROTTLE_2_ENG
+#    set: "`${value * 16384} (>K:THROTTLE2_SET)`"
+#    skp: A:GENERAL ENG THROTTLE LEVER POSITION:2, Position 16k
+##    set: "`${Math.round(Math.min(16384, Math.max(0, value * 16384)))} (>K:THROTTLE2_SET)`"
+#  - get: L:T154_CONTROLLS_THROTTLE_3_ENG
+#    set: |
+#      // value: the flying pilot's lever as TLA 0..1. Reverse is below -0.196, forward idle is 0.
+#      // Rebuilt through this sim's own calibration. Does nothing unless this sim is not flying (FSC_CONTROL 2).
+#      const r = Math.round(Math.min(1, Math.max(0, (-0.196 - value) / 0.144)) * 16384); // -0.196 -> 0, -0.340 -> 16384
+#      const f = Math.round(Math.min(1, Math.max(0, value)) * 16384);                    // forward command x 16384
+#      const rpn = value < 0 ? `
+#        ${r}
+#        (>K:THROTTLE3_SET) 0 (>K:SET_THROTTLE3_REVERSE_THRUST_ON)` : `
+#        ${f}
+#        (>K:THROTTLE3_SET) 0 (>K:SET_THROTTLE3_REVERSE_THRUST_OFF)`;
+#      rpn.replace(/\s+/g, ' ')
+#
+#    skp: A:GENERAL ENG THROTTLE LEVER POSITION:3, Position 16k
+##    set: "`${value * 16384} (>K:THROTTLE3_SET)`"
+##  - get: L:T154_CONTROLLS_THROTTLE_1
+##    set: "`0 (>K:SET_THROTTLE1_REVERSE_THRUST_ON) ${value * 16384} (>K:THROTTLE1_SET)`"
+##    set: "`${value * 32768 -16384} (>K:THROTTLE1_AXIS_SET)`"
+##    set: |
+##      // value: the flying pilot's lever as TLA 0..1. Reverse is below -0.196, forward idle is 0.
+##      // Rebuilt through this sim's own calibration. Does nothing unless this sim is not flying (FSC_CONTROL 2).
+##      const r = Math.round(Math.min(1, Math.max(0, (-0.196 - value) / 0.144)) * 16384); // -0.196 -> 0, -0.340 -> 16384
+##      const f = Math.round(Math.min(1, Math.max(0, value)) * 16384);                    // forward command x 16384
+##      const rpn = value < 0 ? `
+##        ${r}
+##        (>K:THROTTLE1_SET) 0 (>K:SET_THROTTLE1_REVERSE_THRUST_ON)` : `
+##        ${f}
+##        (>K:THROTTLE1_SET) 0 (>K:SET_THROTTLE1_REVERSE_THRUST_OFF)`;
+##      rpn.replace(/\s+/g, ' ')
+##
+##    set: |
+##      // value: the flying pilot's lever as TLA 0..1. Reverse is below -0.196, forward idle is 0.
+##      // Rebuilt through this sim's own calibration. Does nothing unless this sim is not flying (FSC_CONTROL 2).
+##      const r =  Math.min(1, Math.max(0, (-0.196 - value) / 0.144));  // 1 + reverse command
+##      const f = Math.round(Math.min(1, Math.max(0, (value) * 16384);  // forward command x 16384
+##      const rpn = value < 0 ? `
+##        0 (>K:SET_THROTTLE1_REVERSE_THRUST_ON)
+##        (L:A22X Throttle Type) ! if{ (L:A22X Throttle L Rev Idle) ${Math.max(0, Math.round(r * 16384))} * 1 - 0 max }
+##        els{ ${Math.max(0, Math.round((0.9999 - r) * 16384))} }
+##        near (>K:THROTTLE1_SET)` : `
+##        (L:A22X Throttle Type) ! if{ (L:A22X Throttle L Idle) ${16384 - f} * ${f} + }
+##        els{ ${f} }
+##        near (>K:THROTTLE1_SET) 0 (>K:SET_THROTTLE1_REVERSE_THRUST_OFF)`;
+##      `(L:FSC_CONTROL) 2 == if{ ${rpn} }`.replace(/\s+/g, ' ')
+##
+##  - get: L:T154_CONTROLLS_THROTTLE_2_ENG
+##    set: "`${value * 32768 -16384} (>K:AXIS_THROTTLE2_SET)`"
+##  - get: L:T154_CONTROLLS_THROTTLE_3_ENG
+##    set: "`${value * 32768 -16384} (>K:AXIS_THROTTLE3_SET)`"
+##  - get: L:T154_controlls_revers_L
+##    set: "`(L:T154_CONTROLLS_THROTTLE_1) 0 < if (0 (>K:SET_THROTTLE1_REVERSE_THRUST_ON) ${Math.round(Math.min(16384, Math.max(0, value * 16384)))} (>K:THROTTLE1_SET)) `"
+##    set: "current value - 0.5 ? ' (>K:TOGGLE_THROTTLE1_REVERSE_THRUST)' : ''"
+##    set: "`0 (>K:SET_THROTTLE1_REVERSE_THRUST_OFF)`"
+##  - get: L:T154_controlls_revers_R
+##  - get: K:SET_REVERSE_THRUST_OFF
+##  - get: K:SET_REVERSE_THRUST_ON
+##  - get: K:SET_THROTTLE1_REVERSE_THRUST_OFF
+##  - get: K:SET_THROTTLE2_REVERSE_THRUST_OFF
+##  - get: K:SET_THROTTLE3_REVERSE_THRUST_OFF
+##  - get: K:SET_THROTTLE4_REVERSE_THRUST_OFF
+##  - get: K:SET_THROTTLE1_REVERSE_THRUST_ON
+##  - get: K:SET_THROTTLE2_REVERSE_THRUST_ON
+##  - get: K:SET_THROTTLE3_REVERSE_THRUST_ON
+##  - get: K:SET_THROTTLE4_REVERSE_THRUST_ON
+##  - get: K:THROTTLE_REVERSE_THRUST_TOGGLE
+##  - get: K:THROTTLE_REVERSE_THRUST_HOLD
+##  - get: K:THROTTLE1_REVERSE_THRUST_HOLD
+##  - get: K:THROTTLE2_REVERSE_THRUST_HOLD
+##  - get: K:THROTTLE3_REVERSE_THRUST_HOLD
+##  - get: K:THROTTLE4_REVERSE_THRUST_HOLD
+##  - get: K:TOGGLE_THROTTLE1_REVERSE_THRUST
+##  - get: K:TOGGLE_THROTTLE2_REVERSE_THRUST
+##  - get: K:TOGGLE_THROTTLE3_REVERSE_THRUST
+##  - get: K:TOGGLE_THROTTLE4_REVERSE_THRUST
+##  - get: L:T154_sc_rev_eff_0
+##  - get: L:T154_sc_rev_eff_2
+  - get: A:SPOILERS HANDLE POSITION
+  - get: L:T154_controlls_throttle_lock
+  - get: L:T154W_sim_cockpit2_engine_actuators_mixture_ratio_0 
+  - get: L:T154W_sim_cockpit2_engine_actuators_mixture_ratio_1 
+  - get: L:T154W_sim_cockpit2_engine_actuators_mixture_ratio_2 
+  - get: L:T154C_tcas2000_12btn 
+#    set: "value == 1 ? '1 (>L:T154C_tcas2000_12btn)' : ''"
+  - get: L:T154C_tcas2000_fidbtn
+#    set: "value == 1 ? '1 (>L:T154C_tcas2000_fidbtn)' : ''"
+  - get: L:T154C_tcas2000_l1_dn 
+#    set: "value == 1 ? '1 (>L:T154C_tcas2000_l1_dn)' : ''"
+  - get: L:T154C_tcas2000_l1_up 
+#    set: "value == 1 ? '1 (>L:T154C_tcas2000_l1_up)' : ''"
+  - get: L:T154C_tcas2000_l2_dn 
+#    set: "value == 1 ? '1 (>L:T154C_tcas2000_l2_dn)' : ''"
+  - get: L:T154C_tcas2000_l2_up 
+#    set: "value == 1 ? '1 (>L:T154C_tcas2000_l2_up)' : ''"
+  - get: L:T154C_tcas2000_lpush 
+#    set: "value == 1 ? '1 (>L:T154C_tcas2000_lpush)' : ''"
+  - get: L:T154C_tcas2000_r1_dn 
+#    set: "value == 1 ? '1 (>L:T154C_tcas2000_r1_dn)' : ''"
+  - get: L:T154C_tcas2000_r1_up 
+#    set: "value == 1 ? '1 (>L:T154C_tcas2000_r1_up)' : ''"
+  - get: L:T154C_tcas2000_r2_dn 
+#    set: "value == 1 ? '1 (>L:T154C_tcas2000_r2_dn)' : ''"
+  - get: L:T154C_tcas2000_r2_up 
+#    set: "value == 1 ? '1 (>L:T154C_tcas2000_r2_up)' : ''"
+  - get: L:T154C_tcas2000_rpush 
+#    set: "value == 1 ? '1 (>L:T154C_tcas2000_rpush)' : ''"
+  - get: L:T154C_tu154_uns_key_DOT 
+#  - get: L:T154C_tu154b2_custom_efb_win_holder_toggle 
+#  - get: L:T154C_tu154b2_custom_efb_win_power 
+#  - get: L:T154C_tu154b2_custom_efb_win_rotate 
+  - get: L:T154C_tu154b2_custom_kav_alt_key 
+  - get: L:T154C_tu154b2_custom_kav_baro_inner_dn
+    set: "value == 1 ? '1 (>L:T154C_tu154b2_custom_kav_baro_inner_dn)' : ''"
+  - get: L:T154C_tu154b2_custom_kav_baro_inner_up 
+    set: "value == 1 ? '1 (>L:T154C_tu154b2_custom_kav_baro_inner_up)' : ''"
+  - get: L:T154C_tu154b2_custom_kav_baro_outer_dn 
+    set: "value == 1 ? '1 (>L:T154C_tu154b2_custom_kav_baro_outer_dn)' : ''"
+  - get: L:T154C_tu154b2_custom_kav_baro_outer_up 
+    set: "value == 1 ? '1 (>L:T154C_tu154b2_custom_kav_baro_outer_up)' : ''"
+  - get: L:T154C_tu154b2_custom_kav_baro_push 
+  - get: L:T154C_tu154b2_custom_kav_sel_inner_dn 
+    set: "value == 1 ? '1 (>L:T154C_tu154b2_custom_kav_sel_inner_dn)' : ''"
+  - get: L:T154C_tu154b2_custom_kav_sel_inner_up 
+    set: "value == 1 ? '1 (>L:T154C_tu154b2_custom_kav_sel_inner_up)' : ''"
+  - get: L:T154C_tu154b2_custom_kav_sel_outer_dn 
+    set: "value == 1 ? '1 (>L:T154C_tu154b2_custom_kav_sel_outer_dn)' : ''"
+  - get: L:T154C_tu154b2_custom_kav_sel_outer_up 
+    set: "value == 1 ? '1 (>L:T154C_tu154b2_custom_kav_sel_outer_up)' : ''"
+  - get: L:T154C_tu154b2_custom_kav_sel_pull 
+  - get: L:T154C_tu154b2_custom_kav_unit 
+  - get: L:T154C_tu154b2_custom_kav_vs_key 
+  - get: L:T154C_tu154b2_custom_mfd_arc_360 
+  - get: L:T154C_tu154b2_custom_mfd_bright 
+  - get: L:T154C_tu154b2_custom_mfd_dim 
+  - get: L:T154C_tu154b2_custom_mfd_down 
+  - get: L:T154C_tu154b2_custom_mfd_ext 
+  - get: L:T154C_tu154b2_custom_mfd_left_1 
+  - get: L:T154C_tu154b2_custom_mfd_left_2 
+  - get: L:T154C_tu154b2_custom_mfd_left_3 
+  - get: L:T154C_tu154b2_custom_mfd_left_4 
+  - get: L:T154C_tu154b2_custom_mfd_menu 
+  - get: L:T154C_tu154b2_custom_mfd_nav 
+  - get: L:T154C_tu154b2_custom_mfd_popup_toggle 
+  - get: L:T154C_tu154b2_custom_mfd_sel 
+  - get: L:T154C_tu154b2_custom_mfd_terr 
+  - get: L:T154C_tu154b2_custom_mfd_test 
+  - get: L:T154C_tu154b2_custom_mfd_traf 
+  - get: L:T154C_tu154b2_custom_mfd_up 
+  - get: L:T154C_tu154b2_custom_mfd_wx 
+  - get: L:T154C_tu154b2_custom_uns2_back 
+  - get: L:T154C_tu154b2_custom_uns2_data 
+  - get: L:T154C_tu154b2_custom_uns2_dto 
+  - get: L:T154C_tu154b2_custom_uns2_enter 
+  - get: L:T154C_tu154b2_custom_uns2_fpl 
+  - get: L:T154C_tu154b2_custom_uns2_fuel 
+  - get: L:T154C_tu154b2_custom_uns2_key_0 
+  - get: L:T154C_tu154b2_custom_uns2_key_1 
+  - get: L:T154C_tu154b2_custom_uns2_key_2 
+  - get: L:T154C_tu154b2_custom_uns2_key_3 
+  - get: L:T154C_tu154b2_custom_uns2_key_4 
+  - get: L:T154C_tu154b2_custom_uns2_key_5 
+  - get: L:T154C_tu154b2_custom_uns2_key_6 
+  - get: L:T154C_tu154b2_custom_uns2_key_7 
+  - get: L:T154C_tu154b2_custom_uns2_key_8 
+  - get: L:T154C_tu154b2_custom_uns2_key_9 
+  - get: L:T154C_tu154b2_custom_uns2_key_A 
+  - get: L:T154C_tu154b2_custom_uns2_key_B 
+  - get: L:T154C_tu154b2_custom_uns2_key_C 
+  - get: L:T154C_tu154b2_custom_uns2_key_D 
+  - get: L:T154C_tu154b2_custom_uns2_key_E 
+  - get: L:T154C_tu154b2_custom_uns2_key_F 
+  - get: L:T154C_tu154b2_custom_uns2_key_G 
+  - get: L:T154C_tu154b2_custom_uns2_key_H 
+  - get: L:T154C_tu154b2_custom_uns2_key_I 
+  - get: L:T154C_tu154b2_custom_uns2_key_J 
+  - get: L:T154C_tu154b2_custom_uns2_key_K 
+  - get: L:T154C_tu154b2_custom_uns2_key_L 
+  - get: L:T154C_tu154b2_custom_uns2_key_M 
+  - get: L:T154C_tu154b2_custom_uns2_key_N 
+  - get: L:T154C_tu154b2_custom_uns2_key_O 
+  - get: L:T154C_tu154b2_custom_uns2_key_P 
+  - get: L:T154C_tu154b2_custom_uns2_key_Q 
+  - get: L:T154C_tu154b2_custom_uns2_key_R 
+  - get: L:T154C_tu154b2_custom_uns2_key_S 
+  - get: L:T154C_tu154b2_custom_uns2_key_T 
+  - get: L:T154C_tu154b2_custom_uns2_key_U 
+  - get: L:T154C_tu154b2_custom_uns2_key_V 
+  - get: L:T154C_tu154b2_custom_uns2_key_W 
+  - get: L:T154C_tu154b2_custom_uns2_key_X 
+  - get: L:T154C_tu154b2_custom_uns2_key_Y 
+  - get: L:T154C_tu154b2_custom_uns2_key_Z 
+  - get: L:T154C_tu154b2_custom_uns2_list 
+  - get: L:T154C_tu154b2_custom_uns2_lsk_l1 
+  - get: L:T154C_tu154b2_custom_uns2_lsk_l2 
+  - get: L:T154C_tu154b2_custom_uns2_lsk_l3 
+  - get: L:T154C_tu154b2_custom_uns2_lsk_l4 
+  - get: L:T154C_tu154b2_custom_uns2_lsk_l5 
+  - get: L:T154C_tu154b2_custom_uns2_lsk_r1 
+  - get: L:T154C_tu154b2_custom_uns2_lsk_r2 
+  - get: L:T154C_tu154b2_custom_uns2_lsk_r3 
+  - get: L:T154C_tu154b2_custom_uns2_lsk_r4 
+  - get: L:T154C_tu154b2_custom_uns2_lsk_r5 
+  - get: L:T154C_tu154b2_custom_uns2_menu 
+  - get: L:T154C_tu154b2_custom_uns2_msg 
+  - get: L:T154C_tu154b2_custom_uns2_nav 
+  - get: L:T154C_tu154b2_custom_uns2_next 
+  - get: L:T154C_tu154b2_custom_uns2_perf 
+  - get: L:T154C_tu154b2_custom_uns2_plus_minus 
+  - get: L:T154C_tu154b2_custom_uns2_popup_toggle 
+  - get: L:T154C_tu154b2_custom_uns2_prev 
+  - get: L:T154C_tu154b2_custom_uns2_pwr_dim 
+  - get: L:T154C_tu154b2_custom_uns2_tune 
+  - get: L:T154C_tu154b2_custom_uns2_vnav 
+  - get: L:T154C_tu154b2_custom_uns_back 
+  - get: L:T154C_tu154b2_custom_uns_data 
+  - get: L:T154C_tu154b2_custom_uns_dto 
+  - get: L:T154C_tu154b2_custom_uns_enter 
+  - get: L:T154C_tu154b2_custom_uns_fpl 
+  - get: L:T154C_tu154b2_custom_uns_fuel 
+  - get: L:T154C_tu154b2_custom_uns_key_0 
+  - get: L:T154C_tu154b2_custom_uns_key_1 
+  - get: L:T154C_tu154b2_custom_uns_key_2 
+  - get: L:T154C_tu154b2_custom_uns_key_3 
+  - get: L:T154C_tu154b2_custom_uns_key_4 
+  - get: L:T154C_tu154b2_custom_uns_key_5 
+  - get: L:T154C_tu154b2_custom_uns_key_6 
+  - get: L:T154C_tu154b2_custom_uns_key_7 
+  - get: L:T154C_tu154b2_custom_uns_key_8 
+  - get: L:T154C_tu154b2_custom_uns_key_9 
+  - get: L:T154C_tu154b2_custom_uns_key_A 
+  - get: L:T154C_tu154b2_custom_uns_key_B 
+  - get: L:T154C_tu154b2_custom_uns_key_C 
+  - get: L:T154C_tu154b2_custom_uns_key_D 
+  - get: L:T154C_tu154b2_custom_uns_key_E 
+  - get: L:T154C_tu154b2_custom_uns_key_F 
+  - get: L:T154C_tu154b2_custom_uns_key_G 
+  - get: L:T154C_tu154b2_custom_uns_key_H 
+  - get: L:T154C_tu154b2_custom_uns_key_I 
+  - get: L:T154C_tu154b2_custom_uns_key_J 
+  - get: L:T154C_tu154b2_custom_uns_key_K 
+  - get: L:T154C_tu154b2_custom_uns_key_L 
+  - get: L:T154C_tu154b2_custom_uns_key_M 
+  - get: L:T154C_tu154b2_custom_uns_key_N 
+  - get: L:T154C_tu154b2_custom_uns_key_O 
+  - get: L:T154C_tu154b2_custom_uns_key_P 
+  - get: L:T154C_tu154b2_custom_uns_key_Q 
+  - get: L:T154C_tu154b2_custom_uns_key_R 
+  - get: L:T154C_tu154b2_custom_uns_key_S 
+  - get: L:T154C_tu154b2_custom_uns_key_T 
+  - get: L:T154C_tu154b2_custom_uns_key_U 
+  - get: L:T154C_tu154b2_custom_uns_key_V 
+  - get: L:T154C_tu154b2_custom_uns_key_W 
+  - get: L:T154C_tu154b2_custom_uns_key_X 
+  - get: L:T154C_tu154b2_custom_uns_key_Y 
+  - get: L:T154C_tu154b2_custom_uns_key_Z 
+  - get: L:T154C_tu154b2_custom_uns_list 
+  - get: L:T154C_tu154b2_custom_uns_lsk_l1 
+  - get: L:T154C_tu154b2_custom_uns_lsk_l2 
+  - get: L:T154C_tu154b2_custom_uns_lsk_l3 
+  - get: L:T154C_tu154b2_custom_uns_lsk_l4 
+  - get: L:T154C_tu154b2_custom_uns_lsk_l5 
+  - get: L:T154C_tu154b2_custom_uns_lsk_r1 
+  - get: L:T154C_tu154b2_custom_uns_lsk_r2 
+  - get: L:T154C_tu154b2_custom_uns_lsk_r3 
+  - get: L:T154C_tu154b2_custom_uns_lsk_r4 
+  - get: L:T154C_tu154b2_custom_uns_lsk_r5 
+  - get: L:T154C_tu154b2_custom_uns_menu 
+  - get: L:T154C_tu154b2_custom_uns_msg 
+  - get: L:T154C_tu154b2_custom_uns_nav 
+  - get: L:T154C_tu154b2_custom_uns_next 
+  - get: L:T154C_tu154b2_custom_uns_perf 
+  - get: L:T154C_tu154b2_custom_uns_plus_minus 
+  - get: L:T154C_tu154b2_custom_uns_popup_toggle 
+  - get: L:T154C_tu154b2_custom_uns_prev 
+  - get: L:T154C_tu154b2_custom_uns_pwr_dim 
+  - get: L:T154C_tu154b2_custom_uns_tune 
+  - get: L:T154C_tu154b2_custom_uns_vnav 
+  - get: L:T154C_tu154b2_custom_wxr_brt_dn 
+  - get: L:T154C_tu154b2_custom_wxr_brt_up 
+#  - get: L:T154C_tu154b2_custom_wxr_gain_dn 
+#  - get: L:T154C_tu154b2_custom_wxr_gain_up 
+  - get: L:T154_WXR_GAIN
+  - get: L:T154C_tu154b2_custom_wxr_mode_dn 
+  - get: L:T154C_tu154b2_custom_wxr_mode_up 
+  - get: L:T154C_tu154b2_custom_wxr_range_dn 
+  - get: L:T154C_tu154b2_custom_wxr_range_up 
+  - get: L:T154C_tu154b2_custom_wxr_tilt_dn 
+  - get: L:T154C_tu154b2_custom_wxr_tilt_up 
+  - get: L:T154_switchers_ZK_select 
+  - get: L:T154_switchers_airbleed_air_valve_both 
+  - get: L:T154_switchers_airbleed_air_valve_left 
+  - get: L:T154_switchers_airbleed_air_valve_right 
+  - get: L:T154_switchers_airbleed_cabin1_mode_set 
+  - get: L:T154_switchers_airbleed_cabin1_temp_set
+  - get: L:T154_switchers_airbleed_cabin2_mode_set 
+  - get: L:T154_switchers_airbleed_cabin2_temp_set
+  - get: L:T154_switchers_airbleed_cabin_sel 
+  - get: L:T154_switchers_airbleed_cockpit_mode_set 
+  - get: L:T154_switchers_airbleed_cockpit_temp_set
+  - get: L:T154_switchers_airbleed_emerg_decompress 
+  - get: L:T154_switchers_airbleed_emerg_decompress_cap 
+  - get: L:T154_switchers_airbleed_eng_valve_1 
+  - get: L:T154_switchers_airbleed_eng_valve_2 
+  - get: L:T154_switchers_airbleed_eng_valve_3 
+  - get: L:T154_switchers_airbleed_ground_cond_on 
+  - get: L:T154_switchers_airbleed_ground_cond_on_cap 
+  - get: L:T154_switchers_airbleed_ground_cond_on_cap_eng 
+  - get: L:T154_switchers_airbleed_heat_close 
+  - get: L:T154_switchers_airbleed_heat_close_cap 
+  - get: L:T154_switchers_airbleed_left_sys_mode_set 
+  - get: L:T154_switchers_airbleed_left_sys_temp_set
+  - get: L:T154_switchers_airbleed_psvp_left_on 
+  - get: L:T154_switchers_airbleed_psvp_left_on_cap 
+  - get: L:T154_switchers_airbleed_psvp_right_on 
+  - get: L:T154_switchers_airbleed_psvp_right_on_cap 
+  - get: L:T154_switchers_airbleed_right_sys_mode_set 
+  - get: L:T154_switchers_airbleed_right_sys_temp_set
+  - get: L:T154_switchers_airbleed_skv_faster_work 
+  - get: L:T154_switchers_airbleed_skv_faster_work_cap 
+  - get: L:T154_switchers_airbleed_skv_faster_work_cap_eng 
+  - get: L:T154_switchers_airbleed_sys_temp_select 
+  - get: L:T154_switchers_console_absu_landing_on 
+  - get: L:T154_switchers_console_absu_nav_on 
+  - get: L:T154_switchers_console_absu_needles_on 
+  - get: L:T154_switchers_console_absu_pitch_ch_on 
+  - get: L:T154_switchers_console_absu_pitch_wheel_dir 
+  - get: L:T154_switchers_console_absu_roll_ch_on 
+  - get: L:T154_switchers_console_absu_smooth_on 
+  - get: L:T154_switchers_console_absu_smooth_on_cap 
+  - get: L:T154_switchers_console_absu_speed_change 
+  - get: L:T154_switchers_console_absu_speed_mode 
+  - get: L:T154_switchers_console_absu_speed_off 
+  - get: L:T154_switchers_console_absu_speed_off_cap 
+  - get: L:T154_switchers_console_absu_speed_prepare 
+  - get: L:T154_switchers_console_absu_speed_prepare_cap 
+  - get: L:T154_switchers_console_absu_speed_us_right_left 
+  - get: L:T154_switchers_console_absu_turn_handle 
+  - get: L:T154_switchers_console_absu_zpu_sel 
+  - get: L:T154_switchers_console_buster_on_1 
+  - get: L:T154_switchers_console_buster_on_2 
+  - get: L:T154_switchers_console_buster_on_3 
+  - get: L:T154_switchers_console_emerg_elev_trimm 
+  - get: L:T154_switchers_console_emerg_elev_trimm_cap 
+  - get: L:T154_switchers_console_nvu_calc_on 
+  - get: L:T154_switchers_console_nvu_corr_on 
+  - get: L:T154_switchers_console_nvu_param_sel 
+  - get: L:T154_switchers_console_nvu_power_on 
+  - get: L:T154_switchers_console_nvu_turn_sel 
+  - get: L:T154_switchers_console_rls_brt 
+  - get: L:T154_switchers_console_rls_contr 
+  - get: L:T154_switchers_console_rls_distance
+  - get: L:T154_switchers_console_rls_left 
+  - get: L:T154_switchers_console_rls_mode 
+  - get: L:T154_switchers_console_rls_on 
+  - get: L:T154_switchers_console_rls_right 
+  - get: L:T154_switchers_console_rls_signs 
+  - get: L:T154_switchers_console_rls_tilt 
+  - get: L:T154_switchers_eng_antiice_eng_1 
+  - get: L:T154_switchers_eng_antiice_eng_2 
+  - get: L:T154_switchers_eng_antiice_eng_3 
+  - get: L:T154_switchers_eng_antiice_slats 
+  - get: L:T154_switchers_eng_antiice_wing 
+  - get: L:T154_switchers_eng_apu_air_bleed 
+  - get: L:T154_switchers_eng_apu_gen_on 
+  - get: L:T154_switchers_eng_apu_main_switch 
+  - get: L:T154_switchers_eng_apu_start_mode 
+  - get: L:T154_switchers_eng_bat1_on 
+  - get: L:T154_switchers_eng_bat2_on 
+  - get: L:T154_switchers_eng_bat3_on 
+  - get: L:T154_switchers_eng_bat4_on 
+  - get: L:T154_switchers_eng_bus115_amp_phase_sel 
+  - get: L:T154_switchers_eng_bus115_amp_sel 
+  - get: L:T154_switchers_eng_bus115_volt_phase_sel 
+  - get: L:T154_switchers_eng_bus115_volt_sel 
+  - get: L:T154_switchers_eng_bus27_amp1_sel 
+  - get: L:T154_switchers_eng_bus27_amp2_sel 
+  - get: L:T154_switchers_eng_bus27_connect 
+  - get: L:T154_switchers_eng_bus27_connect_cap 
+  - get: L:T154_switchers_eng_bus27_volt_sel 
+  - get: L:T154_switchers_eng_bus27_vu1 
+  - get: L:T154_switchers_eng_bus27_vu2 
+  - get: L:T154_switchers_eng_bus36_tr_left_to_right 
+  - get: L:T154_switchers_eng_bus36_tr_right_to_left 
+  - get: L:T154_switchers_eng_bus36_volt_sel 
+  - get: L:T154_switchers_eng_door_heat 
+  - get: L:T154_switchers_eng_emerg_gen_on_1 
+  - get: L:T154_switchers_eng_emerg_gen_on_1_cap 
+  - get: L:T154_switchers_eng_emerg_gen_on_2 
+  - get: L:T154_switchers_eng_emerg_gen_on_2_cap 
+  - get: L:T154_switchers_eng_emerg_gen_on_3 
+  - get: L:T154_switchers_eng_emerg_gen_on_3_cap 
+  - get: L:T154_switchers_eng_emerg_inv115 
+  - get: L:T154_switchers_eng_emerg_inv115_cap 
+  - get: L:T154_switchers_eng_fire_buzzer 
+  - get: L:T154_switchers_eng_fire_buzzer_cap 
+  - get: L:T154_switchers_eng_fire_main_switch 
+  - get: L:T154_switchers_eng_fire_place_sel 
+  - get: L:T154_switchers_eng_fire_sensor_sel 
+  - get: L:T154_switchers_eng_fuel_buzzer 
+  - get: L:T154_switchers_eng_fuel_buzzer_cap 
+  - get: L:T154_switchers_eng_galley_heat 
+  - get: L:T154_switchers_eng_gauges_on_1 
+  - get: L:T154_switchers_eng_gauges_on_1_cap 
+  - get: L:T154_switchers_eng_gauges_on_2 
+  - get: L:T154_switchers_eng_gauges_on_2_cap 
+  - get: L:T154_switchers_eng_gauges_on_3 
+  - get: L:T154_switchers_eng_gauges_on_3_cap 
+  - get: L:T154_switchers_eng_gear_fan 
+  - get: L:T154_switchers_eng_gen_1_on 
+  - get: L:T154_switchers_eng_gen_2_on 
+  - get: L:T154_switchers_eng_gen_3_on 
+  - get: L:T154_switchers_eng_gpu_on 
+  - get: L:T154_switchers_eng_hydro_circuit_auto_man 
+  - get: L:T154_switchers_eng_hydro_circuit_auto_man_cap 
+  - get: L:T154_switchers_eng_hydro_long_control 
+  - get: L:T154_switchers_eng_hydro_long_control_cap 
+  - get: L:T154_switchers_eng_hydro_ra56_ail_1 
+  - get: L:T154_switchers_eng_hydro_ra56_ail_2 
+  - get: L:T154_switchers_eng_hydro_ra56_ail_3 
+  - get: L:T154_switchers_eng_hydro_ra56_elev_1 
+  - get: L:T154_switchers_eng_hydro_ra56_elev_2 
+  - get: L:T154_switchers_eng_hydro_ra56_elev_3 
+  - get: L:T154_switchers_eng_hydro_ra56_rud_1 
+  - get: L:T154_switchers_eng_hydro_ra56_rud_2 
+  - get: L:T154_switchers_eng_hydro_ra56_rud_3 
+  - get: L:T154_switchers_eng_hydro_trimm_rud_1_cap 
+  - get: L:T154_switchers_eng_hydro_trimm_rud_2_cap 
+  - get: L:T154_switchers_eng_lavatory_heat 
+  - get: L:T154_switchers_eng_msrp_date_one 
+  - get: L:T154_switchers_eng_msrp_date_ten 
+  - get: L:T154_switchers_eng_msrp_main_switch 
+  - get: L:T154_switchers_eng_msrp_mlp_1 
+  - get: L:T154_switchers_eng_msrp_mlp_2 
+  - get: L:T154_switchers_eng_msrp_month_one
+  - get: L:T154_switchers_eng_msrp_month_ten 
+  - get: L:T154_switchers_eng_msrp_night_day 
+  - get: L:T154_switchers_eng_msrp_route_hun 
+  - get: L:T154_switchers_eng_msrp_route_one 
+  - get: L:T154_switchers_eng_msrp_route_ten 
+  - get: L:T154_switchers_eng_msrp_year_one 
+  - get: L:T154_switchers_eng_msrp_year_ten 
+  - get: L:T154_switchers_eng_pts250_mode 
+  - get: L:T154_switchers_eng_pts250_mode_cap 
+  - get: L:T154_switchers_eng_pts250_on 
+  - get: L:T154_switchers_eng_pts250_on_cap 
+  - get: L:T154_switchers_eng_pts250_sel 
+  - get: L:T154_switchers_eng_sard_disable 
+  - get: L:T154_switchers_eng_sard_disable_cap 
+  - get: L:T154_switchers_eng_soi21_on 
+  - get: L:T154_switchers_eng_srd_buzzer 
+  - get: L:T154_switchers_eng_srd_buzzer_cap 
+  - get: L:T154_switchers_eng_starter_cap 
+  - get: L:T154_switchers_eng_starter_eng_select 
+  - get: L:T154_switchers_eng_starter_mode 
+  - get: L:T154_switchers_eng_starter_switch 
+  - get: L:T154_switchers_eng_tail_temp_heat 
+  - get: L:T154_switchers_eng_tail_temp_signal 
+  - get: L:T154_switchers_eng_vibro_sel_1 
+  - get: L:T154_switchers_eng_vibro_sel_2 
+  - get: L:T154_switchers_eng_vibro_sel_3 
+  - get: L:T154_switchers_eng_water_compressor_1 
+  - get: L:T154_switchers_eng_water_compressor_2 
+  - get: L:T154_switchers_eng_water_meter 
+  - get: L:T154_switchers_eng_wing_light 
+  - get: L:T154_switchers_flaps_sel 
+  - get: L:T154_switchers_flaps_sel_cap 
+  - get: L:T154_switchers_fuel_fire_valve_1 
+  - get: L:T154_switchers_fuel_fire_valve_1_cap 
+  - get: L:T154_switchers_fuel_fire_valve_2 
+  - get: L:T154_switchers_fuel_fire_valve_2_cap 
+  - get: L:T154_switchers_fuel_fire_valve_3 
+  - get: L:T154_switchers_fuel_fire_valve_3_cap 
+  - get: L:T154_switchers_fuel_fuel_flow_mode 
+  - get: L:T154_switchers_fuel_fuel_flow_on 
+  - get: L:T154_switchers_fuel_fuel_flow_on_cap 
+  - get: L:T154_switchers_fuel_fuel_level 
+  - get: L:T154_switchers_fuel_fuel_meter_mech_on 
+  - get: L:T154_switchers_fuel_fuel_meter_on 
+  - get: L:T154_switchers_fuel_fuel_porc 
+  - get: L:T154_switchers_fuel_fuel_porc_cap 
+  - get: L:T154_switchers_fuel_fuel_trans 
+  - get: L:T154_switchers_fuel_fuel_trans_cap 
+  - get: L:T154_switchers_fuel_pump_tank1_1 
+  - get: L:T154_switchers_fuel_pump_tank1_2 
+  - get: L:T154_switchers_fuel_pump_tank1_3 
+  - get: L:T154_switchers_fuel_pump_tank1_4 
+  - get: L:T154_switchers_fuel_pump_tank2_left 
+  - get: L:T154_switchers_fuel_pump_tank2_right 
+  - get: L:T154_switchers_fuel_pump_tank3_left 
+  - get: L:T154_switchers_fuel_pump_tank3_right 
+  - get: L:T154_switchers_fuel_pump_tank4 
+  - get: L:T154_switchers_gears_ext_3GS 
+  - get: L:T154_switchers_gears_ext_3GS_cap 
+  - get: L:T154_switchers_gears_retr_lock 
+  - get: L:T154_switchers_gears_retr_lock_cap 
+  - get: L:T154_switchers_hydro_connect2to1 
+  - get: L:T154_switchers_hydro_connect2to1_cap 
+  - get: L:T154_switchers_hydro_pump_2 
+  - get: L:T154_switchers_hydro_pump_3 
+  - get: L:T154_switchers_nav_1_man_auto 
+  - get: L:T154_switchers_nav_1_mile_km 
+  - get: L:T154_switchers_nav_1_mode 
+  - get: L:T154_switchers_nav_2_man_auto 
+  - get: L:T154_switchers_nav_2_mile_km 
+  - get: L:T154_switchers_nav_2_mode 
+  - get: L:T154_switchers_nav_select 
+  - get: L:T154_switchers_nosewheel_turn_cap 
+  - get: L:T154_switchers_nosewheel_turn_enable 
+  - get: L:T154_switchers_nosewheel_turn_sel 
+  - get: L:T154_switchers_ovhd_agr_on 
+  - get: L:T154_switchers_ovhd_ark_1_channel 
+  - get: L:T154_switchers_ovhd_ark_1_hundr_left
+  - get: L:T154_switchers_ovhd_ark_1_hundr_right 
+  - get: L:T154_switchers_ovhd_ark_1_mode 
+  - get: L:T154_switchers_ovhd_ark_1_ones_left 
+  - get: L:T154_switchers_ovhd_ark_1_ones_right 
+  - get: L:T154_switchers_ovhd_ark_1_tens_left
+  - get: L:T154_switchers_ovhd_ark_1_tens_right
+  - get: L:T154_switchers_ovhd_ark_2_channel 
+  - get: L:T154_switchers_ovhd_ark_2_hundr_left
+  - get: L:T154_switchers_ovhd_ark_2_hundr_right 
+  - get: L:T154_switchers_ovhd_ark_2_mode 
+  - get: L:T154_switchers_ovhd_ark_2_ones_left 
+  - get: L:T154_switchers_ovhd_ark_2_ones_right 
+  - get: L:T154_switchers_ovhd_ark_2_tens_left
+  - get: L:T154_switchers_ovhd_ark_2_tens_right
+  - get: L:T154_switchers_ovhd_arm406 
+  - get: L:T154_switchers_ovhd_auasp_contr 
+  - get: L:T154_switchers_ovhd_auasp_on 
+  - get: L:T154_switchers_ovhd_bkk_contr 
+  - get: L:T154_switchers_ovhd_bkk_contr_cap 
+  - get: L:T154_switchers_ovhd_bkk_on 
+  - get: L:T154_switchers_ovhd_bkk_on_cap 
+  - get: L:T154_switchers_ovhd_curs_np_on_1 
+  - get: L:T154_switchers_ovhd_curs_np_on_2 
+  - get: L:T154_switchers_ovhd_curs_pnp_mode_1 
+  - get: L:T154_switchers_ovhd_curs_pnp_mode_2 
+  - get: L:T154_switchers_ovhd_diss_mode 
+  - get: L:T154_switchers_ovhd_diss_on 
+  - get: L:T154_switchers_ovhd_egpws_mode 
+  - get: L:T154_switchers_ovhd_eup_on 
+  - get: L:T154_switchers_ovhd_kln_on 
+  - get: L:T154_switchers_ovhd_mars_on 
+  - get: L:T154_switchers_ovhd_mgv_contr 
+  - get: L:T154_switchers_ovhd_mgv_contr_cap 
+  - get: L:T154_switchers_ovhd_micron_1_on 
+  - get: L:T154_switchers_ovhd_micron_2_on 
+  - get: L:T154_switchers_ovhd_nvu_calc_set 
+  - get: L:T154_switchers_ovhd_pitot_heat_1 
+  - get: L:T154_switchers_ovhd_pitot_heat_2 
+  - get: L:T154_switchers_ovhd_pitot_heat_3 
+  - get: L:T154_switchers_ovhd_pkp_left_cap 
+  - get: L:T154_switchers_ovhd_pkp_left_on 
+  - get: L:T154_switchers_ovhd_pkp_right_cap 
+  - get: L:T154_switchers_ovhd_pkp_right_on 
+  - get: L:T154_switchers_ovhd_rsbn_on 
+  - get: L:T154_switchers_ovhd_rsbn_recon 
+  - get: L:T154_switchers_ovhd_rv5_1_on 
+  - get: L:T154_switchers_ovhd_rv5_2_on 
+  - get: L:T154_switchers_ovhd_sau_stu_cap 
+  - get: L:T154_switchers_ovhd_sau_stu_on 
+  - get: L:T154_switchers_ovhd_sd75_1_on 
+  - get: L:T154_switchers_ovhd_sd75_2_on 
+  - get: L:T154_switchers_ovhd_sgs_on 
+  - get: L:T154_switchers_ovhd_sign_belts 
+  - get: L:T154_switchers_ovhd_sign_exit 
+  - get: L:T154_switchers_ovhd_sign_nosmoke 
+  - get: L:T154_switchers_ovhd_sp50_dme_rsbn 
+  - get: L:T154_switchers_ovhd_sp50_night_day 
+  - get: L:T154_switchers_ovhd_spu_on 
+  - get: L:T154_switchers_ovhd_stabil_ga_main 
+  - get: L:T154_switchers_ovhd_stabil_ga_reserv 
+  - get: L:T154_switchers_ovhd_svs_heat 
+  - get: L:T154_switchers_ovhd_svs_on 
+  - get: L:T154_switchers_ovhd_tcas_on 
+  - get: L:T154_switchers_ovhd_tks_corr_1 
+  - get: L:T154_switchers_ovhd_tks_corr_2 
+  - get: L:T154_switchers_ovhd_tks_course_set 
+  - get: L:T154_switchers_ovhd_tks_heat 
+  - get: L:T154_switchers_ovhd_tks_mode 
+  - get: L:T154_switchers_ovhd_tks_mode_left 
+  - get: L:T154_switchers_ovhd_tks_mode_right 
+  - get: L:T154_switchers_ovhd_tks_on_1 
+  - get: L:T154_switchers_ovhd_tks_on_2 
+  - get: L:T154_switchers_ovhd_tra_67_on 
+  - get: L:T154_switchers_ovhd_transponder_mode 
+  - get: L:T154_switchers_ovhd_ushdb_mode_1 
+  - get: L:T154_switchers_ovhd_ushdb_mode_2 
+  - get: L:T154_switchers_ovhd_uvid_on 
+  - get: L:T154_switchers_ovhd_var_left 
+  - get: L:T154_switchers_ovhd_var_right 
+  - get: L:T154_switchers_ovhd_vbe_1_on 
+  - get: L:T154_switchers_ovhd_vbe_2_on 
+  - get: L:T154_switchers_ovhd_vent_1 
+  - get: L:T154_switchers_ovhd_vent_2 
+  - get: L:T154_switchers_ovhd_vent_3 
+  - get: L:T154_switchers_ovhd_vhf_1_on 
+  - get: L:T154_switchers_ovhd_vhf_2_on 
+  - get: L:T154_switchers_ovhd_window_heat_1 
+  - get: L:T154_switchers_ovhd_window_heat_2 
+  - get: L:T154_switchers_ovhd_window_heat_3 
+  - get: L:T154_switchers_sard_sard_cabin_press_set_dbl
+  - get: L:T154_switchers_sard_sard_cabin_press_set_osn
+  - get: L:T154_switchers_sard_sard_diff_set_dbl
+  - get: L:T154_switchers_sard_sard_diff_set_osn
+  - get: L:T154_switchers_sard_sard_spd_set_dbl 
+  - get: L:T154_switchers_sard_sard_spd_set_osn 
+  - get: L:T154_switchers_slat_man 
+  - get: L:T154_switchers_slat_man_cap 
+  - get: L:T154_switchers_spu_1_source 
+  - get: L:T154_switchers_spu_2_power 
+  - get: L:T154_switchers_spu_3_mode 
+  - get: L:T154_switchers_spu_3_power 
+  - get: L:T154_switchers_spu_4_mode 
+  - get: L:T154_switchers_spu_4_power 
+  - get: L:T154_switchers_spu_4_source 
+  - get: L:T154_switchers_vbe_select 
+  - get: L:T154_switchers_wiper_left 
+  - get: L:T154_switchers_wiper_right 
+  - get: L:T154_button_console_wind_course_ctr 
+  - get: L:T154_button_console_wind_course_left 
+  - get: L:T154_button_console_wind_course_right 
+  - get: L:T154_button_console_wind_spd_ctr 
+  - get: L:T154_button_console_wind_spd_left 
+  - get: L:T154_button_console_wind_spd_right 
+  - get: L:T154_buttons_console_absu_app 
+  - get: L:T154_buttons_console_absu_arrest 
+  - get: L:T154_buttons_console_absu_arrest_cap 
+  - get: L:T154_buttons_console_absu_az1 
+  - get: L:T154_buttons_console_absu_az2 
+  - get: L:T154_buttons_console_absu_gs 
+  - get: L:T154_buttons_console_absu_nvu 
+  - get: L:T154_buttons_console_absu_reset 
+  - get: L:T154_buttons_console_absu_speed_test_1 
+  - get: L:T154_buttons_console_absu_speed_test_2 
+  - get: L:T154_buttons_console_absu_stab 
+  - get: L:T154_buttons_console_absu_stab_h 
+  - get: L:T154_buttons_console_absu_stab_m 
+  - get: L:T154_buttons_console_absu_stab_speed 
+  - get: L:T154_buttons_console_absu_stab_v 
+  - get: L:T154_buttons_console_absu_throt_off_1 
+  - get: L:T154_buttons_console_absu_throt_off_2 
+  - get: L:T154_buttons_console_absu_throt_off_3 
+  - get: L:T154_buttons_console_absu_zk 
+  - get: L:T154_buttons_console_radio 
+  - get: L:T154_buttons_eng_apu_start 
+  - get: L:T154_buttons_eng_apu_stop 
+  - get: L:T154_buttons_eng_cold_apu 
+  - get: L:T154_buttons_eng_cold_eng_1 
+  - get: L:T154_buttons_eng_cold_eng_2 
+  - get: L:T154_buttons_eng_cold_eng_3 
+  - get: L:T154_buttons_eng_control_ut 
+  - get: L:T154_buttons_eng_control_vibro_1 
+  - get: L:T154_buttons_eng_control_vibro_2 
+  - get: L:T154_buttons_eng_control_vibro_3 
+  - get: L:T154_buttons_eng_ext_test 
+  - get: L:T154_buttons_eng_fire_ext_1 
+  - get: L:T154_buttons_eng_fire_ext_2 
+  - get: L:T154_buttons_eng_fire_ext_3 
+  - get: L:T154_buttons_eng_flight_start_1 
+  - get: L:T154_buttons_eng_flight_start_2 
+  - get: L:T154_buttons_eng_flight_start_3 
+  - get: L:T154_buttons_eng_neutral_gas 
+  - get: L:T154_buttons_eng_reserv_pump_test 
+  - get: L:T154_buttons_eng_smoke_test 
+  - get: L:T154_buttons_eng_soi21_test 
+  - get: L:T154_buttons_eng_srd_buzzer_test 
+  - get: L:T154_buttons_eng_starter_start 
+  - get: L:T154_buttons_eng_starter_stop 
+  - get: L:T154_buttons_eng_tail_temp_signal_control_1 
+  - get: L:T154_buttons_eng_tail_temp_signal_control_2 
+  - get: L:T154_buttons_fuel_fuel_meter_summ_max 
+  - get: L:T154_buttons_fuel_fuel_meter_summ_zero 
+  - get: L:T154_buttons_fuel_fuel_meter_tank2_max 
+  - get: L:T154_buttons_fuel_fuel_meter_tank2_zero 
+  - get: L:T154_buttons_fuel_fuel_meter_tank3_max 
+  - get: L:T154_buttons_fuel_fuel_meter_tank3_zero 
+  - get: L:T154_buttons_fuel_fuel_meter_tank4_max 
+  - get: L:T154_buttons_fuel_fuel_meter_tank4_zero 
+  - get: L:T154_buttons_hydro_accum_fill 
+  - get: L:T154_buttons_hydro_qty_test_12 
+  - get: L:T154_buttons_hydro_qty_test_3 
+  - get: L:T154_buttons_lamp_test_apu 
+  - get: L:T154_buttons_lamp_test_doors 
+  - get: L:T154_buttons_lamp_test_eng_up_1 
+  - get: L:T154_buttons_lamp_test_eng_up_2 
+  - get: L:T154_buttons_lamp_test_engines 
+  - get: L:T154_buttons_lamp_test_fire_panel 
+  - get: L:T154_buttons_lamp_test_front 
+  - get: L:T154_buttons_lamp_test_hydro 
+  - get: L:T154_buttons_lamp_test_msrp 
+  - get: L:T154_buttons_lamp_test_pa56 
+  - get: L:T154_buttons_lamp_test_srd 
+  - get: L:T154_buttons_lamp_test_upper_gear 
+  - get: L:T154_buttons_misc_fuel_front_max 
+  - get: L:T154_buttons_misc_fuel_front_zero 
+#  - get: L:T154_buttons_nvu_nvu_ctr_btn 
+#  - get: L:T154_buttons_nvu_nvu_left_btn 
+#  - get: L:T154_buttons_nvu_nvu_right_btn 
+#  - get: L:T154_buttons_nvu_zpu_1_ctr_btn 
+#  - get: L:T154_buttons_nvu_zpu_1_left_btn 
+#  - get: L:T154_buttons_nvu_zpu_1_right_btn 
+#  - get: L:T154_buttons_nvu_zpu_2_ctr_btn 
+#  - get: L:T154_buttons_nvu_zpu_2_left_btn 
+#  - get: L:T154_buttons_nvu_zpu_2_right_btn 
+  - get: L:T154_buttons_ovhd_ark_1_ramka 
+  - get: L:T154_buttons_ovhd_ark_2_ramka 
+  - get: L:T154_buttons_ovhd_egpws_control 
+  - get: L:T154_buttons_ovhd_nav_1_but_1 
+  - get: L:T154_buttons_ovhd_nav_1_but_2 
+  - get: L:T154_buttons_ovhd_nav_1_but_3 
+  - get: L:T154_buttons_ovhd_nav_2_but_1 
+  - get: L:T154_buttons_ovhd_nav_2_but_2 
+  - get: L:T154_buttons_ovhd_nav_2_but_3 
+  - get: L:T154_buttons_ovhd_rsbn_ch_one 
+  - get: L:T154_buttons_ovhd_rsbn_ch_ten 
+  - get: L:T154_buttons_ovhd_rsbn_control_azimuth 
+  - get: L:T154_buttons_ovhd_rsbn_control_distance 
+  - get: L:T154_buttons_ovhd_rsbn_control_strobe 
+  - get: L:T154_buttons_ovhd_svs_contr 
+  - get: L:T154_buttons_ovhd_tks_corrr_button 
+  - get: L:T154_buttons_ovhd_tks_signal_off 
+  - get: L:T154_buttons_ovhd_transponder_but_1 
+  - get: L:T154_buttons_ovhd_transponder_but_2 
+  - get: L:T154_buttons_ovhd_transponder_but_3 
+  - get: L:T154_buttons_ovhd_transponder_but_4 
+  - get: L:T154_buttons_ovhd_transponder_control 
+  - get: L:T154_buttons_ovhd_transponder_emerg 
+  - get: L:T154_buttons_ovhd_transponder_emerg_cap 
+  - get: L:T154_buttons_ovhd_transponder_sign 
+  - get: L:T154_buttons_tcas_tcas_ident_btn
+
+  - get: L:T154X_sim_custom_switchers_console_busters_cap_new 
+  - get: L:T154X_sim_custom_switchers_emerg_trimm_azs 
+  - get: L:T154X_sim_custom_switchers_ovhd_groza_1 
+  - get: L:T154X_sim_custom_switchers_ovhd_groza_2 
+  - get: L:T154X_sim_custom_switchers_ovhd_sp50_dme_rsbn_new 
+  - get: L:T154X_sim_custom_switchers_sard_sard_pribor_cap1 
+  - get: L:T154X_sim_custom_switchers_sard_sard_pribor_cap2 
+  - get: L:T154X_sim_custom_switchers_tcas_select 
+  
+  - get: L:T154_BUTTONS_OVHD_REBN_CH_ONE
+  - get: L:T154_BUTTONS_OVHD_REBN_CH_TEN
+  
+  - get: L:T154_rotary_ovhd_tks_lat_set
+  
+  - get: L:T154C_srpbz_onoff
+  
+  - get: L:T154X_sim_custom_radios_vhf1_vol
+  - get: L:T154X_sim_custom_radios_vhf1_ps
+  - get: L:T154X_sim_custom_radios_vhf1_ap
+  - get: L:T154X_sim_custom_radios_vhf2_vol
+  - get: L:T154X_sim_custom_radios_vhf2_ps
+  - get: L:T154X_sim_custom_radios_vhf2_ap
+  - get: A:COM ACTIVE FREQUENCY:1, Hz
+    set: (>K:COM_RADIO_SET_HZ)
+  - get: A:COM ACTIVE FREQUENCY:2, Hz
+    set: (>K:COM2_RADIO_SET_HZ)
+  - get: A:COM ACTIVE FREQUENCY:3, Hz
+    set: (>K:COM3_RADIO_SET_HZ)
+  - get: A:COM STANDBY FREQUENCY:1, Hz
+    set: (>K:COM_STBY_RADIO_SET_HZ)
+  - get: A:COM STANDBY FREQUENCY:2, Hz
+    set: (>K:COM2_STBY_RADIO_SET_HZ)
+  - get: A:COM STANDBY FREQUENCY:3, Hz
+    set: (>K:COM3_STBY_RADIO_SET_HZ)
+  - get: A:COM1 STORED FREQUENCY, Hz
+    set: (>K:COM1_STORED_FREQUENCY_SET_HZ)
+  - get: A:COM2 STORED FREQUENCY, Hz
+    set: (>K:COM2_STORED_FREQUENCY_SET_HZ)
+  - get: A:COM3 STORED FREQUENCY, Hz
+    set: (>K:COM3_STORED_FREQUENCY_SET_HZ)
+  - get: A:COM VOLUME:1, Percent
+    set: (>K:COM1_VOLUME_SET)
+  - get: A:COM VOLUME:2, Percent
+    set: (>K:COM2_VOLUME_SET)
+  - get: A:COM VOLUME:3, Percent
+    set: (>K:COM3_VOLUME_SET)
+  - get: A:COM TEST:1, Bool
+    set: (>K:RADIO_COMMNAV1_TEST_TOGGLE)
+  - get: A:COM TEST:2, Bool
+    set: (>K:RADIO_COMMNAV2_TEST_TOGGLE)
+  - get: A:COM TEST:3, Bool
+    set: (>K:RADIO_COMMNAV3_TEST_TOGGLE)
+  - get: A:COM SPACING MODE:1, Enum
+    set: (>K:COM_1_SPACING_MODE_SWITCH)
+  - get: A:COM SPACING MODE:2, Enum
+    set: (>K:COM_2_SPACING_MODE_SWITCH)
+  - get: A:COM SPACING MODE:3, Enum
+    set: (>K:COM_3_SPACING_MODE_SWITCH)
+  - get: A:COM RECEIVE ALL, Bool
+    set: (>K:COM_RECEIVE_ALL_SET)
+  - get: A:COM RECEIVE EX1:1, Bool
+    set: (>K:COM1_RECEIVE_SELECT)
+  - get: A:COM RECEIVE EX1:2, Bool
+    set: (>K:COM2_RECEIVE_SELECT)
+  - get: A:COM RECEIVE EX1:3, Bool
+    set: (>K:COM3_RECEIVE_SELECT)
+  - get: A:DME SOUND:1, Bool
+    set: (>K:RADIO_DME1_IDENT_SET)
+  - get: A:DME SOUND:1, Bool
+    set: (>K:RADIO_DME1_IDENT_TOGGLE)
+  - get: A:DME SOUND:2, Bool
+    set: (>K:RADIO_DME2_IDENT_SET)
+  - get: A:DME SOUND:2, Bool
+    set: (>K:RADIO_DME2_IDENT_TOGGLE)
+  - get: A:NAV ACTIVE FREQUENCY:1, Hz
+    set: (>K:NAV1_RADIO_SET_HZ)
+  - get: A:NAV ACTIVE FREQUENCY:2, Hz
+    set: (>K:NAV2_RADIO_SET_HZ)
+  - get: A:NAV ACTIVE FREQUENCY:3, Hz
+    set: (>K:NAV3_RADIO_SET_HZ)
+  - get: A:NAV ACTIVE FREQUENCY:4, Hz
+    set: (>K:NAV4_RADIO_SET_HZ)
+  - get: A:NAV STANDBY FREQUENCY:1, Hz
+    set: (>K:NAV1_STBY_SET_HZ)
+  - get: A:NAV STANDBY FREQUENCY:2, Hz
+    set: (>K:NAV2_STBY_SET_HZ)
+  - get: A:NAV STANDBY FREQUENCY:3, Hz
+    set: (>K:NAV3_STBY_SET_HZ)
+  - get: A:NAV STANDBY FREQUENCY:4, Hz
+    set: (>K:NAV4_STBY_SET_HZ)
+  - get: A:NAV SOUND:1, Bool
+    set: (>K:RADIO_VOR1_IDENT_SET)
+  - get: A:NAV SOUND:1, Bool
+    set: (>K:RADIO_VOR1_IDENT_TOGGLE)
+  - get: A:NAV SOUND:2, Bool
+    set: (>K:RADIO_VOR2_IDENT_SET)
+  - get: A:NAV SOUND:2, Bool
+    set: (>K:RADIO_VOR2_IDENT_TOGGLE)
+  - get: A:NAV SOUND:3, Bool
+    set: (>K:RADIO_VOR3_IDENT_SET)
+  - get: A:NAV SOUND:3, Bool
+    set: (>K:RADIO_VOR3_IDENT_TOGGLE)
+  - get: A:NAV SOUND:4, Bool
+    set: (>K:RADIO_VOR4_IDENT_SET)
+  - get: A:NAV SOUND:4, Bool
+    set: (>K:RADIO_VOR4_IDENT_TOGGLE)
+  - get: A:NAV VOLUME:1, Percent
+  - get: A:NAV VOLUME:2, Percent
+  - get: A:NAV VOLUME:3, Percent
+  - get: A:NAV VOLUME:4, Percent
+  - get: A:TACAN ACTIVE CHANNEL:1, Number
+    set: (>K:TACAN1_ACTIVE_CHANNEL_SET)
+  - get: A:TACAN ACTIVE CHANNEL:2, Number
+    set: (>K:TACAN2_ACTIVE_CHANNEL_SET)
+  - get: A:TACAN STANDBY CHANNEL:1, Number
+    set: (>K:TACAN1_STANDBY_CHANNEL_SET)
+  - get: A:TACAN STANDBY CHANNEL:2, Number
+    set: (>K:TACAN2_STANDBY_CHANNEL_SET)
+  - get: A:TACAN ACTIVE MODE:1, Bool
+    set: (>K:TACAN1_ACTIVE_MODE_SET)
+  - get: A:TACAN ACTIVE MODE:2, Bool
+    set: (>K:TACAN2_ACTIVE_MODE_SET)
+  - get: A:TACAN STANDBY MODE:1, Bool
+    set: (>K:TACAN1_STANDBY_MODE_SET)
+  - get: A:TACAN STANDBY MODE:2, Bool
+    set: (>K:TACAN2_STANDBY_MODE_SET)
+  - get: A:TACAN VOLUME:1, Percent
+  - get: A:TACAN VOLUME:2, Percent
+  - get: A:AUDIO PANEL VOLUME, Percent
+  - get: A:PILOT TRANSMITTER TYPE, Enum
+    set: (>K:PILOT_TRANSMITTER_SET)
+  - get: A:COPILOT TRANSMITTER TYPE, Enum
+    set: (>K:COPILOT_TRANSMITTER_SET)
+  - get: A:SPEAKER ACTIVE, Bool
+    set: (>K:TOGGLE_SPEAKER)
+  - get: A:INTERCOM SYSTEM ACTIVE, Bool
+    set: (>K:TOGGLE_ICS)
+  - get: A:INTERCOM MODE, Enum
+    set: (>K:INTERCOM_MODE_SET)
+  - get: A:MARKER SOUND:1, Bool
+    set: (>K:MARKER_SOUND_TOGGLE)
+  - get: A:MARKER BEACON TEST MUTE, Enum
+    set: (>K:MARKER_BEACON_TEST_MUTE)
+  - get: A:MARKER BEACON SENSITIVITY HIGH, Enum
+    set: (>K:MARKER_BEACON_SENSITIVITY_HIGH)
+  - get: A:TRANSPONDER IDENT:1, Bool
+    set: 1 (>K:XPNDR_IDENT_ON)
+  - get: A:TRANSPONDER CODE:1, BCO16
+    set: (>K:XPNDR_SET)
+  - get: A:TRANSPONDER IDENT:2, Bool
+    set: 1 (>K:XPNDR_IDENT_ON)
+  - get: A:TRANSPONDER CODE:2, BCO16
+    set: (>K:XPNDR_SET)
+  - get: A:NAV OBS:1, Degrees
+    set: (>K:VOR1_SET)
+  - get: A:NAV OBS:2, Degrees
+    set: (>K:VOR2_SET)
+
+#  - get: L:T154X_swanim_tu154b2_custom_lights_landing_ext_set_L
+#  - get: L:T154X_swanim_tu154b2_custom_lights_landing_ext_set_R
+#  - get: L:T154X_swanim_tu154b2_custom_lights_landing_light_off
+#  - get: L:T154X_swanim_tu154b2_custom_lights_landing_light_off_ca
+#  - get: L:T154X_swanim_tu154b2_custom_lights_landing_mode_set_L
+#  - get: L:T154X_swanim_tu154b2_custom_lights_landing_mode_set_R
+#  - get: L:T154X_swanim_tu154b2_custom_lights_light_signal_set
+  - get: L:T154_lights_landing_ext_set_L 
+  - get: L:T154_lights_landing_ext_set_R 
+  - get: L:T154_lights_landing_light_off 
+  - get: L:T154_lights_landing_light_off_cap 
+  - get: L:T154_lights_landing_mode_set_L 
+  - get: L:T154_lights_landing_mode_set_R 
+
+  - get: L:T154W_sim_cockpit2_controls_flap_ratio 
+  - get: L:T154X_sim_custom_b2_flaps_power_cap
+  - get: L:T154X_sim_custom_b2_flaps_power
+
+  - get: L:T154_controll_gear_lever
+
+  - get: L:T154X_sim_custom_other_pedal_left_pos
+  - get: L:T154X_sim_custom_other_pedal_left_sw 
+  - get: L:T154X_sim_custom_other_pedal_right_pos
+  - get: L:T154X_sim_custom_other_pedal_right_sw 
+  - get: L:T154X_sim_custom_other_sgu
+
+  - get: L:T154X_sim_custom_radio_spu2_on 
+  - get: L:T154X_sim_custom_radio_spu_net_n 
+  - get: L:T154X_sim_custom_radio_spu_source_n 
+  - get: L:T154X_sim_custom_radio_spu_volume1_n 
+  - get: L:T154X_sim_custom_radio_spu_volume2_n
+
+  - get: L:T154_lights_mid_left_panel_int_set 
+  - get: L:T154_lights_mid_panel_flood_set 
+  - get: L:T154_lights_mid_right_panel_int_set 
+  - get: L:T154_lights_left_panel_int_set
+  - get: L:T154_lights_left_panel_flood_set
+
+  - get: L:T154_controll_stab_man_cap
+  - get: L:T154_controll_stab_manual
+  - get: L:T154_controll_stab_setting
+  - get: L:T154_controll_contr_force_cap
+  - get: L:T154_controll_contr_force_set
+#  - get: L:T154_controll_ail_trimm_sw
+#  - get: L:T154_contro_rudd_trimm_sw
+
+  - get: L:T154X_sim_custom_buttons_misc_gforce_reset_but
+
+  - get: L:T154_gauges_acs1_left_knob_press 
+  - get: L:T154_gauges_acs1_right_knob_press 
+  - get: L:T154_gauges_acs2_left_knob_press 
+  - get: L:T154_gauges_acs2_right_knob_press 
+  - get: L:T154_gauges_acs3_left_knob_press 
+  - get: L:T154_gauges_acs3_right_knob_press
+
+  - get: L:T154C_sim_autopilot_fdir_toggle
+  - get: L:T154C_sim_engines_TOGA_power
+  
+  - get: L:T154_controll_parking_brake
+  
+  - get: L:T154_gauges_ahz_pitch_corr_L
+  - get: L:T154_gauges_ahz_pitch_corr_C
+  - get: L:T154_gauges_ahz_pitch_corr_R
+  
+  - get: L:154X_sim_custom_b2_groza_ext
+  
+  - get: L:T154X_sim_custom_tcas2000_ta_sel_l
+  - get: L:T154X_sim_custom_tcas2000_ta_sel_r
+  - get: L:T154_gauges_vsi_vsi_brt_left
+  - get: L:T154_gauges_vsi_vsi_brt_right
+  
+  - get: L:T154_gauges_alt_radioalt_dh_left 
+  - get: L:T154_gauges_alt_radioalt_dh_right
+  - get: L:T154X_sim_custom_b2_rv5_1_lit_lim 
+  - get: L:T154X_sim_custom_b2_rv5_2_lit_lim
+  
+  - get: L:T154_gauges_compas_pkp_helper_course_L 
+  - get: L:T154_gauges_compas_pkp_helper_course_R 
+  - get: L:T154R_gauges_compas_pkp_helper_course_L 
+  - get: L:T154R_gauges_compas_pkp_helper_course_R 
+  - get: L:T154_gauges_compas_pkp_obs_L 
+  - get: L:T154_gauges_compas_pkp_obs_R 
+#  - get: L:T154_gauges_compas_pkp_obs_knob_L
+#  - get: L:T154_gauges_compas_pkp_obs_knob_R 
+  - get: L:T154_gauges_compas_pkp_obs_one_L 
+  - get: L:T154_gauges_compas_pkp_obs_one_R 
+  - get: L:T154_gauges_compas_pkp_obs_ten_L 
+  - get: L:T154_gauges_compas_pkp_obs_ten_R 
+  - get: L:T154_gauges_compas_pkp_obs_hundr_L
+  - get: L:T154_gauges_compas_pkp_obs_hundr_R
+  
+  - get: L:T154X_sim_custom_gauges_alt_vbe_left_h_push 
+  - get: L:T154X_sim_custom_gauges_alt_vbe_left_h_rot 
+  - get: L:T154X_sim_custom_gauges_alt_vbe_left_p_push 
+  - get: L:T154X_sim_custom_gauges_alt_vbe_left_p_rot 
+  - get: L:T154X_sim_custom_gauges_alt_vbe_right_h_push 
+  - get: L:T154X_sim_custom_gauges_alt_vbe_right_h_rot 
+  - get: L:T154X_sim_custom_gauges_alt_vbe_right_p_push 
+  - get: L:T154X_sim_custom_gauges_alt_vbe_right_p_rot
+  - get: L:T154_gauges_alt_vbe_brt_left
+  - get: L:T154_gauges_alt_vbe_brt_right
+  - get: L:T154_gauges_alt_vbe_mode_but_left 
+  - get: L:T154_gauges_alt_vbe_mode_but_right 
+  - get: L:T154C_vbe_vbe_l_h_minus 
+  - get: L:T154C_vbe_vbe_l_h_plus 
+  - get: L:T154C_vbe_vbe_l_p_minus 
+  - get: L:T154C_vbe_vbe_l_p_plus 
+  - get: L:T154C_vbe_vbe_r_h_minus 
+  - get: L:T154C_vbe_vbe_r_h_plus 
+  - get: L:T154C_vbe_vbe_r_p_minus 
+  - get: L:T154C_vbe_vbe_r_p_plus
+  
+  - get: L:T154_gauges_alt_uvid_pressure_knob
+  
+  - get: L:T154_gauges_compas_source_1_switch_left 
+  - get: L:T154_gauges_compas_source_1_switch_right 
+  - get: L:T154_gauges_compas_source_2_switch_left
+  - get: L:T154_gauges_compas_source_2_switch_right
+  
+  - get: L:T154_gauges_alt_vd15_pressure_eng
+  - get: L:T154_gauges_alt_vd15_pressure_left
+  - get: L:T154_gauges_alt_vd15_pressure_right
+  - get: L:T154_gauges_alt_vd15_tri_needle_left
+  - get: L:T154_gauges_alt_vd15_tri_needle_right
+  
+  - get: L:T154_lights_dme_bright_l
+  - get: L:T154_lights_dme_bright_r
+  
+  - get: L:T154_controlls_brake_emerg
+  
+  - get: L:T154X_sim_custom_b2_ushdb_crs
+  
+  - get: L:T154_gauges_speed_speed_mid_flag
+  
+  - get: L:T154X_sim_custom_vyzov_bp_button1 
+  - get: L:T154X_sim_custom_vyzov_bp_button2 
+  
+  - get: L:T154C_custom_KLN90_Decrease_Brightness 
+  - get: L:T154C_custom_KLN90_Increase_Brightness 
+  - get: L:T154C_custom_KLN90_Press_CLR 
+  - get: L:T154C_custom_KLN90_Press_ENT 
+  - get: L:T154C_custom_KLN90_Toggle_Altitude_Page 
+  - get: L:T154C_custom_KLN90_Toggle_Direct_To_Page 
+  - get: L:T154C_custom_KLN90_Toggle_KLN_90B_Panel 
+  - get: L:T154C_custom_KLN90_Toggle_Left_Cursor 
+  - get: L:T154C_custom_KLN90_Toggle_Message_Page 
+  - get: L:T154C_custom_KLN90_Toggle_Power_Switch 
+  - get: L:T154C_custom_KLN90_Toggle_Right_Cursor 
+  - get: L:T154C_custom_KLN90_Toggle_Scan_Mode 
+  - get: L:T154C_custom_KLN90_Turn_Left_Large_Knob_Clockwise 
+  - get: L:T154C_custom_KLN90_Turn_Left_Large_Knob_Counterclockwise
+  - get: L:T154C_custom_KLN90_Turn_Left_Small_Knob_Clockwise 
+  - get: L:T154C_custom_KLN90_Turn_Left_Small_Knob_Counterclockwise
+  - get: L:T154C_custom_KLN90_Turn_Right_Large_Knob_Clockwise 
+  - get: L:T154C_custom_KLN90_Turn_Right_Large_Knob_Counterclockwise
+  - get: L:T154C_custom_KLN90_Turn_Right_Small_Knob_Clockwise 
+  - get: L:T154C_custom_KLN90_Turn_Right_Small_Knob_Counterclockwise
+  
+#  - get: L:T154C_tcas2000_12btn 
+#  - get: L:T154C_tcas2000_fidbtn 
+#  - get: L:T154C_tcas2000_l1_dn 
+#  - get: L:T154C_tcas2000_l1_up 
+#  - get: L:T154C_tcas2000_l2_dn 
+#  - get: L:T154C_tcas2000_l2_up 
+#  - get: L:T154C_tcas2000_lpush 
+#  - get: L:T154C_tcas2000_r1_dn 
+#  - get: L:T154C_tcas2000_r1_up 
+#  - get: L:T154C_tcas2000_r2_dn 
+#  - get: L:T154C_tcas2000_r2_up 
+#  - get: L:T154C_tcas2000_rpush 
+
+  - get: L:T154C_egpws_dis_flaps 
+  - get: L:T154C_egpws_dis_gear 
+  - get: L:T154C_egpws_dis_gs 
+  - get: L:T154C_egpws_dis_rppz 
+  - get: L:T154C_egpws_dis_sound
+  - get: L:T154C_egpws_qfeqnh_chng
+  - get: L:T154X_sim_custom_kontur_srpbz_lit_set
+  - get: L:T154_rotary_srpbz_brightness
+  - get: L:T154_buttons_srpbz_but_view
+  - get: L:T154_buttons_srpbz_but_empty
+  - get: L:T154_buttons_srpbz_but_down
+  - get: L:T154_buttons_srpbz_but_up
+  
+  - get: L:T154_gauges_misc_compas_knob
+  
+  - get: L:T154_lights_front_panel_flood_set
+  - get: L:T154_lights_ovhd_front_panel_flood_set
+  - get: L:T154_lights_ovhd_back_panel_flood_set
+  - get: L:T154_ilghts_right_panel_flood_set
+  - get: L:T154_lights_landing_light_off_cap
+  - get: L:T154_lights_landing_light_off
+
+  - get: L:T154_controll_emerg_gear_ext
+  
+  - get: L:T154_lights_nav_lights_set
+  - get: L:T154_lights_strobe_set
+  - get: L:T154_lights_wing_light_left_set
+  - get: L:T154_lights_wing_light_right_set
+  - get: L:T154_lights_tail_light_set
+  - get: L:T154_lights_day_night_set
+  
+  - get: L:T154_lights_ovhd_panel_int_set
+  - get: L:T154_lights_mid_left_panel_int_set
+  - get: L:T154_lights_mid_right_panel_int_set
+  - get: L:T154_ligts_right_panel_int_set
+  - get: L:T154_lights_right_panel_flood_set
+  - get: L:T154_lights_right_panel_int_set
+  
+  - get: L:T154_gauges_eng_oil_qty_1_h 
+  - get: L:T154_gauges_eng_oil_qty_1_p 
+  - get: L:T154_gauges_eng_oil_qty_2_h 
+  - get: L:T154_gauges_eng_oil_qty_2_p 
+  - get: L:T154_gauges_eng_oil_qty_3_h 
+  - get: L:T154_gauges_eng_oil_qty_3_p
+  
+  - get: L:T154_GAUGES_ENG_KM5_KNOB_1
+  - get: L:T154_GAUGES_ENG_KM5_KNOB_2
+  - get: L:T154_GAUGES_ENG_KM5_SCALE_1
+  - get: L:T154_GAUGES_ENG_KM5_SCALE_2
+  
+  - get: L:T154X_sim_custom_b2_azs_fireext1
+  - get: L:T154X_sim_custom_b2_azs_fireext2
+  - get: L:T154C_t154_siv1
+  - get: L:T154X_sim_custom_switchers_emerg_trimm_azs
+  
+  - get: L:T154_switches_spu_2_power
+  
+  - get: L:T154X_sim_custom_b2_stp_test_cap
+  - get: L:T154X_sim_custom_b2_stp_test_1
+  - get: L:T154X_sim_custom_b2_stp_test_2
+  - get: L:T154X_sim_custom_b2_stp_test_3
+  
+  - get: L:T154W_sim_cockpit2_switches_instrument_brightness_raio_29
+  - get: L:T154X_sim_custom_misc_itv_cap
+  - get: L:T154C_t154_itv_h_m 
+  - get: L:T154C_t154_itv_h_p 
+  - get: L:T154C_t154_itv_m_m 
+  - get: L:T154C_t154_itv_m_p 
+  
+  - get: L:T154C_sim_view_flashlight_wht
+  
+  - get: L:T154X_sim_custom_t154_ppn13_absu_test 
+  - get: L:T154X_sim_custom_t154_ppn13_cap 
+  - get: L:T154X_sim_custom_t154_ppn13_pol 
+  - get: L:T154X_sim_custom_t154_ppn13_pusk 
+  - get: L:T154X_sim_custom_t154_ppn13_sbk_test 
+  - get: L:T154X_sim_custom_t154_ppn13_search 
+  - get: L:T154X_sim_custom_t154_ppn13_snp 
+  - get: L:T154X_sim_custom_t154_ppn13_t1 
+  - get: L:T154X_sim_custom_t154_ppn13_t2 
+  - get: L:T154X_sim_custom_t154_ppn13_t3 
+  - get: L:T154X_sim_custom_t154_ppn13_to_pwr
+  
+  - get: L:T154_lights_eng_panel_flood_set
+  - get: L:T154_lights_azs_panel_flood_set
+  - get: L:T154_lights_cabinl_flood_set
+  - get: L:T154_lights_day_night_set
+  - get: L:T154_lights_cargo_light_1_set
+  - get: L:T154_lights_cargo_light_2_set
+  - get: L:T154X_sim_custom_lights_tech_light_set_new
+  - get: L:T154_lights_gear_nacelle_light_set
+
+#  - get: L:T154_gauges_fuel_fuel_meter_mech 
+
+#  - get: L:T154C_tu154b2_custom_efb_win_holder_toggle
+  - get: L:T154_panels_show_checklist_panel
+  - get: L:T154X_sim_custom_other_left_seat_pos
+  - get: L:T154X_sim_custom_other_right_seat_pos
+  - get: L:T154X_sim_custom_other_eng_seat_move 
+  - get: L:T154X_sim_custom_other_navi_seat_move
+  - get: L:T154X_sim_custom_other_radio_seat_move 
+  - get: L:T154X_sim_custom_eng_table_move 
+  - get: L:T154_anim_cockpit_door 
+  - get: L:T154_anim_cockpit_table_1 
+  - get: L:T154_anim_cockpit_table_2 
+  - get: L:T154_anim_cockpit_vent_1 
+  - get: L:T154_anim_cockpit_vent_2 
+  - get: L:T154_anim_cockpit_vent_3 
+#  - get: L:T154_anim_cockpit_window_left 
+#  - get: L:T154_anim_cockpit_window_right 
+  - get: L:T154_anim_table_up_L 
+  - get: L:T154_anim_table_up_R 
+
+  - get: L:T154X_sim_custom_cabin_cent_light1 
+  - get: L:T154X_sim_custom_cabin_cent_light2 
+  - get: L:T154X_sim_custom_cabin_dezhur_cabin_light1 
+  - get: L:T154X_sim_custom_cabin_dezhur_cabin_light2 
+  - get: L:T154X_sim_custom_cabin_dezhur_vest_light1 
+  - get: L:T154X_sim_custom_cabin_dezhur_vest_light2 
+  - get: L:T154X_sim_custom_cabin_dezhur_vest_light3 
+  - get: L:T154X_sim_custom_cabin_kitchen_light1 
+  - get: L:T154X_sim_custom_cabin_lamp1 
+  - get: L:T154X_sim_custom_cabin_lamp10 
+  - get: L:T154X_sim_custom_cabin_lamp11 
+  - get: L:T154X_sim_custom_cabin_lamp12 
+  - get: L:T154X_sim_custom_cabin_lamp13 
+  - get: L:T154X_sim_custom_cabin_lamp2 
+  - get: L:T154X_sim_custom_cabin_lamp3 
+  - get: L:T154X_sim_custom_cabin_lamp4 
+  - get: L:T154X_sim_custom_cabin_lamp5 
+  - get: L:T154X_sim_custom_cabin_lamp6 
+  - get: L:T154X_sim_custom_cabin_lamp7 
+  - get: L:T154X_sim_custom_cabin_lamp8 
+  - get: L:T154X_sim_custom_cabin_lamp80 
+  - get: L:T154X_sim_custom_cabin_lamp9 
+  - get: L:T154X_sim_custom_cabin_lavatory_horn_off 
+  - get: L:T154X_sim_custom_cabin_lavatory_lamps 
+  - get: L:T154X_sim_custom_cabin_lavatory_reset 
+  - get: L:T154X_sim_custom_cabin_lavatory_test 
+  - get: L:T154X_sim_custom_cabin_push_1 
+  - get: L:T154X_sim_custom_cabin_push_2 
+  - get: L:T154X_sim_custom_cabin_push_3 
+  - get: L:T154X_sim_custom_cabin_push_4 
+  - get: L:T154X_sim_custom_cabin_push_5 
+  - get: L:T154X_sim_custom_cabin_push_6 
+  - get: L:T154X_sim_custom_cabin_push_7 
+  - get: L:T154X_sim_custom_cabin_rt_1
+  - get: L:T154X_sim_custom_cabin_rt_2
+  - get: L:T154X_sim_custom_cabin_side_light1 
+  - get: L:T154X_sim_custom_cabin_side_light2 
+  - get: L:T154X_sim_custom_cabin_sw_1 
+  - get: L:T154X_sim_custom_cabin_sw_10 
+  - get: L:T154X_sim_custom_cabin_sw_11 
+  - get: L:T154X_sim_custom_cabin_sw_12 
+  - get: L:T154X_sim_custom_cabin_sw_13 
+  - get: L:T154X_sim_custom_cabin_sw_14 
+  - get: L:T154X_sim_custom_cabin_sw_15 
+  - get: L:T154X_sim_custom_cabin_sw_16 
+  - get: L:T154X_sim_custom_cabin_sw_17 
+  - get: L:T154X_sim_custom_cabin_sw_18 
+  - get: L:T154X_sim_custom_cabin_sw_19 
+  - get: L:T154X_sim_custom_cabin_sw_2 
+  - get: L:T154X_sim_custom_cabin_sw_20 
+  - get: L:T154X_sim_custom_cabin_sw_21 
+  - get: L:T154X_sim_custom_cabin_sw_22 
+  - get: L:T154X_sim_custom_cabin_sw_23 
+  - get: L:T154X_sim_custom_cabin_sw_24 
+  - get: L:T154X_sim_custom_cabin_sw_25 
+  - get: L:T154X_sim_custom_cabin_sw_26 
+  - get: L:T154X_sim_custom_cabin_sw_27 
+  - get: L:T154X_sim_custom_cabin_sw_28 
+  - get: L:T154X_sim_custom_cabin_sw_29 
+  - get: L:T154X_sim_custom_cabin_sw_3 
+  - get: L:T154X_sim_custom_cabin_sw_30 
+  - get: L:T154X_sim_custom_cabin_sw_31 
+  - get: L:T154X_sim_custom_cabin_sw_32 
+  - get: L:T154X_sim_custom_cabin_sw_33 
+  - get: L:T154X_sim_custom_cabin_sw_34 
+  - get: L:T154X_sim_custom_cabin_sw_35 
+  - get: L:T154X_sim_custom_cabin_sw_36 
+  - get: L:T154X_sim_custom_cabin_sw_37 
+  - get: L:T154X_sim_custom_cabin_sw_38 
+  - get: L:T154X_sim_custom_cabin_sw_39 
+  - get: L:T154X_sim_custom_cabin_sw_4 
+  - get: L:T154X_sim_custom_cabin_sw_40 
+  - get: L:T154X_sim_custom_cabin_sw_41 
+  - get: L:T154X_sim_custom_cabin_sw_42 
+  - get: L:T154X_sim_custom_cabin_sw_43 
+  - get: L:T154X_sim_custom_cabin_sw_44 
+  - get: L:T154X_sim_custom_cabin_sw_5 
+  - get: L:T154X_sim_custom_cabin_sw_6 
+  - get: L:T154X_sim_custom_cabin_sw_7 
+  - get: L:T154X_sim_custom_cabin_sw_8 
+  - get: L:T154X_sim_custom_cabin_sw_9 
+  - get: L:T154X_sim_custom_cabin_vest_light1 
+  - get: L:T154X_sim_custom_cabin_vest_light2 
+  - get: L:T154X_sim_custom_cabin_vest_light3
+
+  - get: L:T154W_sim_cockpit2_switches_custom_slider_on_0 
+  - get: L:T154W_sim_cockpit2_switches_custom_slider_on_1 
+  - get: L:T154W_sim_cockpit2_switches_custom_slider_on_10 
+  - get: L:T154W_sim_cockpit2_switches_custom_slider_on_11 
+  - get: L:T154W_sim_cockpit2_switches_custom_slider_on_2 
+  - get: L:T154W_sim_cockpit2_switches_custom_slider_on_3 
+  - get: L:T154W_sim_cockpit2_switches_custom_slider_on_4 
+  - get: L:T154W_sim_cockpit2_switches_custom_slider_on_5 
+  - get: L:T154W_sim_cockpit2_switches_custom_slider_on_6 
+  - get: L:T154W_sim_cockpit2_switches_custom_slider_on_7 
+  - get: L:T154W_sim_cockpit2_switches_custom_slider_on_8 
+  - get: L:T154X_sim_custom_anim_cockpit_window_left_slide 
+  - get: L:T154X_sim_custom_anim_cockpit_window_right_slide 
+
+  - get: L:T154_gauges_console_map_angle
+  - get: L:T154_obs_obs1_d1 
+  - get: L:T154_obs_obs1_d10
+  - get: L:T154_obs_obs1_d100 
+  - get: L:T154_obs_obs1_disp 
+  - get: L:T154_obs_obs2_d1 
+  - get: L:T154_obs_obs2_d10
+  - get: L:T154_obs_obs2_d100 
+  - get: L:T154_obs_obs2_disp 
+
+  - get: L:T154X_sim_custom_arm406_dejur_contr 
+  
+#  - get: L:T154_cov_chock4
+#  - get: L:T154_cov_cock_l
+#  - get: L:T154M_ST_CHOCKS
+#  - get: L:T154_cov_eng1 
+#  - get: L:T154_cov_eng2 
+#  - get: L:T154_cov_eng3 
+#  - get: L:T154_cov_s01 
+#  - get: L:T154_cov_s02 
+#  - get: L:T154_cov_s03 
+#  - get: L:T154_cov_s04 
+#  - get: L:T154_cov_s05 
+#  - get: L:T154_cov_s06 
+#  - get: L:T154_cov_s07 
+#  - get: L:T154_cov_s08 
+#  - get: L:T154_cov_s09 
+#  - get: L:T154_cov_s10 
+#  - get: L:T154_cov_s11 
+#  - get: L:T154_cov_s12 
+#  - get: L:T154_cov_s13 
+
+  - get: L:T154X_sim_custom_uvo15_press_knob
+
+#  - get: L:T154_nvu_current_S1_1 
+#  - get: L:T154_nvu_current_S1_10 
+#  - get: L:T154_nvu_current_S1_100 
+#  - get: L:T154_nvu_current_S1_1000 
+#  - get: L:T154_nvu_current_S1_min_1 
+#  - get: L:T154_nvu_current_S1_min_10 
+#  - get: L:T154_nvu_current_S1_min_100 
+#  - get: L:T154_nvu_current_S1_min_1000 
+#  - get: L:T154_nvu_current_S2_1 
+#  - get: L:T154_nvu_current_S2_10 
+#  - get: L:T154_nvu_current_S2_100 
+#  - get: L:T154_nvu_current_S2_1000 
+#  - get: L:T154_nvu_current_S2_min_1 
+#  - get: L:T154_nvu_current_S2_min_10 
+#  - get: L:T154_nvu_current_S2_min_100 
+#  - get: L:T154_nvu_current_S2_min_1000 
+#  - get: L:T154_nvu_current_Z1_1 
+#  - get: L:T154_nvu_current_Z1_10 
+#  - get: L:T154_nvu_current_Z1_100 
+#  - get: L:T154_nvu_current_Z1_1000 
+#  - get: L:T154_nvu_current_Z1_min_1 
+#  - get: L:T154_nvu_current_Z1_min_10 
+#  - get: L:T154_nvu_current_Z1_min_100 
+#  - get: L:T154_nvu_current_Z1_min_1000 
+#  - get: L:T154_nvu_current_Z2_1 
+#  - get: L:T154_nvu_current_Z2_10 
+#  - get: L:T154_nvu_current_Z2_100 
+#  - get: L:T154_nvu_current_Z2_1000 
+#  - get: L:T154_nvu_current_Z2_min_1 
+#  - get: L:T154_nvu_current_Z2_min_10 
+#  - get: L:T154_nvu_current_Z2_min_100 
+#  - get: L:T154_nvu_current_Z2_min_1000 
+#  - get: L:T154_nvu_next_S1_1 
+#  - get: L:T154_nvu_next_S1_10 
+#  - get: L:T154_nvu_next_S1_100 
+#  - get: L:T154_nvu_next_S1_1000 
+#  - get: L:T154_nvu_next_S1_min_1 
+#  - get: L:T154_nvu_next_S1_min_10 
+#  - get: L:T154_nvu_next_S1_min_100 
+#  - get: L:T154_nvu_next_S1_min_1000 
+#  - get: L:T154_nvu_next_S2_1 
+#  - get: L:T154_nvu_next_S2_10 
+#  - get: L:T154_nvu_next_S2_100 
+#  - get: L:T154_nvu_next_S2_1000 
+#  - get: L:T154_nvu_next_S2_min_1 
+#  - get: L:T154_nvu_next_S2_min_10 
+#  - get: L:T154_nvu_next_S2_min_100 
+#  - get: L:T154_nvu_next_S2_min_1000 
+#  - get: L:T154_nvu_next_Z1_1 
+#  - get: L:T154_nvu_next_Z1_10 
+#  - get: L:T154_nvu_next_Z1_100 
+#  - get: L:T154_nvu_next_Z1_1000 
+#  - get: L:T154_nvu_next_Z1_min_1 
+#  - get: L:T154_nvu_next_Z1_min_10 
+#  - get: L:T154_nvu_next_Z1_min_100 
+#  - get: L:T154_nvu_next_Z1_min_1000 
+#  - get: L:T154_nvu_next_Z2_1 
+#  - get: L:T154_nvu_next_Z2_10 
+#  - get: L:T154_nvu_next_Z2_100 
+#  - get: L:T154_nvu_next_Z2_1000 
+#  - get: L:T154_nvu_next_Z2_min_1 
+#  - get: L:T154_nvu_next_Z2_min_10 
+#  - get: L:T154_nvu_next_Z2_min_100 
+#  - get: L:T154_nvu_next_Z2_min_1000 
+#  - get: L:T154_nvu_zpu1_01
+#  - get: L:T154_nvu_zpu1_1 
+#  - get: L:T154_nvu_zpu1_10 
+#  - get: L:T154_nvu_zpu1_100 
+#  - get: L:T154_nvu_zpu2_01 
+#  - get: L:T154_nvu_zpu2_1 
+#  - get: L:T154_nvu_zpu2_10 
+#  - get: L:T154_nvu_zpu2_100 
+#  - get: L:T154X_swanim_tu154b2_custom_nvu_s1_minus_cap 
+#  - get: L:T154X_swanim_tu154b2_custom_nvu_s1_next_minus_cap 
+#  - get: L:T154X_swanim_tu154b2_custom_nvu_s1_next_plus_cap 
+#  - get: L:T154X_swanim_tu154b2_custom_nvu_s1_plus_cap 
+#  - get: L:T154X_swanim_tu154b2_custom_nvu_s2_minus_cap 
+#  - get: L:T154X_swanim_tu154b2_custom_nvu_s2_next_minus_cap 
+#  - get: L:T154X_swanim_tu154b2_custom_nvu_s2_next_plus_cap 
+#  - get: L:T154X_swanim_tu154b2_custom_nvu_s2_plus_cap 
+#  - get: L:T154X_swanim_tu154b2_custom_nvu_z1_minus_cap 
+#  - get: L:T154X_swanim_tu154b2_custom_nvu_z1_next_minus_cap 
+#  - get: L:T154X_swanim_tu154b2_custom_nvu_z1_next_plus_cap 
+#  - get: L:T154X_swanim_tu154b2_custom_nvu_z1_plus_cap 
+#  - get: L:T154X_swanim_tu154b2_custom_nvu_z2_minus_cap 
+#  - get: L:T154X_swanim_tu154b2_custom_nvu_z2_next_minus_cap 
+#  - get: L:T154X_swanim_tu154b2_custom_nvu_z2_next_plus_cap 
+#  - get: L:T154X_swanim_tu154b2_custom_nvu_z2_plus_cap 
+
+  - get: K:AUTOPILOT_MASTER
+  - get: K:AUTOPILOT_DISENGAGE_SET
+  - get: K:AUTOPILOT_OFF
+  - get: K:AUTOPILOT_DISENGAGE_TOGGLE
+
+  - get: L:T154_SYNC_VBE_L_PRESS
+  - get: L:T154_SYNC_VBE_R_PRESS
+  - get: L:T154_SYNC_VBE_L_ALT
+  - get: L:T154_SYNC_VBE_R_ALT
+  - get: L:T154_SYNC_VBE_L_FT
+  - get: L:T154_SYNC_VBE_R_FT
+
+ignore:
+  - A:GENERAL ENG THROTTLE LEVER POSITION:1, Position 16k
+  - A:GENERAL ENG THROTTLE LEVER POSITION:2, Position 16k
+  - A:GENERAL ENG THROTTLE LEVER POSITION:3, Position 16k
+  
+  
