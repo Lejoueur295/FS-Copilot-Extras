@@ -47,29 +47,29 @@ class RemotePointer {
     }
 
     // The aircraft also draws the other pilot's cursor, stuck where it last was. We draw the moving one, so the
-    // stuck one goes out of the way: on their ND for the A350 (3), hidden for the A380 (0). Only while they're
-    // really there, and never while this pilot is on the other side's screens: flying alone it kept jumping off
-    // the MFD every 3 seconds, right in the middle of a dropdown.
+    // stuck one gets hidden (0). Only while they're really there, and never while this pilot is on the other side's
+    // screens: we used to put it on 3, the upper ECAM, so flying alone it jumped up there every 3 seconds.
     static parkOther(a380) {
         if (window.__fscParkTimer) return;
-        const park = a380 ? 0 : 3;
         window.__fscParkTimer = setInterval(() => {
             if (!RemotePointer._since('L:FSC_REMOTE_AT', 30000) || RemotePointer._since('L:FSC_OTHER_SIDE_AT', 60000)) return;
             const other = RemotePointer.ownVar() === 'L:INI_CPT_CURSOR_SCREEN' ? 'L:INI_FO_CURSOR_SCREEN' : 'L:INI_CPT_CURSOR_SCREEN';
-            if (RemotePointer._get(other) !== park) try { SimVar.SetSimVarValue(other, 'number', park); } catch (e) { }
+            if (RemotePointer._get(other) !== 0) try { SimVar.SetSimVarValue(other, 'number', 0); } catch (e) { }
         }, a380 ? 250 : 3000);
     }
 
-    // Every display is its own page, so they tell each other through these.
+    // Every display is its own page, so they tell each other through these. In seconds: the sim reads a value as big
+    // as Date.now() back as 0.
     static _mark(name) {
         const now = Date.now();
         if (now - (RemotePointer[name] || 0) < 500) return;
         RemotePointer[name] = now;
-        try { SimVar.SetSimVarValue(name, 'number', now); } catch (e) { }
+        try { SimVar.SetSimVarValue(name, 'number', now / 1000); } catch (e) { }
     }
 
     static _since(name, ms) {
-        const at = RemotePointer._get(name);
+        let at = 0;
+        try { at = SimVar.GetSimVarValue(name, 'number') * 1000; } catch (e) { }
         return at > 0 && Math.abs(Date.now() - at) < ms;
     }
 
@@ -94,8 +94,7 @@ class RemotePointer {
         const name = RemotePointer.ownVar();
         let left = 10;
         const tick = () => {
-            const replayed = RemotePointer._get('L:FSC_REPLAY_AT');
-            if (replayed > 0 && Date.now() - replayed < 1500) return;
+            if (RemotePointer._since('L:FSC_REPLAY_AT', 1500)) return;
             const v = RemotePointer._get(name);
             if (v > 0) try { SimVar.SetSimVarValue('L:FSC_OWN_CURSOR', 'number', v); } catch (e) { }
             if (--left > 0) setTimeout(tick, 100);
@@ -105,7 +104,7 @@ class RemotePointer {
 
     // After a replayed click: whenever the cursor leaves this pilot's screen in the next 1.5 s, it's put back.
     static restoreOwn() {
-        try { SimVar.SetSimVarValue('L:FSC_REPLAY_AT', 'number', Date.now()); } catch (e) { }
+        try { SimVar.SetSimVarValue('L:FSC_REPLAY_AT', 'number', Date.now() / 1000); } catch (e) { }
         const name = RemotePointer.ownVar();
         let left = 15;
         const tick = () => {
