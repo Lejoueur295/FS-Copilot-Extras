@@ -17,6 +17,16 @@ public sealed class GitHubPage(HttpClient http, string key, string api = "https:
     public async Task<bool> CanWrite(string repository) =>
         (await Send(HttpMethod.Get, $"/repos/{repository}"))["permissions"]?["push"]?.GetValue<bool>() == true;
 
+    // A branch to try things on: made from main the first time. The app only looks at main.
+    public async Task<bool> MakeBranch(string repository, string branch)
+    {
+        var there = (await Send(HttpMethod.Get, $"/repos/{repository}/git/matching-refs/heads/{branch}")).AsArray();
+        if (there.Any(r => (string?)r!["ref"] == $"refs/heads/{branch}")) return false;
+        var main = (string)(await Send(HttpMethod.Get, $"/repos/{repository}/git/ref/heads/main"))["object"]!["sha"]!;
+        await Send(HttpMethod.Post, $"/repos/{repository}/git/refs", new JsonObject { ["ref"] = $"refs/heads/{branch}", ["sha"] = main });
+        return true;
+    }
+
     public async Task<Snapshot> Look(string repository, string branch)
     {
         var commit = (string)(await Send(HttpMethod.Get, $"/repos/{repository}/git/ref/heads/{branch}"))["object"]!["sha"]!;

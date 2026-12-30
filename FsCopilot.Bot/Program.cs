@@ -56,7 +56,8 @@ try
     var set = Read();
     var page = new GitHubPage(http, keys.GitHub);
     if (!await page.CanWrite(set.Repository)) return Stop($"the GitHub key can't write to {set.Repository}, it needs \"Contents: Read and write\"");
-    Log($"GitHub: {set.Repository}");
+    if (await page.MakeBranch(set.Repository, set.Branch)) Log($"Made the branch {set.Branch} on GitHub");
+    Log($"GitHub: {set.Repository}, {(set.Branch == "main" ? "main: what is published goes to every pilot" : $"branch {set.Branch}: only a test, no pilot gets this")}");
     if (set.PublishBy is not { Length: > 0 }) Log("publish_by is empty in settings.yaml: nobody can use /publish");
     if (set.RocketBy is not { Length: > 0 }) Log("rocket_by is empty in settings.yaml: no 🚀 counts");
 

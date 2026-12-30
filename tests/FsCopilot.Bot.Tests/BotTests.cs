@@ -260,6 +260,16 @@ public sealed class BotTests : IDisposable
     }
 
     [Fact]
+    public async Task A_test_branch_is_made_once_and_main_never()
+    {
+        var page = new GitHubPage(new HttpClient(), "secret", _there.At + "/g");
+        Assert.False(await page.MakeBranch("me/page", "main"));
+        Assert.True(await page.MakeBranch("me/page", "bot-test"));
+        Assert.False(await page.MakeBranch("me/page", "bot-test"));
+        Assert.Equal(["main", "bot-test2", "bot-test"], _there.Branches);
+    }
+
+    [Fact]
     public async Task Files_come_only_from_discord() =>
         await Assert.ThrowsAsync<InvalidOperationException>(() => new Discord(new HttpClient(), "", _log.Add).Download("https://example.com/a.yaml", 10));
 

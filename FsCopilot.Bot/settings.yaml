@@ -16,6 +16,7 @@ publish_by: []
 rocket_by: []
 
 repository: Lejoueur295/FS-Copilot-Extras
+# pilots get what is on main. Another name (bot-test) is made on GitHub and only for trying things
 branch: main
 
 # profiles a 🚀 never replaces. Aircraft with an Extras file are already safe without being listed

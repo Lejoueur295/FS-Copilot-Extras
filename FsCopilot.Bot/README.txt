@@ -37,6 +37,9 @@ Setup, once
 
 5. Start FsCopilotBot.exe again. It shows a link: an admin of the Discord server has to open it to let the bot in.
 
+Trying it first: put your own Discord server and channels in settings.yaml (normal text channels work too) and
+"branch: bot-test". The bot makes that branch on GitHub, and pilots only get what is on main.
+
 The bot only works while it runs, so leave the window open (or put it on a small server).
 What it does is in bot.log. Never share keys.txt: with it anybody can change the page.
 

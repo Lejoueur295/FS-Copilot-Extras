@@ -12,7 +12,7 @@ public sealed class Pretend : IDisposable
     private readonly HttpListener _web = new();
     public readonly string At;
     public readonly Dictionary<string, string> Repo = [];
-    public readonly List<string> Commits = [], Said = [], Order = [];
+    public readonly List<string> Branches = ["main", "bot-test2"], Commits = [], Said = [], Order = [];
     public readonly Dictionary<string, JsonObject> Posts = [];
     public readonly Dictionary<string, string> Parents = [], Files = [];
     public readonly List<JsonObject> Heard = [];
@@ -98,6 +98,8 @@ public sealed class Pretend : IDisposable
                     Assert.False((bool)json!["force"]!);
                     foreach (var f in _tree!) Repo[(string)f!["path"]!] = (string)f["content"]!;
                     _head++; Commits.Add(_message); Order.Add("commit"); break;
+                case ("GET", ["g", "repos", _, _, "git", "matching-refs", "heads", var start]): answer = new JsonArray(Branches.Where(b => b.StartsWith(start)).Select(b => (JsonNode)new JsonObject { ["ref"] = "refs/heads/" + b }).ToArray()).ToJsonString(); break;
+                case ("POST", ["g", "repos", _, _, "git", "refs"]): Assert.Equal($"c{_head}", (string?)json!["sha"]); Branches.Add(((string)json["ref"]!)["refs/heads/".Length..]); status = 201; break;
                 case ("GET", ["g", "user"]): answer = "{\"login\":\"me\",\"id\":77,\"email\":\"private@example.com\"}"; break;
                 case ("GET", ["g", "repos", _, _]): answer = "{\"permissions\":{\"push\":true}}"; break;
                 default: status = 404; break;
