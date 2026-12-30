@@ -146,6 +146,7 @@ sealed class Program
                     services.AddSingleton<SetupViewModel>();
                     services.AddSingleton<LoginViewModel>();
                     services.AddSingleton(new Updater("http://p2p.fscopilot.com:2320"));
+                    services.AddSingleton(new GitHubProfiles(new HttpClient { Timeout = TimeSpan.FromSeconds(15) }, AppContext.BaseDirectory, App.Version));
 
                     if (!isDev)
                     {
@@ -235,6 +236,7 @@ sealed class Program
                                 sp.GetRequiredService<MasterSwitch>(),
                                 sp.GetRequiredService<Coordinator>(),
                                 sp.GetRequiredService<Updater>(),
+                                sp.GetRequiredService<GitHubProfiles>(),
                                 sp.GetRequiredService<PanelServer>(),
                                 sp.GetRequiredService<ShareViewModel>(),
                                 sp.GetRequiredService<EnvironmentSync>(),

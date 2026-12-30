@@ -1,0 +1,131 @@
+namespace FsCopilot.Tests;
+
+using System.Net;
+using System.Text;
+using Xunit;
+
+// Our profiles come from the GitHub page, with everything that belongs to them.
+public sealed class GitHubProfilesTests : IDisposable
+{
+    private const string Profile = "Definitions/A350.yaml", Extras = "Extras/A350.yaml", Module = "Definitions/modules/fuel.yaml";
+    private readonly string _folder = Directory.CreateTempSubdirectory("fsc-profiles").FullName;
+    private readonly Dictionary<string, string> _page = new()
+    {
+        ["FsCopilot/FsCopilot.csproj"] = "<Project><Version>1.5.1</Version></Project>",
+        [Profile] = "include:\n  - modules/fuel.yaml\n  - modules/gone.yaml\n  - ../../evil.yaml\nshared:\n  - get: L:A\n",
+        [Module] = "shared:\n  - get: L:FUEL\n",
+        [Extras] = "name: A350\naircraft: A350\n",
+        ["Definitions/screens.yaml"] = "- aircraft: A350\n"
+    };
+    private bool _offline;
+
+    private sealed class Page(GitHubProfilesTests test) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            if (test._offline) throw new HttpRequestException("offline");
+            const string start = "https://raw.githubusercontent.com/Lejoueur295/FS-Copilot-Extras/main/";
+            var url = Uri.UnescapeDataString(request.RequestUri!.AbsoluteUri);
+            Assert.StartsWith(start, url);
+            Assert.DoesNotContain("evil", url);
+            return Task.FromResult(test._page.TryGetValue(url[start.Length..], out var text)
+                ? new HttpResponseMessage { Content = new ByteArrayContent(Encoding.UTF8.GetBytes(text)) }
+                : new HttpResponseMessage(HttpStatusCode.NotFound));
+        }
+    }
+
+    private GitHubProfiles New(string version = "1.5.1") => new(new HttpClient(new Page(this)), _folder, version);
+    private async Task<string[]> Newer(string version = "1.5.1") =>
+        (await New(version).Check("A350", "A350.yaml", CancellationToken.None)).Select(f => f.RelativePath).Order().ToArray();
+    private string At(string path) => Path.Combine(_folder, path);
+    private void Put(string path, string text)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(At(path))!);
+        File.WriteAllText(At(path), text);
+    }
+    private void Install()
+    {
+        foreach (var (path, text) in _page.Where(p => p.Key.EndsWith(".yaml"))) Put(path, text.Replace("\n", "\r\n"));
+    }
+
+    public void Dispose() => Directory.Delete(_folder, true);
+
+    [Fact]
+    public async Task Same_files_with_other_line_ends_are_not_new()
+    {
+        Install();
+        Assert.Empty(await Newer());
+    }
+
+    [Theory]
+    [InlineData(Profile)]
+    [InlineData(Extras)]
+    [InlineData(Module)]
+    public async Task A_change_on_the_page_is_offered_and_saved(string path)
+    {
+        Install();
+        Assert.Empty(await Newer());
+        _page[path] += "# changed\n";
+        Assert.Equal([path], await Newer());
+
+        Assert.True(New().Save(await New().Check("A350", "A350.yaml", CancellationToken.None)));
+        Assert.Equal(_page[path], File.ReadAllText(At(path)));
+        Assert.False(File.Exists(At(path) + ".mine"));
+        Assert.Empty(await Newer());
+    }
+
+    [Fact]
+    public async Task A_pilots_own_change_is_not_offered_and_not_lost()
+    {
+        Install();
+        Assert.Empty(await Newer());
+        Put(Extras, "name: A350\naircraft: A350\n# mine\n");
+        Assert.Empty(await Newer());
+
+        _page[Extras] += "# theirs\n";
+        Assert.Equal([Extras], await Newer());
+        Assert.True(New().Save(await New().Check("A350", "A350.yaml", CancellationToken.None)));
+        Assert.Contains("# theirs", File.ReadAllText(At(Extras)));
+        Assert.Contains("# mine", File.ReadAllText(At(Extras) + ".mine"));
+    }
+
+    [Fact]
+    public async Task Files_for_another_app_version_are_left_alone()
+    {
+        Install();
+        _page[Profile] += "# changed\n";
+        Assert.Empty(await Newer("1.5.0"));
+        Assert.NotEmpty(await Newer());
+    }
+
+    [Fact]
+    public async Task Missing_files_are_offered()
+    {
+        Assert.Equal([Profile, Module, "Definitions/screens.yaml", Extras], await Newer());
+    }
+
+    [Fact]
+    public async Task No_internet_or_no_profile_there_means_nothing_new()
+    {
+        Install();
+        _offline = true;
+        Assert.Empty(await Newer());
+        _offline = false;
+        _page.Remove(Extras);
+        _page[Profile] += "# changed\n";
+        Assert.Empty(await Newer());
+    }
+
+    [Fact]
+    public async Task A_broken_Extras_file_changes_nothing()
+    {
+        Install();
+        Assert.Empty(await Newer());
+        _page[Profile] += "# changed\n";
+        _page[Extras] = "name: A350\naircraft: A350\nnot_a_word: 1\n";
+        var before = File.ReadAllText(At(Profile));
+        Assert.False(New().Save(await New().Check("A350", "A350.yaml", CancellationToken.None)));
+        Assert.Equal(before, File.ReadAllText(At(Profile)));
+        Assert.Empty(Directory.GetFiles(_folder, "*.new", SearchOption.AllDirectories));
+    }
+}

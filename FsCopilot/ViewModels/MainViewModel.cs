@@ -260,6 +260,7 @@ public class MainViewModel : ReactiveObject, IDisposable
         MasterSwitch masterSwitch,
         Coordinator coordinator,
         Updater updater,
+        GitHubProfiles github,
         PanelServer panels,
         ShareViewModel share,
         EnvironmentSync environmentSync,
@@ -316,9 +317,14 @@ public class MainViewModel : ReactiveObject, IDisposable
 
         definitions
             .Where(defs => defs != null)
-            .SelectMany(defs => Observable.FromAsync(ct => updater.Check(defs!.Name, ct))
-                .Select(updatedAt => updatedAt != null && updatedAt > defs!.UpdatedAt
-                    && Updater.CanUpdateProfile(ExtraAircraft.All, defs.Name)))
+            .Select(defs => Observable.FromAsync(async ct =>
+            {
+                if (!Updater.CanUpdateProfile(ExtraAircraft.All, defs!.Name))
+                    return (await github.Check(defs.Name, ExtrasFile(defs.Name), ct)).Count > 0;
+                var updatedAt = await updater.Check(defs.Name, ct);
+                return updatedAt != null && updatedAt > defs.UpdatedAt;
+            }))
+            .Switch()
             .ObserveOn(RxApp.MainThreadScheduler)
             .Subscribe(updateAvailable => NewProfileAvailable = updateAvailable).DisposeWith(_d);
 
@@ -529,7 +535,18 @@ public class MainViewModel : ReactiveObject, IDisposable
         {
             if (definitions.Value == null) return;
             var name = definitions.Value.Name;
-            if (!Updater.CanUpdateProfile(ExtraAircraft.All, name)) return;   // an Extras file may have been added since
+            if (!Updater.CanUpdateProfile(ExtraAircraft.All, name))
+            {
+                var files = await github.Check(name, ExtrasFile(name), ct);
+                if (files.Count == 0 || !github.Save(files))
+                {
+                    Announcer.Say("Profile download failed.");
+                    return;
+                }
+                definitions.OnNext(FenixAirbusSupport.LoadProfile(name));
+                Announcer.Say("Profile updated.");
+                return;
+            }
             var cfg = await updater.Download(name, ct);
             if (cfg == null)
             {
@@ -541,6 +558,11 @@ public class MainViewModel : ReactiveObject, IDisposable
             Announcer.Say("Profile updated.");
         });
     }
+
+    // The Extras file that goes with a profile. The Fenix one isn't found by aircraft name.
+    private static string? ExtrasFile(string profile) =>
+        (FenixAirbusSupport.IsSupportedAircraft(profile) || profile == FenixAirbusSupport.SharedDefinitionName
+            ? ExtraAircraft.WithProgram("fenix") : ExtraAircraft.For(profile))?.Source;
 
     public void Dispose() => _d.Dispose();
 

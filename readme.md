@@ -321,7 +321,7 @@ In short; [CREDITS.md](CREDITS.md) has the who, what, how and why for each.
 
 [3617luke](https://github.com/3617luke/FsCopilot) holds two of Yury's commits that upstream already has. The forks by harrycollin, art-drobanov, coisasgamer4, kpolkowski, grzegorzkibitz, demendet and lLeolau, and code-dev1324's FsCopilot-V2, have no changes of their own.
 
-**Updates:** the app tells you when there is a new release on this page. Aircraft with a file in `Extras` keep the profile that came with it, all the others can still be updated from the public FS Copilot profile server.
+**Updates:** the app tells you when there is a new release on this page. Profiles of aircraft with a file in `Extras` are updated from this page: when `main` has a newer one, **Download** in the app gets the profile and its Extras file together. You both need the same ones, so both press it. All the others are still updated from the public FS Copilot profile server.
 
 ### Building and testing
 
