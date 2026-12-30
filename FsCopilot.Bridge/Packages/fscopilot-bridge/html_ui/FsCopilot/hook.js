@@ -25,7 +25,8 @@ class RemotePointer {
 
     // The A350's cursors: the F/O's (a circle around a cross) on the F/O's own screens and the right half of the
     // lower centre screen (the F/O's MFD), the captain's (two chevrons) on all the others. As in the aircraft, a
-    // screen shows it only once it has been clicked: until then the other pilot's pointer is a plain arrow.
+    // screen shows it only once it has been clicked (the FMS from the start): until then the other pilot's pointer
+    // is a plain arrow.
     static screenCode(key, x) {
         const m = /^DU_A3([58])0_(\d)$/.exec(String(key || ''));
         if (!m) return 0;
@@ -47,15 +48,108 @@ class RemotePointer {
     }
 
     // The aircraft also draws the other pilot's cursor, stuck where it last was. We draw the moving one, so the
-    // stuck one gets hidden (0). Only while they're really there, and never while this pilot is on the other side's
-    // screens: we used to put it on 3, the upper ECAM, so flying alone it jumped up there every 3 seconds.
-    static parkOther(a380) {
+    // stuck one has to go, but only while they're really there. On the A380 0 takes it away, unless this pilot is
+    // using the other side's screens. We used to put it on 3, on the A350 that's the upper ECAM.
+    static parkOther() {
         if (window.__fscParkTimer) return;
         window.__fscParkTimer = setInterval(() => {
-            if (!RemotePointer._since('L:FSC_REMOTE_AT', 30000) || RemotePointer._since('L:FSC_OTHER_SIDE_AT', 60000)) return;
+            if (!RemotePointer._since('L:FSC_REMOTE_AT', 30000) || RemotePointer._since('L:FSC_OTHER_SIDE_AT', 20000)) return;
             const other = RemotePointer.ownVar() === 'L:INI_CPT_CURSOR_SCREEN' ? 'L:INI_FO_CURSOR_SCREEN' : 'L:INI_CPT_CURSOR_SCREEN';
             if (RemotePointer._get(other) !== 0) try { SimVar.SetSimVarValue(other, 'number', 0); } catch (e) { }
-        }, a380 ? 250 : 3000);
+        }, 250);
+    }
+
+    // The A350 needs its cursor for clicks: with 0 the next one only brings it back, with an animation. So there it
+    // stays on, and we move it just below the screen, out of sight. This pilot's own mouse moves the same cursor on
+    // the other side's screens: that one is hidden too while the other pilot's mouse is on that screen.
+    static hideOther(instrument, key, moves) {
+        const other = (x) => { const slot = RemotePointer.slotOf(key(), x); return !!slot && slot.name !== RemotePointer.ownVar(); };
+        let hide = false, moved = true, down = false, busy = 0, ownAt = 0, x = 0.75;
+        const away = () => {
+            if (!hide || !moved || Date.now() < busy) return;
+            const r = instrument.getBoundingClientRect();
+            const target = document.elementFromPoint(r.left + x * r.width, r.top + r.height / 2);
+            if (!target || !instrument.contains(target)) return;
+            moved = false;
+            put(target, r.left + x * r.width, r.top + r.height * 1.3);
+        };
+        const put = (target, px, py) => {
+            const ev = new MouseEvent('mousemove', {bubbles: true, cancelable: true, composed: true, view: window,
+                clientX: Math.round(px), clientY: Math.round(py)});
+            ev.selfEmit = ev.fscAway = true;
+            target.dispatchEvent(ev);
+        };
+        const seen = (ev) => {
+            if (ev.fscAway || !instrument.contains(ev.target)) return;
+            const r = instrument.getBoundingClientRect();
+            const at = (ev.clientX - r.left) / (r.width || 1);
+            // Not during a click: the aircraft handles it a moment later, at the place the mouse is then.
+            const now = Date.now();
+            if (ev.type === 'mouseup' && down) { busy = now + 130; down = false; }
+            if (!other(at)) return;
+            if (ev.type === 'mousedown') {
+                down = true;
+                if (!ev.selfEmit && hide) put(ev.target, ev.clientX, ev.clientY);   // back under the mouse first
+            }
+            if (down) busy = now + 1500;
+            if (!ev.selfEmit) ownAt = now;
+            if (now >= busy && hide && !ev.selfEmit && ev.type === 'mousemove') {
+                // The aircraft doesn't get this one, or the circle shows for a frame at every move. The other pilot does.
+                ev.stopPropagation();
+                if (moves) moves(ev);
+                return;
+            }
+            moved = true;
+            if (now >= busy) setTimeout(away, 0);
+        };
+        ['mousemove', 'mousedown', 'mouseup'].forEach((type) => document.addEventListener(type, seen, true));
+        window.__fscParkTimer = setInterval(() => {
+            x = /_4$/.test(key()) ? (other(0.75) ? 0.75 : 0.25) : 0.5;
+            const theirs = RemotePointer._get('L:FSC_REMOTE_ON') === RemotePointer.screenCode(key(), x);
+            hide = other(x) && RemotePointer._since('L:FSC_REMOTE_AT', 30000) && (theirs || Date.now() - ownAt > 20000);
+            away();
+        }, 250);
+    }
+
+    // Whose cursor a click here takes, and its number: 1 is the ND, 2 the FMS. The A350 only, and only the screens
+    // that belong to one side.
+    static slotOf(key, x) {
+        const at = {10: ['CPT', 1], 20: ['FO', 1], 41: ['CPT', 2], 42: ['FO', 2]}[RemotePointer.screenCode(key, x)];
+        return at ? {name: 'L:INI_' + at[0] + '_CURSOR_SCREEN', no: at[1]} : null;
+    }
+
+    // In the A350 the first click on a screen without the cursor only brings the cursor there, the next one does
+    // something. Clicks from both pilots move the cursors here, so before the other pilot's click it's put where
+    // they had it.
+    static makeReady(key, m) {
+        const slot = RemotePointer.slotOf(key, Pointer.startX(m));
+        if (!slot) return;
+        const set = (name, v) => { try { SimVar.SetSimVarValue(name, 'number', v); } catch (e) { } };
+        if (slot.name === RemotePointer.ownVar()) {
+            // on this pilot's side it always works, repeatOwn does the same over there
+            if (!RemotePointer._get('L:FSC_OWN_CURSOR')) set('L:FSC_OWN_CURSOR', RemotePointer._get(slot.name));
+            set(slot.name, slot.no);
+            return;
+        }
+        const had = RemotePointer._get('L:FSC_THEIR_CURSOR') || 2;
+        set(slot.name, had === slot.no ? slot.no : 0);
+        set('L:FSC_THEIR_CURSOR', slot.no);
+    }
+
+    // This pilot's click on a screen of the other side always works over there. Here it's lost when the cursor was
+    // on another screen, so it's made once more, with the cursor in place (it has to be there before the press).
+    static repeatOwn(key, m, pointer) {
+        const slot = RemotePointer.slotOf(key, m.nx);
+        if (!slot || slot.name === RemotePointer.ownVar() || RemotePointer.cursorAtDown === slot.no) return;
+        try { SimVar.SetSimVarValue(slot.name, 'number', slot.no); } catch (e) { }
+        setTimeout(() => { try { pointer._replayPress(m, () => { }); } catch (e) { } }, 100);
+    }
+
+    // Session over: the next pilot starts with their cursor on the FMS again.
+    static forget() {
+        ['L:FSC_THEIR_CURSOR', 'L:FSC_REMOTE_CURSOR', 'L:FSC_REMOTE_AT', 'L:FSC_REMOTE_ON'].forEach((name) => {
+            try { if (RemotePointer._get(name)) SimVar.SetSimVarValue(name, 'number', 0); } catch (e) { }
+        });
     }
 
     // Every display is its own page, so they tell each other through these. In seconds: the sim reads a value as big
@@ -81,6 +175,9 @@ class RemotePointer {
             const code = RemotePointer.screenCode(key(), (ev.clientX - r.left) / (r.width || 1));
             const own = RemotePointer.ownVar() === 'L:INI_FO_CURSOR_SCREEN' ? 'fo' : 'cpt';
             if (code && RemotePointer.sideOf(code) !== own) RemotePointer._mark('L:FSC_OTHER_SIDE_AT');
+            if (ev.type !== 'mousedown') return;
+            const slot = RemotePointer.slotOf(key(), (ev.clientX - r.left) / (r.width || 1));
+            RemotePointer.cursorAtDown = slot ? RemotePointer._get(slot.name) : 0;
         };
         document.addEventListener('mousemove', seen, true);
         document.addEventListener('mousedown', seen, true);
@@ -133,6 +230,8 @@ class RemotePointer {
         if (!code) return 'arrow';
         let selected = 0;
         try { selected = Math.round(SimVar.GetSimVarValue('L:FSC_REMOTE_CURSOR', 'number')); } catch (e) { }
+        // No click yet: the A350's cursors start on the FMS.
+        if (!selected && (code === 41 || code === 42)) selected = code;
         if (selected !== code) return 'arrow';
         // The A380's own cursors (two corners) on its displays, the A350's elsewhere.
         return RemotePointer.sideOf(code) + (code >= 800 ? '380' : '');
@@ -147,6 +246,8 @@ class RemotePointer {
     update(label, x, y, type) {
         if (typeof x !== 'number' || typeof y !== 'number') return;
         RemotePointer._mark('L:FSC_REMOTE_AT');
+        const on = RemotePointer.screenCode(this.key ? this.key() : '', x);
+        if (on && RemotePointer._get('L:FSC_REMOTE_ON') !== on) try { SimVar.SetSimVarValue('L:FSC_REMOTE_ON', 'number', on); } catch (e) { }
 
         const style = this._wantedStyle(x);
         if (this._el && (this._style !== style || (style.endsWith('380') && this._k !== RemotePointer.tune('L:FSC_CURSOR_SCALE', 1)))) {
@@ -903,6 +1004,7 @@ class Hook {
                 if (msg.seat && /^iniEfbA350V2_/.test(this.key)) this._setSeat(instrument, channel, msg.seat);
                 if (/^iniEfbA350V2_/.test(this.key)) this._syncFailures(instrument, channel);
             } else if (msg.t === 'state') {
+                if (msg.sync === 'none' && this._sync === 'live') RemotePointer.forget();
                 this._sync = msg.sync;
                 this._role = msg.role;
                 window.__fscSync = msg.sync;
@@ -976,7 +1078,8 @@ class Hook {
         pointer.key = () => this.key;
         this._glass = !!gauge;
         if (this._glass && /^DU_A3[58]0/.test(family)) {
-            RemotePointer.parkOther(family === 'DU_A380');
+            if (family === 'DU_A380') RemotePointer.parkOther();
+            else RemotePointer.hideOther(instrument, () => this.key, (ev) => events._onMouseMove(ev));
             RemotePointer.watchOwn(instrument, () => this.key);
         }
         this._remote = pointer;
@@ -1598,7 +1701,10 @@ class Hook {
                 const ini = this._glass && !this._wasm;     // the iniBuilds cursors, not another aircraft's
                 this._pointer.onCapture((m) => {
                     this._pointerAt = Date.now();
-                    if (ini && m.k === 'press' && !Pointer.isKey(m)) RemotePointer.rememberOwn();
+                    if (ini && m.k === 'press' && !Pointer.isKey(m)) {
+                        RemotePointer.rememberOwn();
+                        if (this._sync === 'live') RemotePointer.repeatOwn(this.key, m, this._pointer);
+                    }
                     // Test mode only: this PC's own MFD click selects the screen for the mirrored cursor. A380:
                     // each pilot has a whole MFD, so the replay (on the other MFD) selects it, selecting here too
                     // would move the cursor away and back with every click.
@@ -1613,6 +1719,7 @@ class Hook {
                 this._pointer.onReplay((m) => {
                     this._pointerAt = Date.now();
                     this._logClick(channel, 'replayed', m);
+                    if (ini && !Pointer.isKey(m) && !Pointer.isText(m)) RemotePointer.makeReady(this.key, m);
                     if (ini) RemotePointer.selectBy(this.key, m);
                     if (ini && (m.k === 'press' || m.k === 'drag') && !Pointer.isKey(m)) RemotePointer.restoreOwn();
                     if (this._glass && this._remote && m.k === 'press' && !Pointer.isKey(m)) {
