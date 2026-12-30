@@ -3,6 +3,7 @@
 using System.IO.Compression;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using FsCopilot.Simulation;
 
 public sealed class Updater(string baseAddress)
 {
@@ -85,13 +86,17 @@ public sealed class Updater(string baseAddress)
         return [];
     }
 
-    /// <summary>The GitHub project ("owner/name") whose releases are offered as updates. Empty: never asks.</summary>
-    private const string Repository = "";
+    // The GitHub page whose releases are offered as updates.
+    private const string Repository = "Lejoueur295/FS-Copilot-Extras";
+
+    // Aircraft with an Extras file keep the profile that came with it, the public one doesn't know about that file.
+    // The public Fenix profile would also send the MCDU keys twice. All the others can be updated from the server.
+    public static bool CanUpdateProfile(IEnumerable<ExtraAircraft> extras, string aircraft) =>
+        !FenixAirbusSupport.IsSupportedAircraft(aircraft) && aircraft != FenixAirbusSupport.SharedDefinitionName
+        && ExtraAircraft.Pick(extras, aircraft) is null;
 
     public async Task<GitHubReleaseInfo?> CheckForUpdateAsync(string version, CancellationToken ct)
     {
-#pragma warning disable CS0162 // unreachable while Repository is a filled in constant (or empty)
-        if (Repository.Length == 0) return null;
         var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{Repository}/releases/latest");
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
         request.Headers.UserAgent.ParseAdd("FS-Copilot-Updater");

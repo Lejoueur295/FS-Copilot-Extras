@@ -318,8 +318,7 @@ public class MainViewModel : ReactiveObject, IDisposable
             .Where(defs => defs != null)
             .SelectMany(defs => Observable.FromAsync(ct => updater.Check(defs!.Name, ct))
                 .Select(updatedAt => updatedAt != null && updatedAt > defs!.UpdatedAt
-                    // Fenix: the public profile also sends the MCDU keys, which would double them here.
-                    && defs.Name != FenixAirbusSupport.SharedDefinitionName))
+                    && Updater.CanUpdateProfile(ExtraAircraft.All, defs.Name)))
             .ObserveOn(RxApp.MainThreadScheduler)
             .Subscribe(updateAvailable => NewProfileAvailable = updateAvailable).DisposeWith(_d);
 
@@ -530,6 +529,7 @@ public class MainViewModel : ReactiveObject, IDisposable
         {
             if (definitions.Value == null) return;
             var name = definitions.Value.Name;
+            if (!Updater.CanUpdateProfile(ExtraAircraft.All, name)) return;   // an Extras file may have been added since
             var cfg = await updater.Download(name, ct);
             if (cfg == null)
             {
