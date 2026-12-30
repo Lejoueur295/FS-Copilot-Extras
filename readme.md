@@ -8,7 +8,7 @@
 > - **Downloads:** [Releases](../../releases)
 > - **Licence:** MIT, like the original.
 
-# 🛫 FS Copilot, extended for airliners, business jets and the C-17
+# 🛫 FS Copilot, with some extras
 
 **FS Copilot** lets several pilots fly the same aircraft together in **Microsoft Flight Simulator 2024**. This version
 goes further for the aircraft below: flying together, flight computers, displays, tablets and weights are shared too.
