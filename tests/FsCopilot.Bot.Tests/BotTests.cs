@@ -32,15 +32,14 @@ public sealed class BotTests : IDisposable
 
     public void Dispose() { _there.Dispose(); System.IO.File.Delete(_memory); }
 
-    private Task Command(JsonObject file, string who = "7", string parent = CommandForum, JsonObject? second = null, string role = "1")
+    private Task Command(JsonObject file, string who = "7", string parent = CommandForum, string role = "1", string name = "publish-profile")
     {
         var files = new JsonObject { ["1"] = file };
-        if (second is not null) files["2"] = second;
         return _bot.Happened("INTERACTION_CREATE", new JsonObject
         {
             ["type"] = 2, ["id"] = "5", ["token"] = "tok", ["channel_id"] = "21", ["channel"] = new JsonObject { ["parent_id"] = parent },
             ["member"] = new JsonObject { ["user"] = new JsonObject { ["id"] = who }, ["roles"] = new JsonArray(role) },
-            ["data"] = new JsonObject { ["name"] = "publish", ["resolved"] = new JsonObject { ["attachments"] = files } }
+            ["data"] = new JsonObject { ["name"] = name, ["resolved"] = new JsonObject { ["attachments"] = files } }
         });
     }
 
@@ -67,12 +66,16 @@ public sealed class BotTests : IDisposable
     }
 
     [Fact]
-    public async Task Profile_and_extras_go_in_one_commit()
+    public async Task Each_command_only_takes_its_own_kind()
     {
-        await Command(_there.File("microsoft_pc24.yaml", Newer), second: _there.File("my_pc24.yaml", "name: PC-24\naircraft: microsoft_pc24\nweights: yes\n"));
-        Assert.Equal("✅ Profile microsoft_pc24 and Extras file microsoft-pc24 published by <@7>", Assert.Single(_there.Said));
-        Assert.Single(_there.Commits);
-        Assert.Contains("weights: yes", _there.Repo["Extras/microsoft-pc24.yaml"]);
+        const string extras = "name: PC-24\naircraft: microsoft_pc24\nweights: yes\n";
+        await Command(_there.File("my_pc24.yaml", extras));
+        await Command(_there.File("microsoft_pc24.yaml", Newer), name: "publish-extras");
+        Assert.Equal(["❌ my_pc24 is an Extras file, use /publish-extras.", "❌ microsoft_pc24 is a profile, use /publish-profile."], _there.Said);
+        Assert.Empty(_there.Commits);
+        await Command(_there.File("my_pc24.yaml", extras), name: "publish-extras");
+        Assert.Equal("✅ Extras file microsoft-pc24 published by <@7>", _there.Said[2]);
+        Assert.Equal(extras, _there.Repo["Extras/microsoft-pc24.yaml"]);
         Assert.DoesNotContain("Extras/my_pc24.yaml", _there.Repo.Keys);
     }
 
@@ -87,6 +90,36 @@ public sealed class BotTests : IDisposable
         _set.PublishBy = ["1"];
         await Command(_there.File("microsoft_pc24.yaml", Newer), who: "6");
         Assert.Single(_there.Commits);
+    }
+
+    private Task RightClick(string who, string name, params JsonObject[] files) => _bot.Happened("INTERACTION_CREATE", new JsonObject
+    {
+        ["type"] = 2, ["id"] = "5", ["token"] = "tok", ["channel_id"] = "21", ["channel"] = new JsonObject { ["parent_id"] = CommandForum },
+        ["member"] = new JsonObject { ["user"] = new JsonObject { ["id"] = who }, ["roles"] = new JsonArray() },
+        ["data"] = new JsonObject
+        {
+            ["name"] = name, ["type"] = 3, ["target_id"] = "1234",
+            ["resolved"] = new JsonObject { ["messages"] = new JsonObject { ["1234"] = new JsonObject { ["id"] = "1234", ["author"] = new JsonObject { ["id"] = "55" }, ["attachments"] = new JsonArray(files) } } }
+        }
+    });
+
+    [Fact]
+    public async Task Right_click_publishes_a_message_for_its_author()
+    {
+        await RightClick("6", "Publish profile", _there.File("microsoft_pc24.yaml", Newer));
+        Assert.StartsWith("(only them)", Assert.Single(_there.Said));
+        await RightClick("7", "Publish profile", _there.File("photo.png", "x"));
+        Assert.Equal("❌ There's no .yaml file in that message.", _there.Said[1]);
+        Assert.Empty(_there.Commits);
+        JsonObject[] both() => [_there.File("photo.png", "x"), _there.File("microsoft_pc24.yaml", Newer), _there.File("microsoft-pc24.yaml", "name: PC-24\naircraft: microsoft_pc24\nweights: yes\n")];
+        await RightClick("7", "Publish profile", both());
+        Assert.Equal("✅ Profile microsoft_pc24 published by <@55>", _there.Said[2]);
+        Assert.DoesNotContain("weights", _there.Repo["Extras/microsoft-pc24.yaml"]);
+        await RightClick("7", "Publish Extras file", both());
+        Assert.Equal("✅ Extras file microsoft-pc24 published by <@55>", _there.Said[3]);
+        Assert.Contains("weights", _there.Repo["Extras/microsoft-pc24.yaml"]);
+        Assert.Equal(2, _there.Commits.Count);
+        Assert.StartsWith("# Original author: https://discord.com/channels/10/21/1234\n", _there.Repo["Definitions/microsoft_pc24.yaml"]);
     }
 
     [Fact]

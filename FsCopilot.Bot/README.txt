@@ -3,9 +3,12 @@ FS Copilot profile bot
 
 Puts profiles from Discord on the GitHub page. The app downloads them from there.
 
-/publish, in the command forum
-  Send a profile or an Extras file, or both at once. It says "Profile ... published by ..." and puts them on GitHub.
-  This can replace any profile, also the ones with an Extras file.
+In the command forum
+  /publish-profile   a profile
+  /publish-extras    an Extras file
+  Easier: post the file like any message, then right click the message > Apps > Publish profile (or Publish Extras file).
+  It says "Profile ... published by ..." and puts it on GitHub. This can replace any profile, also the ones with an
+  Extras file.
 
 Posts with a yaml and a rocket, in the other forum
   Same thing, but never for an aircraft that has an Extras file, or that is under "keep:" in settings.yaml.
@@ -30,7 +33,7 @@ Setup, once
    - put it in keys.txt after github=
 
 4. In settings.yaml:
-   - publish_by: who can use /publish
+   - publish_by: who can use the publish commands
    - rocket_by: whose rocket counts
    Both are lists of Discord IDs of people or roles, or just the word everyone. Nobody can publish while they're empty.
    Everything published goes to every pilot, so only put people you trust.

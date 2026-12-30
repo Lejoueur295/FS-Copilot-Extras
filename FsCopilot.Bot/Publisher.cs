@@ -4,10 +4,12 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using FsCopilot.Simulation;
 
-/// <summary>What the bot does: /publish in one forum, posts with a yaml and a 🚀 in the other.</summary>
+/// <summary>What the bot does: publish commands in one forum, posts with a yaml and a 🚀 in the other.</summary>
 public sealed partial class Publisher(Discord discord, GitHubPage page, Func<Settings> settings, string memory, Action<string> log)
 {
     private const string Rocket = "🚀";
+    // typed commands, and the same two with a right click on a message somebody already posted
+    private const string Profile = "publish-profile", Extras = "publish-extras", OnProfile = "Publish profile", OnExtras = "Publish Extras file";
     private const int Biggest = 1024 * 1024;
 
     private readonly SemaphoreSlim _one = new(1);
@@ -28,11 +30,13 @@ public sealed partial class Publisher(Discord discord, GitHubPage page, Func<Set
                     log($"The bot isn't on the server yet. Its admin can add it with https://discord.com/oauth2/authorize?client_id={_app}&scope=bot+applications.commands&permissions=274877975552");
                 break;
             case "GUILD_CREATE" when (string?)d["id"] == set.Server:
-                await discord.Send(HttpMethod.Put, $"/applications/{_app}/guilds/{set.Server}/commands", new JsonArray(Command()));
-                log("/publish is ready");
+                await discord.Send(HttpMethod.Put, $"/applications/{_app}/guilds/{set.Server}/commands", new JsonArray(
+                    Typed(Profile, "Put a profile on GitHub", "The profile (.yaml)"), Typed(Extras, "Put an Extras file on GitHub", "The Extras file (.yaml)"),
+                    new JsonObject { ["type"] = 3, ["name"] = OnProfile }, new JsonObject { ["type"] = 3, ["name"] = OnExtras }));
+                log($"/{Profile} and /{Extras} are ready, or right click on a message > Apps");
                 await CatchUp(set);
                 break;
-            case "INTERACTION_CREATE" when (int)d["type"]! == 2 && (string?)d["data"]!["name"] == "publish":
+            case "INTERACTION_CREATE" when (int)d["type"]! == 2 && (string?)d["data"]!["name"] is Profile or Extras or OnProfile or OnExtras:
                 await Publish(set, d);
                 break;
             case "MESSAGE_REACTION_ADD" when ((string?)d["emoji"]!["name"]) == Rocket && ((string?)d["guild_id"]) == set.Server:
@@ -44,12 +48,10 @@ public sealed partial class Publisher(Discord discord, GitHubPage page, Func<Set
         }
     }
 
-    private static JsonObject Command() => new()
+    private static JsonObject Typed(string name, string about, string file) => new()
     {
-        ["name"] = "publish", ["type"] = 1, ["description"] = "Put a profile or an Extras file on GitHub",
-        ["options"] = new JsonArray(
-            new JsonObject { ["type"] = 11, ["name"] = "file", ["description"] = "The profile or the Extras file (.yaml)", ["required"] = true },
-            new JsonObject { ["type"] = 11, ["name"] = "file2", ["description"] = "The other one, if you have both", ["required"] = false })
+        ["name"] = name, ["type"] = 1, ["description"] = about,
+        ["options"] = new JsonArray(new JsonObject { ["type"] = 11, ["name"] = "file", ["description"] = file, ["required"] = true })
     };
 
     private static string[] Roles(JsonNode? member) => member?["roles"]?.AsArray().Select(r => (string)r!).ToArray() ?? [];
@@ -63,20 +65,21 @@ public sealed partial class Publisher(Discord discord, GitHubPage page, Func<Set
         return parent == forum;
     }
 
-    // ---- /publish ----
+    // ---- commands ----
 
     private async Task Publish(Settings set, JsonNode d)
     {
+        var extras = (string)d["data"]!["name"]! is Extras or OnExtras;
         var who = (string)(d["member"]?["user"]?["id"] ?? d["user"]!["id"])!;
         var channel = (string)d["channel_id"]!;
         var answer = $"/interactions/{(string)d["id"]!}/{(string)d["token"]!}/callback";
         var there = channel == set.CommandChannel || (string?)d["channel"]?["parent_id"] == set.CommandChannel;
-        var no = !there ? $"/publish only works in <#{set.CommandChannel}>."
+        var no = !there ? $"Publishing only works in <#{set.CommandChannel}>."
             : !Settings.Listed(set.PublishBy, who, Roles(d["member"])) ? "You can't publish profiles yet, ask the one who runs this bot to add you."
             : null;
         if (no is not null)
         {
-            log($"/publish of {who} refused: {(there ? "that ID isn't in publish_by" : "wrong channel")}");
+            log($"Command of {who} refused: {(there ? "that ID isn't in publish_by" : "wrong channel")}");
             await discord.Send(HttpMethod.Post, answer, new JsonObject { ["type"] = 4, ["data"] = new JsonObject { ["content"] = no, ["flags"] = 64 } }, signed: false);
             return;
         }
@@ -89,18 +92,33 @@ public sealed partial class Publisher(Discord discord, GitHubPage page, Func<Set
         try
         {
             var files = new List<ProfileFile>();
-            foreach (var sent in d["data"]!["resolved"]!["attachments"]!.AsObject()) files.Add(await Fetch(sent.Value!));
+            string? link = null;
+            if ((string?)d["data"]!["target_id"] is { } id)
+            {
+                var post = d["data"]!["resolved"]!["messages"]![id]!;
+                foreach (var sent in post["attachments"]!.AsArray().Where(a => IsYaml((string)a!["filename"]!))) files.Add(await Fetch(sent!));
+                // both in one message: only the kind that was asked for
+                if (files.Any(f => f.IsExtras == extras)) files.RemoveAll(f => f.IsExtras != extras && f.Problem is null);
+                if (files.Count == 0) { await Say("❌ There's no .yaml file in that message."); return; }
+                (link, who) = (id, (string)post["author"]!["id"]!);
+            }
+            else foreach (var sent in d["data"]!["resolved"]!["attachments"]!.AsObject()) files.Add(await Fetch(sent.Value!));
             if (files.FirstOrDefault(f => f.Problem is not null) is { } bad)
             {
                 log($"{bad.Name} not published: {bad.Problem}");
                 await Say($"❌ {bad.Name} wasn't published: {bad.Problem}.");
                 return;
             }
-            await Put(set, files, channel, who, Say);
+            if (files.FirstOrDefault(f => f.IsExtras != extras) is { } other)
+            {
+                await Say(extras ? $"❌ {other.Name} is a profile, use /{Profile}." : $"❌ {other.Name} is an Extras file, use /{Extras}.");
+                return;
+            }
+            await Put(set, files, channel, who, Say, link);
         }
         catch (Exception e)
         {
-            log($"/publish: {e.Message}");
+            log($"Command: {e.Message}");
             await Say($"❌ Nothing was published: {e.Message}.");
         }
         finally { _one.Release(); }
@@ -126,7 +144,7 @@ public sealed partial class Publisher(Discord discord, GitHubPage page, Func<Set
                 var file = await Fetch(one!);
                 var path = PathOf(file, now, better);
                 string? why = file.Problem;
-                if (why is null && file.IsExtras) why = "Extras files only come from /publish";
+                if (why is null && file.IsExtras) why = $"Extras files only come from /{Extras}";
                 if (why is null && (now.Files.Keys.Any(f => f.Equals($"Definitions/modules/{file.Name}.yaml", StringComparison.OrdinalIgnoreCase)) || Same(file.Name, "gsx") || Same(file.Name, "screens")))
                     why = "that's a file other profiles use";
                 if (why is null && IsKept(set, better, file.Name)) why = "ours has more options";
