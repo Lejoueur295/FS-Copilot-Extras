@@ -1619,6 +1619,7 @@ class Hook {
     _extras(msg, channel) {
         const here = (screen) => screen === this.key || screen === this.key.split('|')[0];
         if (this._pointer) this._pointer.setPrivate(msg.private || []);
+        if (this._pointer) this._pointer.openFields(!!msg.avionics);
         this._clicksKnowPages();
 
         const lines = msg.keyboard && this._pointer && (msg.keyboard.fields || []).some(here) ? msg.keyboard : null;
@@ -1662,21 +1663,39 @@ class Hook {
             const field = Pointer.textField(document.activeElement);
             const at = Pointer.KEY_NAMES.indexOf(name);
             if (!field || at < 0 || !this._pointer || this._pointer.isPrivate(field)) return;
+            if (name !== 'ENTER' && (field.readOnly || field.disabled)) return;     // it didn't take the key here either
             this._pointer.captureText(at);
         };
+        // ENTER can come as either event or as both, it counts once
+        let entered = 0;
+        const enter = () => {
+            if (Date.now() - entered > 100) share('ENTER');
+            entered = Date.now();
+        };
         const press = (ev) => {
-            const which = ev.which || ev.charCode;
-            if (!ev.selfEmit && which >= 32) share(Pointer.keyName(0, false, String.fromCharCode(which)));
+            const which = ev.which || ev.charCode || ev.keyCode;
+            if (ev.selfEmit) return;
+            if (which === 13) enter();
+            else if (which >= 32) share(Pointer.keyName(0, false, String.fromCharCode(which)));
         };
         const down = (ev) => {
             const which = ev.which || ev.keyCode;
-            if (!ev.selfEmit && (which === 8 || which === 13)) share(Pointer.keyName(which, false));
+            if (ev.selfEmit) return;
+            if (which === 13) enter();
+            else if (which === 8) share('BACKSPACE');
+        };
+        const left = (ev) => {
+            const p = this._pointer;
+            const field = Pointer.textField(ev.target);
+            if (field && p && p.opensFields() && !p.isOpened(field) && !p.isPrivate(field)) p.captureText(Pointer.KEY_NAMES.indexOf('ESC'));
         };
         document.addEventListener('keypress', press, true);
         document.addEventListener('keydown', down, true);
+        document.addEventListener('focusout', left, true);
         this._unwatch = () => {
             document.removeEventListener('keypress', press, true);
             document.removeEventListener('keydown', down, true);
+            document.removeEventListener('focusout', left, true);
         };
     }
 

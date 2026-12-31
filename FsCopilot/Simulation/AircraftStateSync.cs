@@ -191,10 +191,9 @@ public class AircraftStateSync : IDisposable
     {
         if (item.Kind == Kind.Cover)
         {
-            // Setting A:COVER ON directly reportedly has no effect; COVER_SET takes (state, cover index).
-            var state = value >= 0.5 ? 1 : 0;
-            _sim.Trigger("COVER_SET", state, item.Index);
-            _sim.Execute($"{state} {item.Index} (>K:2:COVER_SET)");
+            // Setting A:COVER ON directly does nothing. COVER_SET wants the cover's number first, then on or off.
+            // The other way round, placing the chocks took the engine covers off.
+            _sim.Trigger("COVER_SET", item.Index, value >= 0.5 ? 1 : 0);
             return;
         }
         _sim.SetVar(item.Name, item.Units, value);
