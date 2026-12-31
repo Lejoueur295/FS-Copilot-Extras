@@ -1,10 +1,13 @@
+# Original author: https://discord.com/channels/1454265644416765974/1588174125698916447/1588175373395558531
+# Updated: 2026-12-31 12:42:16
+
 # Fenix A320 V3 (made with 3.0.0.8339)
 # Same file for the A319 and A321
 # Based on Hurfi's profile (hurfifx) and the newer community one:
 # Original author: https://discord.com/channels/1454265644416765974/1467595209759129610/1480559708069822576
 # Original author: https://discord.com/channels/1454265644416765974/1467595209759129610/1550931823180390540
 # Changes from Hurfi's: new V3 names (brakes, breakers, some buttons), COM3 standby, audio panels
-# in their own file, GSX in the app. MCDU, FCU, baro and ground power are done by FenixSync.
+# in their own file, GSX in the app. MCDU, FCU, baro and ground power are done by FsCopilotExtras.
 # Updated: 2026-12-22 23:00:00
 
 include:
@@ -37,7 +40,7 @@ shared:
   - get: L:S_FC_CAPT_INST_DISCONNECT
   - get: L:S_FC_FO_INST_DISCONNECT
   #EFIS
-  # done by FenixSync
+  # done by FsCopilotExtras
   #- get: L:E_FCU_EFIS1_BARO
   #- get: L:S_FCU_EFIS1_BARO_STD
   - get: L:S_FCU_EFIS1_BARO_MODE
@@ -52,7 +55,7 @@ shared:
   - get: L:S_FCU_EFIS1_ND_ZOOM
   - get: L:S_FCU_EFIS1_NAV1
   - get: L:S_FCU_EFIS1_NAV2
-  # done by FenixSync
+  # done by FsCopilotExtras
   #- get: L:E_FCU_EFIS2_BARO
   #- get: L:S_FCU_EFIS2_BARO_STD
   - get: L:S_FCU_EFIS2_BARO_MODE
@@ -68,7 +71,7 @@ shared:
   - get: L:S_FCU_EFIS2_NAV1
   - get: L:S_FCU_EFIS2_NAV2
   #FCU
-  # done by FenixSync
+  # done by FsCopilotExtras
   #- get: L:S_FCU_SPD_MACH
   #- get: L:S_FCU_HDGVS_TRKFPA
   - get: L:S_FCU_METRIC_ALT
@@ -78,7 +81,7 @@ shared:
   - get: L:S_FCU_ATHR
   - get: L:S_FCU_EXPED
   - get: L:S_FCU_APPR
-  # done by FenixSync
+  # done by FsCopilotExtras
   #- get: L:E_FCU_SPEED
   #- get: L:S_FCU_SPEED
   #- get: L:E_FCU_HEADING
@@ -132,7 +135,7 @@ shared:
   - get: L:S_DCDU2_LSK2L
   - get: L:S_DCDU2_LSK1R
   - get: L:S_DCDU2_LSK2R
-  # FenixSync checks these with their lights
+  # FsCopilotExtras checks these with their lights
   #- get: L:S_MIP_AUTOBRAKE_LO
   #- get: L:S_MIP_AUTOBRAKE_MED
   #- get: L:S_MIP_AUTOBRAKE_MAX
@@ -158,9 +161,10 @@ shared:
   - get: L:A_MIP_LIGHTING_MAP_R
   - get: L:A_FCU_LIGHTING
   - get: L:A_FCU_LIGHTING_TEXT
-  - get: L:N_HYD_PRESSURE_BRAKE_LEFT
-  - get: L:N_HYD_PRESSURE_BRAKE_RIGHT
-  - get: L:N_HYD_PRESSURE_BRAKE_ACCU
+  # only the needles, each Fenix moves its own
+  #- get: L:N_HYD_PRESSURE_BRAKE_LEFT
+  #- get: L:N_HYD_PRESSURE_BRAKE_RIGHT
+  #- get: L:N_HYD_PRESSURE_BRAKE_ACCU
   - get: L:S_TRAY_TABLE_CAPT
   - get: L:S_TRAY_TABLE_FO
   - get: L:S_MIP_ATC_MSG_CAPT
@@ -234,7 +238,7 @@ shared:
   
   # Pedestal
   # KCCU LEFT
-  # done by FenixSync
+  # done by FsCopilotExtras
   #- get: L:S_CDU1_KEY_LSK1L
   #- get: L:S_CDU1_KEY_LSK2L
   #- get: L:S_CDU1_KEY_LSK3L
@@ -260,7 +264,7 @@ shared:
   #- get: L:S_CDU1_KEY_MENU
   - get: L:S_CDU1_BRIGHTNESS_UP
   - get: L:S_CDU1_BRIGHTNESS_DOWN
-  # done by FenixSync
+  # done by FsCopilotExtras
   #- get: L:S_CDU1_KEY_AIRPORT
   #- get: L:S_CDU1_KEY_ARROW_LEFT
   #- get: L:S_CDU1_KEY_ARROW_UP
@@ -310,7 +314,7 @@ shared:
   #- get: L:S_CDU1_KEY_CLEAR
   
   # KCCU RIGHT
-  # done by FenixSync
+  # done by FsCopilotExtras
   #- get: L:S_CDU2_KEY_LSK1L
   #- get: L:S_CDU2_KEY_LSK2L
   #- get: L:S_CDU2_KEY_LSK3L
@@ -336,7 +340,7 @@ shared:
   #- get: L:S_CDU2_KEY_MENU
   - get: L:S_CDU2_BRIGHTNESS_UP
   - get: L:S_CDU2_BRIGHTNESS_DOWN
-  # done by FenixSync
+  # done by FsCopilotExtras
   #- get: L:S_CDU2_KEY_AIRPORT
   #- get: L:S_CDU2_KEY_ARROW_LEFT
   #- get: L:S_CDU2_KEY_ARROW_UP
@@ -533,7 +537,8 @@ shared:
   #ADIRS PANEL
   # works for both EFB choices. Leave the lights commented out, the Fenix
   # turns them on itself from the switches below
-  - get: L:I_OH_NAV_ADIRS_ON_BAT
+  # just a light, the Fenix does it
+  #- get: L:I_OH_NAV_ADIRS_ON_BAT
   #- get: L:I_OH_NAV_IR1_SWITCH_L
   #- get: L:I_OH_NAV_IR3_SWITCH_L 
   #- get: L:I_OH_NAV_IR2_SWITCH_L
@@ -592,18 +597,20 @@ shared:
   - get: L:S_OH_FIRE_ENG2_AGENT1
   - get: L:S_OH_FIRE_ENG2_AGENT2
   - get: L:S_OH_FIRE_APU_AGENT
-  - get: L:I_OH_FIRE_ENG1_AGENT1_L
-  - get: L:I_OH_FIRE_ENG1_AGENT2_L
-  - get: L:I_OH_FIRE_ENG2_AGENT1_L
-  - get: L:I_OH_FIRE_ENG2_AGENT2_L
-  - get: L:I_OH_FIRE_APU_AGENT_L
+  # lights, the Fenix does them
+  #- get: L:I_OH_FIRE_ENG1_AGENT1_L
+  #- get: L:I_OH_FIRE_ENG1_AGENT2_L
+  #- get: L:I_OH_FIRE_ENG2_AGENT1_L
+  #- get: L:I_OH_FIRE_ENG2_AGENT2_L
+  #- get: L:I_OH_FIRE_APU_AGENT_L
   - get: L:S_OH_FIRE_ENG1_TEST
   - get: L:S_OH_FIRE_ENG2_TEST
   - get: L:S_OH_FIRE_APU_TEST
   - get: L:S_OH_FIRE_ENG1_BUTTON
   - get: L:S_OH_FIRE_ENG2_BUTTON
   - get: L:S_OH_FIRE_APU_BUTTON
-  - get: L:I_OH_FIRE_APU_BUTTON_ON_BATT
+  # same here
+  #- get: L:I_OH_FIRE_APU_BUTTON_ON_BATT
   - get: L:S_OH_FIRE_ENG1_BUTTON_Cover
   - get: L:S_OH_FIRE_ENG2_BUTTON_Cover
   - get: L:S_OH_FIRE_APU_BUTTON_Cover
@@ -639,7 +646,7 @@ shared:
   - get: L:S_OH_ELEC_GEN1
   - get: L:S_OH_ELEC_GEN2
   - get: L:S_OH_ELEC_APU_GENERATOR
-  # FenixSync checks these with their lights
+  # FsCopilotExtras checks these with their lights
   #- get: L:S_OH_ELEC_EXT_PWR
   #CARGO HEAT PANEL
   - get: L:S_OH_PNEUMATIC_CARGO_AFT_ISOL_VALVE
@@ -756,28 +763,29 @@ shared:
   - get: L:S_SUNSHADE_CAPT
   - get: L:S_SUNSHADE_FO
   #DOORS
+  # it's a toggle, so only when the door here isn't already like that
   - get: A:INTERACTIVE POINT GOAL:0, Bool
-    set: "1 (>K:TOGGLE_AIRCRAFT_EXIT)"
+    set: "`${!!value !== !!current ? '1 (>K:TOGGLE_AIRCRAFT_EXIT)' : ''}`"
   - get: A:INTERACTIVE POINT GOAL:1, Bool
-    set: "2 (>K:TOGGLE_AIRCRAFT_EXIT)"
+    set: "`${!!value !== !!current ? '2 (>K:TOGGLE_AIRCRAFT_EXIT)' : ''}`"
   - get: A:INTERACTIVE POINT GOAL:2, Bool
-    set: "3 (>K:TOGGLE_AIRCRAFT_EXIT)"
+    set: "`${!!value !== !!current ? '3 (>K:TOGGLE_AIRCRAFT_EXIT)' : ''}`"
   - get: A:INTERACTIVE POINT GOAL:3, Bool
-    set: "4 (>K:TOGGLE_AIRCRAFT_EXIT)"
+    set: "`${!!value !== !!current ? '4 (>K:TOGGLE_AIRCRAFT_EXIT)' : ''}`"
   - get: A:INTERACTIVE POINT GOAL:4, Bool
-    set: "5 (>K:TOGGLE_AIRCRAFT_EXIT)"
+    set: "`${!!value !== !!current ? '5 (>K:TOGGLE_AIRCRAFT_EXIT)' : ''}`"
   - get: A:INTERACTIVE POINT GOAL:5, Bool
-    set: "6 (>K:TOGGLE_AIRCRAFT_EXIT)"
+    set: "`${!!value !== !!current ? '6 (>K:TOGGLE_AIRCRAFT_EXIT)' : ''}`"
   - get: A:INTERACTIVE POINT GOAL:6, Bool
-    set: "7 (>K:TOGGLE_AIRCRAFT_EXIT)"
+    set: "`${!!value !== !!current ? '7 (>K:TOGGLE_AIRCRAFT_EXIT)' : ''}`"
   - get: A:INTERACTIVE POINT GOAL:7, Bool
-    set: "8 (>K:TOGGLE_AIRCRAFT_EXIT)"
+    set: "`${!!value !== !!current ? '8 (>K:TOGGLE_AIRCRAFT_EXIT)' : ''}`"
   - get: A:INTERACTIVE POINT GOAL:10, Bool
-    set: "11 (>K:TOGGLE_AIRCRAFT_EXIT)"
+    set: "`${!!value !== !!current ? '11 (>K:TOGGLE_AIRCRAFT_EXIT)' : ''}`"
   - get: A:INTERACTIVE POINT GOAL:11, Bool
-    set: "12 (>K:TOGGLE_AIRCRAFT_EXIT)"
+    set: "`${!!value !== !!current ? '12 (>K:TOGGLE_AIRCRAFT_EXIT)' : ''}`"
   - get: A:INTERACTIVE POINT GOAL:12, Bool
-    set: "13 (>K:TOGGLE_AIRCRAFT_EXIT)"
+    set: "`${!!value !== !!current ? '13 (>K:TOGGLE_AIRCRAFT_EXIT)' : ''}`"
 
   #EXTERNAL
   - get: L:S_EXT_MAINT_BUS
