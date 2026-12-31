@@ -1,5 +1,4 @@
-# Fenix A319 / A320 / A321 (see README.txt)
-# Same file on both PCs. Restart FS Copilot after a change
+# Fenix A319 / A320 / A321 
 name: Fenix
 aircraft: [FNX_, Fenix]
 
