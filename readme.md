@@ -14,7 +14,7 @@
 goes further for the aircraft below: flying together, flight computers, displays, tablets and weights are shared too.
 The app sees which aircraft is loaded and switches on what it needs. Every other aircraft works with its normal profile.
 
-**Version 1.5.1**, made on top of 1.5.0. Tested with automatic tests, two copies of the app on one PC, and in the simulator.
+**Version 1.5.2** (pre-release), made on top of 1.5.0. Tested with automatic tests, two copies of the app on one PC, and in the simulator.
 It still needs more flights by two pilots on two PCs. The A380 was checked the least.
 
 ## Supported aircraft
