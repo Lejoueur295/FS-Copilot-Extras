@@ -3,7 +3,7 @@
   <!-- The Discord bot that puts profiles on our GitHub page. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net9.0</TargetFramework>
+    <LangVersion>13</LangVersion>
     <AssemblyName>FsCopilotBot</AssemblyName>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -13,13 +13,16 @@
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
 
-  <!-- One exe for Windows. Without -r win-x64 it's a dll that runs anywhere with .NET, like on a Raspberry Pi. -->
+  <!-- One exe for Windows. Without -r win-x64 it's a dll that runs anywhere with .NET 8 or newer, like on a Raspberry Pi:
+       a 32-bit Raspberry Pi OS from before 2023 can't run anything newer than .NET 8. -->
   <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <TargetFramework>net9.0</TargetFramework>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
   </PropertyGroup>
   <PropertyGroup Condition="'$(RuntimeIdentifier)' == ''">
+    <TargetFramework>net8.0</TargetFramework>
     <UseAppHost>false</UseAppHost>
   </PropertyGroup>
 

@@ -4,7 +4,7 @@ using FsCopilot.Bot;
 Console.OutputEncoding = Encoding.UTF8;
 var folder = AppContext.BaseDirectory;
 var logFile = Path.Combine(folder, "bot.log");
-var writing = new Lock();
+var writing = new object();
 void Log(string line)
 {
     line = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {line}";
