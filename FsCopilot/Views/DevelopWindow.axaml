@@ -168,18 +168,20 @@
                 
                 <Border DockPanel.Dock="Left"
                         Classes="Card Badge">
+                    <!-- keep both in one badge, a 2nd Border in this row sits over the tool buttons and eats the clicks -->
+                    <StackPanel>
                         <TextBlock Classes="Badge"
+                                   TextTrimming="CharacterEllipsis"
+                                   AutomationProperties.LiveSetting="Polite"
+                                   Text="{Binding Loaded}" />
+                        <TextBlock Classes="Badge"
+                                   TextTrimming="CharacterEllipsis"
+                                   IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                    AutomationProperties.LiveSetting="Polite"
                                    Text="{Binding Status}" />
+                    </StackPanel>
                 </Border>
             </DockPanel>
-
-            <Border Grid.Row="3"
-                    Classes="Card Badge">
-                    <TextBlock Classes="Badge"
-                               AutomationProperties.LiveSetting="Polite"
-                               Text="{Binding Loaded}" />
-            </Border>
 
         </Grid>
 
