@@ -1,12 +1,8 @@
+# Original author: https://discord.com/channels/1454265644416765974/1588010140488171704/1588010684107718787
+# Updated: 2026-12-31 01:47:48
+
 # Microsoft / Carenado Pilatus PC-12 NGX.
-# Updated: 2026-12-30
-# How it works:
-#   - switches, knobs, trims and autopilot modes use their real position, so you can't end up opposite
-#   - heading, altitude, speed, baro, courses, frequencies and squawk are shared by value
-#   - screens: mouse, clicks and typing are shared
-#   - yokes, pedals, brakes, throttle, weights and screen settings are in Extras/microsoft_pc12_ngx.yaml
-# Not shared: seats, tablet, hiding the yokes, chocks, covers and tyres
-# Needs our FS Copilot, and the same file on both PCs.
+# Updated: 2026-12-31
 
 include:
   - modules/payload.yaml
@@ -366,6 +362,12 @@ shared:
     set: (>B:SAFETY_CARENADO_MASTER_CAUTION_PUSH_2_Set)
   - get: B:LANDING_GEAR_LIGHT_TEST
     set: (>B:LANDING_GEAR_LIGHT_TEST_Set)
+  - get: L:CARVAR_FIRE_WARN_TEST
+    set: (>B:SAFETY_WARN_TEST_Set)
+  - get: L:CARVAR_LAMP_TEST
+    set: (>B:SAFETY_LAMP_TEST_Set)
+  - get: L:CARENADO_STICK_PUSHER_TEST
+    set: (>B:SAFETY_STICK_PUSHER_TEST_Set)
 
   # --- ELECTRICS, ENGINE, FUEL ---
   - get: L:ELECTRICAL_SWITCH_MASTER_POWER_COVER
