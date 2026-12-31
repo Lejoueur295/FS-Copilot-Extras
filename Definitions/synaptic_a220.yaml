@@ -1,21 +1,13 @@
+# Original author: https://discord.com/channels/1454265644416765974/1588179183866220684/1588179488955437217
+# Updated: 2026-12-31 12:58:26
+
 # Synaptic Simulations A220-300.
 # Authors: AlexdAviator, xip
-# Version: 0.0.1 + our changes (aircraft 1.0.14):
-#   - releasing a button pressed it again on the other PC (FD, chrono, nav source, reversion...)
-#   - baro, heading, speed, altitude, V/S and FPA go by value now: the other PC turns its knob
-#     until it matches. Sharing clicks didn't work, the A220 skips some if you turn fast
-#   - throttles use the real angle, so your calibration doesn't matter and reverse works
-#   - added tuning knobs, DSK knobs, standby instrument, pedal disconnect, both tablets, receive buttons
-#   - sticks, pedals, tiller, brakes and weights are in Extras/synaptic-a220.yaml
-# Needs our FS Copilot, and the same file on both PCs.
 # Updated: 2026-12-29
 
 include:
   - modules/payload.yaml
   - modules/fuel.yaml
-  # Uncomment to sync GSX ground services (boarding, fuelling, pushback, doors).
-  # Both pilots need GSX installed. Harmless to leave off if only one of you runs it.
-  # - modules/FSDT_GSX.yaml
 
 pointer:
   - DisplayUnits
@@ -652,7 +644,8 @@ shared:
   # CNCL, EXEC
   - get: L:A22X Flight Plan Cancel, Number
   - get: L:A22X Flight Plan Execute, Number
-  - get: L:A22X Flight Plan Modified, Number
+  # EXEC light, the aircraft does it
+  #- get: L:A22X Flight Plan Modified, Number
 
   # Letters, numbers, CLR and ENTER are left out, each pilot types on their own line. It's sent
   # when you click a field or press ENTER (screens: keyboard: in the Extras file)
@@ -745,8 +738,7 @@ shared:
   - get: L:A22X Display Tune Inhibited, Number
     set: "!!value !== !!current ? '1 (>B:AIRLINER_RSP_INHIB_Set)' : ''"
 
-  - get: H:A220_RSP_ALTN # TODO: HTML event's existence unconfirmed.
-    set: (>B:AIRLINER_RSP_ALTN_Set)
+  # ALTN isn't connected to anything in the aircraft
 
   - get: L:A22X L ADS Reversion, Number
     set: "value ? '1 (>B:AIRLINER_RSP_L_PFD_ADS_Set)' : ''"
@@ -808,7 +800,7 @@ shared:
   - get: L:A22X Cockpit Door Open
 
   - get: L:A22X Emer Access
-    set: "`${!!value !== !!current ? '(>B:AIRLINER_EMER_ACCESS_Set)' : ''}`"
+    set: "value ? '1 (>B:AIRLINER_EMER_ACCESS_Set)' : ''"
 
   # ═══ CIRCUIT BREAKERS ═════════════════════════════════════════════════════
 
