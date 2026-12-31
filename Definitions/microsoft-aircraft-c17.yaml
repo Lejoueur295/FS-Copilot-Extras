@@ -1,12 +1,8 @@
+# Original author: https://discord.com/channels/1454265644416765974/1588013978540310650/1588014255087820973
+# Updated: 2026-12-31 02:01:51
+
 # Microsoft / Miltech C-17 Globemaster III.
 # Updated: 2026-12-29
-# How it works:
-#   - switches, knobs and autopilot modes use their real position, so you can't end up opposite
-#   - heading, altitude, V/S, baro, minimums and radios are shared by value
-#   - all display and FMC keys are shared (you can't click the screens)
-#   - stick, pedals, tiller, brakes and weights are in Extras/microsoft-aircraft-c17.yaml
-# Not shared: typing in the FMC with your keyboard, seats, tablet pages, chocks and pins
-# Needs our FS Copilot, and the same file on both PCs.
 
 include:
   - modules/payload.yaml
