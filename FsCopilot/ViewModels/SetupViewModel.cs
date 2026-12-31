@@ -90,11 +90,8 @@ public sealed class SetupViewModel : ReactiveObject, IDisposable
 
     public bool CanExecutePrimaryAction =>
         !IsBusy &&
-        !IsMsfsRunning &&
-        Step is InstallerStep.Initial
-            or InstallerStep.NeedRemoveYourControls
-            or InstallerStep.Completed
-            or InstallerStep.Failed;
+        (Step is InstallerStep.Completed ||
+         !IsMsfsRunning && Step is InstallerStep.Initial or InstallerStep.NeedRemoveYourControls or InstallerStep.Failed);
 
     public bool ShowPrimaryButton => true;
 
@@ -147,7 +144,10 @@ public sealed class SetupViewModel : ReactiveObject, IDisposable
     {
         _updater = updater;
 
-        sim.Connected
+        // Its program too: one that is still starting isn't connected yet, but already has the bridge's files open.
+        sim.Connected.StartWith(false)
+            .CombineLatest(Observable.Interval(TimeSpan.FromSeconds(2), TaskPoolScheduler.Default).StartWith(0L)
+                .Select(_ => AppUpdate.SimRunning), (connected, running) => connected || running)
             .DistinctUntilChanged()
             .ObserveOn(RxApp.MainThreadScheduler)
             .Subscribe(isConnected => IsMsfsRunning = isConnected)

@@ -138,7 +138,7 @@ public sealed class P2PNetwork : INetwork, IDisposable
         if (device == null)
         {
             portMapper = PortMapper.Pmp;
-            await GetNat(portMapper, ct);
+            device = await GetNat(portMapper, ct);
         }
         
         if (device != null)

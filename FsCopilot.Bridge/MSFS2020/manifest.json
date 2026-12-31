@@ -1,0 +1,18 @@
+{
+  "dependencies": [],
+  "content_type": "MISC",
+  "title": "FS Copilot",
+  "manufacturer": "",
+  "creator": "Yury Scherbakov",
+  "package_version": "1.4.2",
+  "minimum_game_version": "1.37.19",
+  "export_type": "Community",
+  "package_order_hint": "PANEL_PATCH",
+  "release_notes": {
+    "neutral": {
+      "LastUpdate": "",
+      "OlderHistory": ""
+    }
+  },
+  "total_package_size": "689795"
+}

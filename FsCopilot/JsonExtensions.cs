@@ -23,7 +23,7 @@ public static class JsonExtensions
             : null;
 
     public static double Double(this JsonElement el, string prop, double fallback = 0)
-        => el.TryGetProperty(prop, out var v) && v.TryGetDouble(out var d)
+        => el.TryGetProperty(prop, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetDouble(out var d)
             ? d
             : fallback;
 

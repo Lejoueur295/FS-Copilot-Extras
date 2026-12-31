@@ -25,6 +25,8 @@ public sealed class HybridNetwork : INetwork, IDisposable
 
     public IObservable<string> PeerLeft => Observable.Merge(_p2p.PeerLeft, _relay.PeerLeft);
 
+    public IObservable<bool> IdTaken => _relay.IdTaken;
+
     /// <param name="direct">
     /// False skips the direct attempt and links through the relay only. A development switch:
     /// two instances on one machine always punch through to each other, so without it the relay

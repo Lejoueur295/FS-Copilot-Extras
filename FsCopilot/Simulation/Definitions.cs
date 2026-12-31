@@ -51,8 +51,17 @@ public class Definitions : IReadOnlyCollection<Definition>
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.NonPublicConstructors, typeof(Config.Link))]
     private static Config? ParseConfig(string yaml) => Deserializer.Deserialize<Config?>(yaml);
 
-    public static bool TryLoadTree(string path, out DefinitionNode node)
+    public static bool TryLoadTree(string path, out DefinitionNode node) => TryLoadTree(path, [], out node);
+
+    // above: the profiles that led to this one. One that includes itself would never end.
+    private static bool TryLoadTree(string path, string[] above, out DefinitionNode node)
     {
+        if (above.Contains(path, StringComparer.OrdinalIgnoreCase))
+        {
+            Log.Warning("[Definitions] {Module} includes itself, left out: {Way}", path, above);
+            node = DefinitionNode.Empty;
+            return false;
+        }
         Config? cfg;
         try
         {
@@ -94,7 +103,7 @@ public class Definitions : IReadOnlyCollection<Definition>
         node = new(path, (cfg.Include ?? [])
             .Select(i =>
             {
-                var loaded = TryLoadTree(i, out var child);
+                var loaded = TryLoadTree(i, [..above, path], out var child);
                 return (loaded, child);
             })
             .Where(def => def.loaded)
@@ -105,6 +114,11 @@ public class Definitions : IReadOnlyCollection<Definition>
         };
         return true;
     }
+
+    public static IEnumerable<string> Report() => Directory
+        .EnumerateFiles(Path.Combine(AppContext.BaseDirectory, "Definitions"), "*.yaml").Order(StringComparer.Ordinal)
+        .Select(file => Load(Path.GetFileNameWithoutExtension(file)))
+        .Select(d => $"{d.Name}: {d.Count(x => !x.Shared)} from the pilot in control, {d.Count(x => x.Shared)} shared");
 
     public static Definitions Load(string name)
     {

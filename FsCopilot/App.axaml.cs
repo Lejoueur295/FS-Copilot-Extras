@@ -74,6 +74,14 @@ public class App : Application
                 Locator.Current.GetService<SimTraffic>()?.Dispose();
                 Locator.Current.GetService<Settings>()?.Dispose();
 
+                if (Locator.Current.GetService<AppUpdate>() is { } update && update.InstallNow(RestartRequested, AppUpdate.SimRunning))
+                {
+                    update.StartAgain |= RestartRequested;
+                    try { update.Launch(StartArgs(desktop.Args ?? [])); return; }
+                    catch (Exception e) { Log.Error(e, "[Update] The new version didn't start"); }
+                    if (!update.StartAgain) return;
+                    RestartRequested = true;
+                }
                 if (RestartRequested) Restart(desktop.Args ?? []);
             };
 
@@ -104,7 +112,7 @@ public class App : Application
                         {
                             CreateWindow(desktop, dev);
                             setup.Close();
-                            _ = CheckForUpdatesAsync(Locator.Current.GetService<Updater>()!, _appCts.Token);
+                            _ = CheckForUpdatesAsync(Locator.Current.GetService<AppUpdate>()!, _appCts.Token);
                         };
 
                         desktop.MainWindow = setup;
@@ -113,7 +121,7 @@ public class App : Application
                     else
                     {
                         CreateWindow(desktop, dev);
-                        _ = CheckForUpdatesAsync(Locator.Current.GetService<Updater>()!, _appCts.Token);
+                        _ = CheckForUpdatesAsync(Locator.Current.GetService<AppUpdate>()!, _appCts.Token);
                     }
 
                     login.Close();
@@ -142,8 +150,7 @@ public class App : Application
             var path = Environment.ProcessPath;
             if (path is null) return;
             var start = new System.Diagnostics.ProcessStartInfo(path) { WorkingDirectory = AppContext.BaseDirectory, UseShellExecute = false };
-            foreach (var a in args.Where(a => !a.Equals(SkipSettingsArg, StringComparison.OrdinalIgnoreCase))) start.ArgumentList.Add(a);
-            start.ArgumentList.Add(SkipSettingsArg);
+            foreach (var a in StartArgs(args)) start.ArgumentList.Add(a);
             System.Diagnostics.Process.Start(start);
         }
         catch (Exception e)
@@ -151,6 +158,9 @@ public class App : Application
             Log.Error(e, "[App] Restart failed");
         }
     }
+
+    private static IEnumerable<string> StartArgs(string[] args) =>
+        args.Where(a => !a.Equals(SkipSettingsArg, StringComparison.OrdinalIgnoreCase)).Append(SkipSettingsArg);
 
     private static void CreateWindow(IClassicDesktopStyleApplicationLifetime desktop, bool dev)
     {
@@ -173,17 +183,17 @@ public class App : Application
         }
     }
 
-    private async Task CheckForUpdatesAsync(Updater updater, CancellationToken ct)
+    private async Task CheckForUpdatesAsync(AppUpdate update, CancellationToken ct)
     {
-        var release = await updater.CheckForUpdateAsync(Version, ct);
-        if (release is null)
-            return;
+        await update.CleanUp();
+        Locator.Current.GetService<GitHubProfiles>()?.Remember();
+        if (await update.Check(ct) is not { } release) return;
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: not null } desktop)
         {
-            var dialog = new UpdateAvailableWindow(new UpdateAvailableViewModel(Version, release.TagName, release.HtmlUrl));
-
-            await dialog.ShowDialog(desktop.MainWindow);
+            var vm = new UpdateAvailableViewModel(update, Version, release);
+            await new UpdateAvailableWindow(vm).ShowDialog(desktop.MainWindow);
+            if (update is { Ready: not null, StartAgain: true }) desktop.Shutdown();
         }
     }
 }

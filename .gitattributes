@@ -1,4 +1,5 @@
 # The simulator compares these files with the sizes in layout.json: never change their line ends.
 FsCopilot.Bridge/Packages/** -text
+FsCopilot.Bridge/MSFS2020/** -text
 # Run by bash on the build machine.
 *.sh text eol=lf

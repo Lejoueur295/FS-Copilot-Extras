@@ -13,33 +13,62 @@ public class Installer
 
     private static readonly string ProfilesPath = Path.Combine(AppContext.BaseDirectory, "Definitions");
 
-    private static readonly IReadOnlyCollection<string> PackagesPaths = new List<string>
+    // The bridge's files that are different in MSFS 2020: its module is built for that sim, the 2024 one doesn't
+    // load there.
+    private static readonly string Source2020 = Path.Combine(AppContext.BaseDirectory, "MSFS2020");
+
+    internal sealed record Sim(string Name, bool Is2020, string Community);
+
+    // 2024 first: with one Community folder for both sims, that one's bridge goes in it.
+    private static readonly (string Name, bool Is2020, string UserCfg)[] Configs =
+    [
+        ("MSFS 2024 (Store)", false, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "Packages", "Microsoft.Limitless_8wekyb3d8bbwe", "LocalCache", "UserCfg.opt")),
+        ("MSFS 2024 (Steam)", false, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "Microsoft Flight Simulator 2024", "UserCfg.opt")),
+        ("MSFS 2020 (Store)", true, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "Packages", "Microsoft.FlightSimulator_8wekyb3d8bbwe", "LocalCache", "UserCfg.opt")),
+        ("MSFS 2020 (Steam)", true, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "Microsoft Flight Simulator", "UserCfg.opt"))
+    ];
+
+    private static readonly Lazy<IReadOnlyList<Sim>> Found = new(() =>
+    {
+        var sims = Find(Configs);
+        if (sims.Count == 0) Log.Warning("[Application] No simulator found: the bridge can't be installed");
+        foreach (var sim in sims) Log.Information("[Application] {Sim}: {Community}", sim.Name, sim.Community);
+        return sims;
+    });
+    private static IReadOnlyList<Sim> Sims => Found.Value;
+
+    // The simulators on this PC. A sim that was removed leaves its UserCfg.opt behind, and its packages can be on a
+    // drive that isn't there: those are left out, they must not keep the other sim from getting its bridge.
+    internal static IReadOnlyList<Sim> Find(IEnumerable<(string Name, bool Is2020, string UserCfg)> configs)
+    {
+        var sims = new List<Sim>();
+        foreach (var (name, is2020, userCfg) in configs)
         {
-            // MS Store location
-            Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "Packages", "Microsoft.FlightSimulator_8wekyb3d8bbwe", "LocalCache", "UserCfg.opt"),
-            // MS Store 2024 location
-            Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "Packages", "Microsoft.Limitless_8wekyb3d8bbwe", "LocalCache", "UserCfg.opt"),
-            // Steam location
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                "Microsoft Flight Simulator", "UserCfg.opt"),
-            // Steam 2024 location
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                "Microsoft Flight Simulator 2024", "UserCfg.opt")
+            try
+            {
+                if (!File.Exists(userCfg)) continue;
+                var packages = ReadInstalledPackagesPath(userCfg);
+                if (packages.Length == 0 || !Directory.Exists(packages))
+                {
+                    Log.Information("[Application] {Sim} skipped, its packages folder isn't there: {Path}", name, packages);
+                    continue;
+                }
+                var community = Path.Combine(Path.TrimEndingDirectorySeparator(packages), "Community");
+                if (!sims.Any(s => s.Community.Equals(community, StringComparison.OrdinalIgnoreCase)))
+                    sims.Add(new(name, is2020, community));
+            }
+            catch (Exception e) { Log.Warning("[Application] {Sim} skipped. {Error}", name, e.Message); }
         }
-        .Where(File.Exists)
-        .Select(ReadInstalledPackagesPath)
-        .Where(path => !string.IsNullOrEmpty(path))
-        .Select(packagesPath => Path.Combine(packagesPath, "Community"))
-        .ToArray();
+        return sims;
+    }
 
     /// Finds InstalledPackagesPath from UserCfg.opt (MS Store or Steam).
     private static string ReadInstalledPackagesPath(string userCfgPath)
     {
-        // Log.Debug("[Application] Detected configuration path: {0}", userCfgPath);
         foreach (var line in File.ReadAllLines(userCfgPath))
         {
             if (!line.TrimStart().StartsWith("InstalledPackagesPath", StringComparison.OrdinalIgnoreCase)) continue;
@@ -50,18 +79,33 @@ public class Installer
 
         return string.Empty;
     }
-    
+
+    /// The bridge's files for one sim: by their place in the package, where to copy them from.
+    internal static IReadOnlyDictionary<string, string> BridgeFiles(string source, string source2020, bool is2020)
+    {
+        var files = GetDirectoryFileMap(source);
+        if (is2020 && Directory.Exists(source2020))
+            foreach (var (relativePath, path) in GetDirectoryFileMap(source2020)) files[relativePath] = path;
+        return files;
+    }
+
+    public static IEnumerable<string> Report() => Sims.Count == 0 ? ["No simulator found"] : Sims.Select(sim =>
+        $"{sim.Name}: {sim.Community}, bridge {(Directory.Exists(Source) && !Outdated(sim, Source, Source2020) ? "up to date" : "to be installed")}");
+
     public static bool RequiresInstallation =>
         RequiresBridgeInstallation || RequiresProfilesSetup || RequiresUninstallYC;
 
     public static bool RequiresBridgeInstallation =>
-        Directory.Exists(Source) &&
-        PackagesPaths
-            .Select(community => Path.Combine(community, BridgeName))
-            .Any(target => !Directory.Exists(target) || DirectoriesDiffer(Source, target));
-    
-    public static bool RequiresUninstallYC => PackagesPaths
-        .Select(community => Path.Combine(community, YcPackage))
+        Directory.Exists(Source) && Sims.Any(sim => Outdated(sim, Source, Source2020));
+
+    internal static bool Outdated(Sim sim, string source, string source2020)
+    {
+        var target = Path.Combine(sim.Community, BridgeName);
+        return !Directory.Exists(target) || FilesDiffer(BridgeFiles(source, source2020, sim.Is2020), GetDirectoryFileMap(target));
+    }
+
+    public static bool RequiresUninstallYC => Sims
+        .Select(sim => Path.Combine(sim.Community, YcPackage))
         .Any(Directory.Exists);
 
     public static bool RequiresProfilesSetup =>
@@ -83,56 +127,45 @@ public class Installer
 
     public static void DeployBridge()
     {
-        try
+        if (!Directory.Exists(Source))
         {
-            if (!Directory.Exists(Source))
-            {
-                Log.Debug("[Application] Missing FS Copilot module. Skipped");
-                return;
-            }
+            Log.Debug("[Application] Missing FS Copilot module. Skipped");
+            return;
+        }
+        Deploy(Sims, Source, Source2020);
+    }
 
-            foreach (var community in PackagesPaths)
+    // Every sim gets its bridge, also after another one failed. Then setup reports what failed: a half-copied bridge
+    // must not read as "Setup complete".
+    internal static void Deploy(IEnumerable<Sim> sims, string source, string source2020)
+    {
+        var failed = new List<string>();
+        foreach (var sim in sims)
+        {
+            try
             {
-                Log.Debug("[Application] Found community folder: {0}", community);
-                if (!Directory.Exists(community)) Directory.CreateDirectory(community);
-                var target = Path.Combine(community, BridgeName);
-                
+                if (!Outdated(sim, source, source2020)) continue;
+                var target = Path.Combine(sim.Community, BridgeName);
                 if (Directory.Exists(target)) Directory.Delete(target, recursive: true);
-                
-                CopyDirectory(Source, target, overwrite: true);
-                Log.Debug("[Application] FS Copilot module has been deployed to community");
+                foreach (var (relativePath, path) in BridgeFiles(source, source2020, sim.Is2020))
+                {
+                    var file = Path.Combine(target, relativePath);
+                    Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+                    File.Copy(path, file, overwrite: true);
+                }
+                Log.Information("[Application] Bridge installed for {Sim}", sim.Name);
+            }
+            catch (Exception e)
+            {
+                Log.Error(e, "[Application] Bridge not installed for {Sim}", sim.Name);
+                failed.Add($"{sim.Name}: {e.Message}");
             }
         }
-        catch (Exception e)
-        {
-            // Setup reports it: a half-copied bridge must not read as "Setup complete".
-            Log.Error(e, "[Application] FS Copilot module could not be deployed");
-            throw;
-        }
+        if (failed.Count > 0) throw new IOException(string.Join(Environment.NewLine, failed));
     }
 
-    private static void CopyDirectory(string sourceDir, string destDir, bool overwrite)
+    private static bool FilesDiffer(IReadOnlyDictionary<string, string> sourceFiles, IReadOnlyDictionary<string, string> targetFiles)
     {
-        if (!Directory.Exists(destDir)) Directory.CreateDirectory(destDir);
-
-        foreach (var file in Directory.GetFiles(sourceDir))
-        {
-            var destFile = Path.Combine(destDir, Path.GetFileName(file));
-            File.Copy(file, destFile, overwrite);
-        }
-
-        foreach (var dir in Directory.GetDirectories(sourceDir))
-        {
-            var destSub = Path.Combine(destDir, Path.GetFileName(dir));
-            CopyDirectory(dir, destSub, overwrite);
-        }
-    }
-    
-    private static bool DirectoriesDiffer(string sourceDir, string targetDir)
-    {
-        var sourceFiles = GetDirectoryFileMap(sourceDir);
-        var targetFiles = GetDirectoryFileMap(targetDir);
-
         if (sourceFiles.Count != targetFiles.Count)
             return true;
 
@@ -141,10 +174,7 @@ public class Installer
             if (!targetFiles.TryGetValue(relativePath, out var targetFilePath))
                 return true;
 
-            var sourceInfo = new FileInfo(sourceFilePath);
-            var targetInfo = new FileInfo(targetFilePath);
-
-            if (sourceInfo.Length != targetInfo.Length)
+            if (new FileInfo(sourceFilePath).Length != new FileInfo(targetFilePath).Length)
                 return true;
 
             if (!FilesHaveSameContent(sourceFilePath, targetFilePath))
@@ -212,9 +242,9 @@ public class Installer
 
     public static void DeleteYC()
     {
-        foreach (var community in PackagesPaths)
+        foreach (var sim in Sims)
         {
-            var target = Path.Combine(community, YcPackage);
+            var target = Path.Combine(sim.Community, YcPackage);
             // To the Recycle Bin, so a pilot who still wants YourControls can restore it.
             if (Directory.Exists(target))
                 Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory(target,

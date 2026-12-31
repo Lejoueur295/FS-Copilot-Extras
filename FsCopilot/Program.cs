@@ -52,7 +52,16 @@ sealed class Program
             return;
         }
 
+        // --check writes check.txt: the simulators setup finds, and how every profile here loads. Nothing is started or changed.
+        if (args.Any(a => string.Equals(a, "--check", StringComparison.OrdinalIgnoreCase)))
+        {
+            System.IO.File.WriteAllLines(System.IO.Path.Combine(AppContext.BaseDirectory, "check.txt"),
+                [.. Installer.Report(), .. Definitions.Report()]);
+            return;
+        }
+
         if (HoppieRedirect.RunHelper(args)) return;   // elevated helper of HoppieSync
+        if (AppUpdate.RunHelper(args)) return;        // the new version, putting itself in place
 
         CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
         CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
@@ -146,6 +155,7 @@ sealed class Program
                     services.AddSingleton<SetupViewModel>();
                     services.AddSingleton<LoginViewModel>();
                     services.AddSingleton(new Updater("http://p2p.fscopilot.com:2320"));
+                    services.AddSingleton(new AppUpdate(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, AppContext.BaseDirectory, App.Version));
                     services.AddSingleton(new GitHubProfiles(new HttpClient { Timeout = TimeSpan.FromSeconds(15) }, AppContext.BaseDirectory, App.Version));
 
                     if (!isDev)

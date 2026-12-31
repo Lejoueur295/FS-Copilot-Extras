@@ -15,7 +15,7 @@ public sealed class GitHubProfiles(HttpClient http, string folder, string versio
 {
     private const string Raw = $"https://raw.githubusercontent.com/{Updater.Repository}/main/";
     // Which version of each file came from GitHub (or with the app), so a file somebody changed isn't offered all the time.
-    private const string SeenFile = "Definitions/from-github.txt";
+    internal const string SeenFile = "Definitions/from-github.txt";
 
     private static bool Fits(string page, string app) =>
         page == app || System.Version.TryParse(page, out var theirs) && System.Version.TryParse(app, out var ours) && theirs <= ours;
@@ -119,6 +119,36 @@ public sealed class GitHubProfiles(HttpClient http, string folder, string versio
             Log.Error(e, "[Application] The profile from GitHub wasn't saved");
             return false;
         }
+    }
+
+    /// <summary>
+    /// Remembers the files as they came with the app, before the pilot changes one: that's how we know later whose it is.
+    /// </summary>
+    public void Remember()
+    {
+        try
+        {
+            var seen = ReadSeen();
+            var known = seen.Count;
+            foreach (var path in new[] { "Definitions", "Extras" }.Select(Local).Where(Directory.Exists)
+                         .SelectMany(d => Directory.GetFiles(d, "*.yaml", SearchOption.AllDirectories)))
+                seen.TryAdd(Path.GetRelativePath(folder, path).Replace('\\', '/'), Hash(File.ReadAllBytes(path)));
+            if (seen.Count != known) WriteSeen(seen);
+        }
+        catch (Exception e) { Log.Warning("[Application] {File} not written. {Error}", SeenFile, e.Message); }
+    }
+
+    internal bool ChangedByPilot(string path) =>
+        ReadSeen().TryGetValue(path.Replace('\\', '/'), out var came) && Hash(File.ReadAllBytes(Local(path.Replace('\\', '/')))) != came;
+
+    /// <summary>After an update of the app: its files are the ones to compare with now.</summary>
+    internal void Installed(IEnumerable<string> files)
+    {
+        var seen = ReadSeen();
+        foreach (var path in files.Select(f => f.Replace('\\', '/')).Where(f => f.EndsWith(".yaml", StringComparison.OrdinalIgnoreCase)
+                     && (f.StartsWith("Definitions/", StringComparison.OrdinalIgnoreCase) || f.StartsWith("Extras/", StringComparison.OrdinalIgnoreCase))))
+            seen[path] = Hash(File.ReadAllBytes(Local(path)));
+        WriteSeen(seen);
     }
 
     private async Task<byte[]?> Get(string path, CancellationToken ct)

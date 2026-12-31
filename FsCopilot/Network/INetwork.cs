@@ -7,6 +7,9 @@ public interface INetwork
     IObservable<bool> Connecting { get; }
 
     IObservable<string> PeerLeft { get; }
+
+    /// <summary>The server keeps refusing this PC: another FS Copilot is connected with the same peer ID.</summary>
+    IObservable<bool> IdTaken => Observable.Return(false);
     
     Task<ConnectionResult> Connect(string target, CancellationToken ct);
 
