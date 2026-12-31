@@ -227,6 +227,8 @@ public class MainViewModel : ReactiveObject, IDisposable
 
     public string Version => App.Version;
     public string ErrorMessage =>
+        _errors.HasFlag(ViewErrors.OwnCode) ? "That's your own code. Enter your co-pilot's." :
+        _errors.HasFlag(ViewErrors.IdTaken) ? "Another FS Copilot is connected with your peer ID. Make a new ID in Settings, on one of the two PCs." :
         _errors.HasFlag(ViewErrors.Failed) ? "Failed to connect." :
         _errors.HasFlag(ViewErrors.NotRunning) ? "Microsoft Flight Simulator is not running!" :
         _errors.HasFlag(ViewErrors.NotLoadedBridge) ? "Bridge package is not loaded. Check your Community folder." :
@@ -379,6 +381,13 @@ public class MainViewModel : ReactiveObject, IDisposable
                 : _errors & ~ViewErrors.PanelChannel)
             .DisposeWith(_d);
 
+        net.IdTaken
+            .ObserveOn(RxApp.MainThreadScheduler)
+            .Subscribe(taken => Errors = taken
+                ? _errors | ViewErrors.IdTaken
+                : _errors & ~ViewErrors.IdTaken)
+            .DisposeWith(_d);
+
         // A handshake may still fail, so it is not shown, counted or announced.
         var connectedPeers = net.Peers
             .Select(peers => (ICollection<Peer>)peers.Where(p => p.Connected).ToArray());
@@ -458,6 +467,12 @@ public class MainViewModel : ReactiveObject, IDisposable
             // A code is upper case; an address or host name is left as typed.
             if (!IsDirectMode) code = code.ToUpperInvariant();
             ConnectionCode = code;
+            if (!IsDirectMode && code.Equals(PeerId, StringComparison.OrdinalIgnoreCase))
+            {
+                Errors |= ViewErrors.OwnCode;
+                Avalonia.Threading.DispatcherTimer.RunOnce(() => Errors &= ~ViewErrors.OwnCode, TimeSpan.FromSeconds(10));
+                return;
+            }
             Announcer.Say($"Joining {SayTarget(code)}.");
 
             Errors &= ~ViewErrors.Failed;
@@ -568,7 +583,7 @@ public class MainViewModel : ReactiveObject, IDisposable
     public void Dispose() => _d.Dispose();
 
     [Flags]
-    private enum ViewErrors : byte
+    private enum ViewErrors : ushort
     {
         None            = 0b_0000_0000,
         Failed          = 0b_0000_0001,
@@ -578,7 +593,9 @@ public class MainViewModel : ReactiveObject, IDisposable
         Conflict        = 0b_0001_0000,
         NotLoadedBridge = 0b_0010_0000,
         BridgeMismatch  = 0b_0100_0000,
-        PanelChannel    = 0b_1000_0000
+        PanelChannel    = 0b_1000_0000,
+        IdTaken         = 0b_0001_0000_0000,
+        OwnCode         = 0b_0010_0000_0000
     }
 
     private static readonly IBrush InfoBrush = new SolidColorBrush(Color.Parse("#cbd5e1"));

@@ -89,6 +89,14 @@ public sealed class RelayNetwork : INetwork, IDisposable
 
     public IObservable<string> PeerLeft => _peerLeft;
 
+    // After a restart the server keeps this PC's own last connection for a while: only said when it goes on.
+    private static readonly TimeSpan TakenAfter = TimeSpan.FromSeconds(25);
+    private readonly BehaviorSubject<bool> _idTaken = new(false);
+    private DateTime? _takenSince;
+    public IObservable<bool> IdTaken => _idTaken.DistinctUntilChanged();
+
+    internal static bool StaysTaken(DateTime? since, DateTime now) => now - since >= TakenAfter;
+
     public RelayNetwork(string host, string peerId, string name, bool autoConnect = true)
     {
         _host = host;
@@ -383,6 +391,8 @@ public sealed class RelayNetwork : INetwork, IDisposable
     private void OnRelayConnected(NetPeer peer)
     {
         _relayPeer = peer;
+        _takenSince = null;
+        _idTaken.OnNext(false);
         Log.Debug("[Relay] CON RELAY -> {Address} (mtu {Mtu})", new IPEndPoint(peer.Address, peer.Port), peer.Mtu);
     }
 
@@ -401,6 +411,11 @@ public sealed class RelayNetwork : INetwork, IDisposable
         {
             var reason = info.AdditionalData.GetString();
             Log.Debug("[Relay] REJ RELAY {Reason}", reason);
+            if (reason == "PEER_ID_TAKEN")
+            {
+                _takenSince ??= DateTime.UtcNow;
+                if (StaysTaken(_takenSince, DateTime.UtcNow)) _idTaken.OnNext(true);
+            }
         }
         else
         {

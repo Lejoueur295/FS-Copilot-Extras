@@ -5,8 +5,11 @@
  Weather.js from fs-base-ui is NOT included on purpose: it touches globals that may not exist in an
  instrument view, and a load failure there must never break the cockpit hook. The raw listener API is used:
    trigger ASK_WEATHER_LIST                        -> on 'SetWeatherList': [{index, name, isSelected, live, ...}]
+   trigger ASK_UPDATE_PRESET                       -> on 'UpdatePreset': {index, sPresetName, ...}, the active one
    trigger CUSTOM_WEATHER_PRESET_CHANGED (index)   -> select a preset
    trigger SET_DATE (day, month, year), SET_ZULU_TIME (seconds of day)
+
+ MSFS 2024 marks every entry of the list isSelected, so the active one comes from UpdatePreset.
 
  Only the presets are synced (selected by name), not the weather data itself: the list entries are summaries,
  and the full preset data is not available to instruments.
@@ -23,6 +26,7 @@ const FSC_WX_VERSION = 2;
 const FSC_WX_BEAT_MS = 2000;
 const FSC_WX_STALE_S = 6;
 const FSC_WX_LIST_WAIT_MS = 2000;
+const FSC_WX_PRESET_WAIT_MS = 500;
 const FSC_WX_VERIFY_MS = 3000;
 
 class FscWeather {
@@ -32,6 +36,7 @@ class FscWeather {
         this.leader = false;
         this.listener = null;
         this.list = null;
+        this.active = null;     // index of the active preset, null when the sim didn't say
         this.listWaiters = [];
 
         bus.addEventListener('message', msg => {
@@ -66,6 +71,9 @@ class FscWeather {
             try {
                 this.listener = RegisterViewListener('JS_LISTENER_WEATHER', () => this.log('weather listener registered'));
                 this.listener.on('SetWeatherList', data => this.onList(data));
+                this.listener.on('UpdatePreset', data => {
+                    if (data && typeof data.index === 'number') this.active = data.index;
+                });
             } catch (e) {
                 this.listener = null;
                 this.log('cannot register weather listener: ' + e);
@@ -98,18 +106,26 @@ class FscWeather {
         for (const w of waiters) { try { w(arr); } catch (e) { this.log('list waiter error: ' + e); } }
     }
 
-    // Ask for a fresh list; resolves with the array, or null if the sim doesn't answer in time.
+    // Ask for a fresh list and the active preset; resolves with the list, or null if the sim doesn't answer in time.
     freshList(callback) {
-        let done = false;
-        const finish = arr => { if (!done) { done = true; callback(arr); } };
-        this.listWaiters.push(finish);
-        setTimeout(() => finish(null), FSC_WX_LIST_WAIT_MS);
+        let done = false, list = null;
+        const finish = () => { if (!done) { done = true; callback(list); } };
+        this.active = null;
+        this.listWaiters.push(arr => {
+            list = arr;
+            if (this.active !== null) finish();
+            else setTimeout(finish, FSC_WX_PRESET_WAIT_MS);
+        });
+        setTimeout(finish, FSC_WX_LIST_WAIT_MS);
+        this.listener.trigger('ASK_UPDATE_PRESET');
         this.listener.trigger('ASK_WEATHER_LIST');
     }
 
     selected(list) {
         if (!list) return null;
-        return list.find(p => p && p.isSelected === true) || null;
+        if (this.active !== null) return list.find(p => p && p.index === this.active) || null;
+        const marked = list.filter(p => p && p.isSelected === true);
+        return marked.length === 1 ? marked[0] : null;
     }
 
     report() {

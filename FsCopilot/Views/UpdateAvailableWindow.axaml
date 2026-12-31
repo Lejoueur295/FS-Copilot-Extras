@@ -51,7 +51,7 @@
                     VerticalAlignment="Center">
                 <StackPanel Spacing="0">
 
-                    <TextBlock Text="A newer version of FS Copilot is ready to download."
+                    <TextBlock Text="A newer version of FS Copilot is available."
                                AutomationProperties.HeadingLevel="1"
                                Margin="0,12,0,0"
                                HorizontalAlignment="Center"
@@ -102,11 +102,11 @@
                                 Content="Later"
                                 Command="{Binding LaterCommand}" />
 
-                        <Button x:Name="OpenButton"
+                        <Button x:Name="InstallButton"
                                 Classes="primary"
                                 IsDefault="True"
-                                Content="Open GitHub"
-                                Command="{Binding OpenGitHubCommand}" />
+                                Content="{Binding ButtonText}"
+                                Command="{Binding InstallCommand}" />
                     </StackPanel>
                 </StackPanel>
             </Border>

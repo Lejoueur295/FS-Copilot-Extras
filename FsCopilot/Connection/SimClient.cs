@@ -13,6 +13,22 @@ public class SimClient : IDisposable
 {
     public const string WasmVersion = "1.4.2";
 
+    // One that can't be read is left out: an exception here would end every message from the bridge until a restart.
+    internal static JsonElement ReadMessage(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return default;
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            return doc.RootElement.Clone();
+        }
+        catch (JsonException)
+        {
+            Log.Warning("[SimConnect] A message from the bridge can't be read ({Length} characters), left out", json.Length);
+            return default;
+        }
+    }
+
     private static readonly object DefaultHValue = 1;
 
     private readonly SimConnectConsumer _consumer;
@@ -123,7 +139,8 @@ public class SimClient : IDisposable
             .Select(e => (StrMsg)e.dwData[0])
             .Select(msg => msg.Msg)
             .Do(json => Log.Verbose("[SimConnect] RECV: {json}", json))
-            .Select(json => JsonDocument.Parse(json).RootElement)
+            .Select(ReadMessage)
+            .Where(json => json.ValueKind == JsonValueKind.Object)
             .Replay(0).RefCount();
         _busMessages = socketMessages;
 

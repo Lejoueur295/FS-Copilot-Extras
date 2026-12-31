@@ -275,7 +275,7 @@ public sealed class FenixSidestickCoordinator : IDisposable
             .Where(_ => _enabled && _connected && !_masterSwitch.IsMaster)
             .Subscribe(packet =>
             {
-                if (packet.Sequence <= _lastRemoteOutputSequence)
+                if (IsLate(packet.Sequence, _lastRemoteOutputSequence, RestartGap))
                     return;
 
                 _lastRemoteOutputSequence = packet.Sequence;
@@ -293,7 +293,7 @@ public sealed class FenixSidestickCoordinator : IDisposable
             .Where(_ => _connected && !_masterSwitch.IsMaster)
             .Subscribe(packet =>
             {
-                if (packet.Sequence <= _lastRemoteStatusSequence)
+                if (IsLate(packet.Sequence, _lastRemoteStatusSequence, StatusRestartGap))
                     return;
 
                 _lastRemoteStatusSequence = packet.Sequence;
@@ -991,6 +991,7 @@ public sealed class FenixSidestickCoordinator : IDisposable
             _captNativeTakeoverPassthroughUntilMs = 0;
             _foNativeTakeoverPassthroughUntilMs = 0;
             _lastRemoteOutputSequence = 0;
+            _lastRemoteStatusSequence = 0;
             _captLocalHardwareTakeoverPressed = false;
             _foLocalHardwareTakeoverPressed = false;
             _lastInjectedAileron = default;
@@ -1047,12 +1048,17 @@ public sealed class FenixSidestickCoordinator : IDisposable
             _foLocalHardwareTakeoverPressed = pressed;
     }
 
+    // A little behind is a packet that came late. Far behind is an FS Copilot that was started again and counts from 1:
+    // its values were left out until it had counted past the old number, which could take the whole flight.
+    private const uint RestartGap = 5000, StatusRestartGap = 20;     // about 5 s of sending
+    internal static bool IsLate(uint sequence, uint newest, uint restartGap) => sequence <= newest && newest - sequence < restartGap;
+
     private void UpdateSideInput(SidestickInputPacket packet, bool isLocal)
     {
         lock (_gate)
         {
             ref var slot = ref packet.Side == CrewSide.Captain ? ref _captInput : ref _foInput;
-            if (!isLocal && packet.Sequence <= slot.Sequence)
+            if (!isLocal && IsLate(packet.Sequence, slot.Sequence, RestartGap))
                 return;
 
             var nowMs = _clock.ElapsedMilliseconds;
