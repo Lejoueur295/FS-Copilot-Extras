@@ -53,24 +53,52 @@ displays (HTML or WASM), settings for the session, weights and more. It works fo
 
 `FsCopilotExtras.exe` is a helper next to the app. FS Copilot starts it by itself.
 
-New words, for the version after 1.5.1. Older versions don't know them:
+### New in 1.5.2: `local:`, `only:`, `ignore:` and `T:`
 
-- **`local:`** in a profile, instead of `set:`. It runs on each PC with that PC's own value, nothing goes to the other pilot.
-- **`only:`** under `local:`, to run it on one PC: `pic` (in control), `other`, `host` (made the session) or `guest`.
-  Flying alone, you are `pic` and `host`.
-- **`ignore:`** in an Extras file, under a display value: the parts the aircraft keeps working out by itself.
-- **`T:NAME`** in both: a value kept by the iFly 737 MAX's tablet program, such as an option or the SimBrief ID.
+Older versions don't know these words, and a profile that uses one of the first two doesn't load there at all.
+
+**`local:`** goes in a profile, instead of `set:`. Each PC runs the line by itself, with its own value. Nothing goes to the
+other pilot.
 
 ```yaml
-- get: L:FSC_CONTROL # 1 = in control, 2 = not
-  local: "`${value == 1 ? 1 : 0} (>L:MY_VAR)`"
+- get: L:FSC_CONTROL
+  local: |
+    switch (value) {
+        case 1: case 3: return '1 (>L:MY_VAR)' // in control
+        case 2: case 4: return '0 (>L:MY_VAR)' // not in control
+        default: return ''
+    }
+```
+
+`L:FSC_CONTROL` is 1 when this PC is in control and 2 when it isn't. On the Fenix with the shared sidestick page on, it's
+3 and 4 instead. It's 0 while FS Copilot isn't running, and during a GSX pushback it can be 1 on both PCs.
+
+**`only:`** picks the PC that runs it. It always needs a `local:` on the same line.
+
+```yaml
 - get: L:MY_SWITCH
   local: (>L:MY_LIGHT)
   only: pic
 ```
 
-A `local:` line runs when its value changes, so taking control doesn't run an `only: pic` line by itself. And if
-`MY_VAR` is shared somewhere else in the profile, the other pilot still gets it.
+| | Who | After a handover |
+| --- | --- | --- |
+| `pic` | the pilot in control | the other PC |
+| `other` | the pilot not in control | the other PC |
+| `host` | who made the session | the same PC |
+| `guest` | who joined it | the same PC |
+
+Flying alone, you are `pic` and `host`.
+
+Good to know:
+
+- The line runs when its value changes, and once when the aircraft loads. Careful with toggles: compare `value` with `current`.
+- Taking control doesn't run an `only: pic` line. For that, read `L:FSC_CONTROL` as above.
+- If `MY_VAR` is shared somewhere else in the profile, the other pilot still gets it.
+
+**`ignore:`** goes in an Extras file, under a display value: the parts the aircraft keeps working out by itself.
+
+**`T:NAME`** works in both files: a value kept by the iFly 737 MAX's tablet program, such as an option or the SimBrief ID.
 
 ## Known problems
 

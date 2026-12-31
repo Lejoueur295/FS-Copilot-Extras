@@ -90,12 +90,16 @@ public sealed class GitHubProfilesTests : IDisposable
     }
 
     [Fact]
-    public async Task Files_for_another_app_version_are_left_alone()
+    public async Task Files_for_a_newer_app_are_left_alone()
     {
         Install();
         _page[Profile] += "# changed\n";
         Assert.Empty(await Newer("1.5.0"));
         Assert.NotEmpty(await Newer());
+        Assert.NotEmpty(await Newer("1.5.2"));
+        Assert.NotEmpty(await Newer("1.10.0"));
+        _page["FsCopilot/FsCopilot.csproj"] = "<Project></Project>";
+        Assert.Empty(await Newer());
     }
 
     [Fact]

@@ -27,6 +27,31 @@ public class LocalLinesTests
         finally { File.Delete(file); }
     }
 
+    // The example in the readme.
+    [Fact]
+    public void ALineCanFollowWhoIsInControl()
+    {
+        var name = $"zz_test_local_{Guid.NewGuid():N}.yaml";
+        var file = Path.Combine(Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, "Definitions")).FullName, name);
+        File.WriteAllText(file, """
+            shared:
+              - get: L:FSC_CONTROL
+                local: |
+                  switch (value) {
+                      case 1: case 3: return '1 (>L:MY_VAR)' // in control
+                      case 2: case 4: return '0 (>L:MY_VAR)' // not in control
+                      default: return ''
+                  }
+            """);
+        try
+        {
+            var line = Assert.Single(Definitions.Load(name[..^5]).ToArray(), d => d.Local);
+            Assert.Equal(["", "1 (>L:MY_VAR)", "0 (>L:MY_VAR)", "1 (>L:MY_VAR)", "0 (>L:MY_VAR)"],
+                new[] { 0d, 1d, 2d, 3d, 4d }.Select(v => line.Set(v, v).ToString()!.Trim()));
+        }
+        finally { File.Delete(file); }
+    }
+
     [Theory]
     [InlineData(null, true, true, true, true)]
     [InlineData("pic", true, true, false, false)]

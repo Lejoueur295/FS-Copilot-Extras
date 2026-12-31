@@ -17,17 +17,21 @@ public sealed class GitHubProfiles(HttpClient http, string folder, string versio
     // Which version of each file came from GitHub (or with the app), so a file somebody changed isn't offered all the time.
     private const string SeenFile = "Definitions/from-github.txt";
 
+    private static bool Fits(string page, string app) =>
+        page == app || System.Version.TryParse(page, out var theirs) && System.Version.TryParse(app, out var ours) && theirs <= ours;
+
     /// <summary>
     /// The files that are newer on GitHub, empty when there are none or it can't be reached. Null when the page has
-    /// nothing for this aircraft, or only for another version of the app.
+    /// nothing for this aircraft, or only for a newer version of the app.
     /// </summary>
     public async Task<IReadOnlyList<ProfileFile>?> Check(string profile, string? extras, CancellationToken ct)
     {
         try
         {
-            // Files for a newer app may use things this one doesn't know. The app has its own update notice.
+            // Files for a newer app may use things this one doesn't know. Files for an older one are fine: a pre-release
+            // is ahead of the page.
             var project = await Get("FsCopilot/FsCopilot.csproj", ct);
-            if (project is null || Regex.Match(Text(project), "<Version>(.+?)</Version>").Groups[1].Value != version) return null;
+            if (project is null || !Fits(Regex.Match(Text(project), "<Version>(.+?)</Version>").Groups[1].Value, version)) return null;
 
             var files = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
             var main = $"Definitions/{profile}.yaml";
