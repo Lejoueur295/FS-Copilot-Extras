@@ -14,7 +14,7 @@
 goes further for the aircraft below: flying together, flight computers, displays, tablets and weights are shared too.
 The app sees which aircraft is loaded and switches on what it needs. Every other aircraft works with its normal profile.
 
-**Version 1.5.1**, made on top of 1.5.0. Tested with automatic tests, two copies of the app on one PC, and in the simulator.
+**Version 1.5.3**, made on top of 1.5.0. Tested with automatic tests, two copies of the app on one PC, and in the simulator.
 It still needs more flights by two pilots on two PCs. The A380 was checked the least.
 
 ## Supported aircraft
@@ -368,7 +368,7 @@ In short; [CREDITS.md](CREDITS.md) has the who, what, how and why for each.
 
 [3617luke](https://github.com/3617luke/FsCopilot) holds two of Yury's commits that upstream already has. The forks by harrycollin, art-drobanov, coisasgamer4, kpolkowski, grzegorzkibitz, demendet and lLeolau, and code-dev1324's FsCopilot-V2, have no changes of their own.
 
-**Updates:** the app tells you when there is a new release on this page. Profiles are updated from this page: when `main` has a newer one, **Download** in the app gets the profile and its Extras file together. You both need the same ones, so both press it. Aircraft that aren't here are still updated from the public FS Copilot profile server.
+**Updates:** from 1.5.3 on, the app offers a new release from this page and installs it when you press **Install** (with the simulator open: when you close FS Copilot). Your settings stay, and files you changed are kept as `.mine`. A pre-release is only offered if you already use one. Profiles are updated from this page: when `main` has a newer one, **Download** in the app gets the profile and its Extras file together. You both need the same ones, so both press it. Aircraft that aren't here are still updated from the public FS Copilot profile server.
 
 ### Building and testing
 
@@ -414,9 +414,9 @@ Community members often share new or custom profiles there, so your aircraft mig
 
 ## ⚙️ Compatibility
 
-FS Copilot is built for **Microsoft Flight Simulator 2024** but aims to remain compatible with MSFS 2020.
+FS Copilot is built for and tested in **Microsoft Flight Simulator 2024**, Store and Steam.
 
-However, development is primarily focused on MSFS 2024, so some features may not behave exactly as intended in the 2020 version.
+**MSFS 2020 is experimental.** Setup finds which simulators you have and gives each one its own bridge, but the 2020 one hasn't been confirmed in the simulator yet. If you try it, tell us how it goes.
 
 ## 🧩 For Developers
 
