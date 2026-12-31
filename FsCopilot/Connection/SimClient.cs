@@ -198,6 +198,8 @@ public class SimClient : IDisposable
 
     public void Dispose()
     {
+        _presses?.Dispose();
+        _tablet.Dispose();
         _asking.Dispose();
         _consumer.Dispose();
         _producer.Dispose();
@@ -350,10 +352,24 @@ public class SimClient : IDisposable
     public void Execute(string expression)
     {
         if (string.IsNullOrWhiteSpace(expression)) return;
+        if (TabletSet.Match(expression) is { Success: true } t) { _tablet.Set(t.Groups[2].Value, double.Parse(t.Groups[1].Value, CultureInfo.InvariantCulture)); return; }
+        LazyInitializer.EnsureInitialized(ref _presses, () => new OnePress(Press, panel => SimVar(panel, "number", SIMCONNECT_DATATYPE.FLOAT32, drawn: true)));
+        if (!_presses!.Take(expression)) Press(expression);
+    }
+
+    private OnePress? _presses;
+    /// <summary>Another press is still on its way to the same panel: wait with this one.</summary>
+    public bool Busy(string? expression) => _presses?.Busy(expression) == true;
+
+    private void Press(string expression)
+    {
         foreach (var piece in Pieces(expression))
             _producer.Post(sim => sim.SetClientData(_exeDefId, _exeDefId, SIMCONNECT_CLIENT_DATA_SET_FLAG.DEFAULT, 0,
                 new StrMsg { Msg = piece }));
     }
+
+    private readonly Tablet _tablet = new();
+    private static readonly System.Text.RegularExpressions.Regex TabletSet = new(@"^\s*(-?\d+(?:\.\d+)?)\s*\(>T:([^,)]+?)(?:,[^)]*)?\)\s*$");
 
     // The bridge's client data area holds 200 bytes, so a longer command arrives cut off.
     internal const int MaxCommand = 199;
@@ -386,6 +402,7 @@ public class SimClient : IDisposable
     public void Set(string name, string? sUnits, object[] values)
     {
         if (values.Length == 0) return;
+        if (name.StartsWith("T:")) { _tablet.Set(name[2..], values[^1]); return; }
         if (name.StartsWith("L:")) SetLVar(name, sUnits, Convert.ToSingle(values[^1]));
         if (name.StartsWith("A:")) SetSimVar(name[2..], sUnits, values[^1]);
         if (name.StartsWith("K:")) TransmitKEvent(name[2..], values);
@@ -594,13 +611,14 @@ public class SimClient : IDisposable
         if (name.StartsWith("H:")) return HVar(name);
         if (name.StartsWith("K:")) return KEvent(name[2..]);
         if (name.StartsWith("D:")) return PublishedVar(name);
+        if (name.StartsWith("T:")) return _tablet.Stream(name[2..]);
         // B / Z / Others
         if (name.Length > 2 && name[1] == ':') return ClientVar(name, string.IsNullOrWhiteSpace(sUnits) ? "number" : sUnits);
         return Observable.Empty<object>();
     }
 
-    private IObservable<object> SimVar(string datumName, string sUnits, SIMCONNECT_DATATYPE? datatype = null) =>
-        (IObservable<object>)_streams.GetOrAdd($"SimVar_{datumName}", key => Observable.Create<object>(observer =>
+    private IObservable<object> SimVar(string datumName, string sUnits, SIMCONNECT_DATATYPE? datatype = null, bool drawn = false) =>
+        (IObservable<object>)_streams.GetOrAdd($"SimVar_{datumName}{(drawn ? "_drawn" : "")}", key => Observable.Create<object>(observer =>
         {
             var defId = (DEF)Interlocked.Increment(ref _defId);
             var reqId = (REQ)Interlocked.Increment(ref _requestId);
@@ -637,7 +655,7 @@ public class SimClient : IDisposable
 
                 sim.RequestDataOnSimObject(
                     reqId, defId, SimConnect.SIMCONNECT_OBJECT_ID_USER,
-                    SIMCONNECT_PERIOD.SIM_FRAME, SIMCONNECT_DATA_REQUEST_FLAG.CHANGED, 0, 0, 0);
+                    drawn ? SIMCONNECT_PERIOD.VISUAL_FRAME : SIMCONNECT_PERIOD.SIM_FRAME, SIMCONNECT_DATA_REQUEST_FLAG.CHANGED, 0, 0, 0);
             }
 
             void DeinitializeConsumer(SimConnect sim)

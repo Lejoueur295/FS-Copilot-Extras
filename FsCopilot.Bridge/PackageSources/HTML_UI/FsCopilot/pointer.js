@@ -170,6 +170,43 @@ class Pointer {
             hold: key, gap: gap, button: Pointer.TEXT_BUTTON});
     }
 
+    // Displays made with the avionics framework: a field opens when it gets the focus and takes its text when it
+    // loses it, and a replayed click moves no focus. So the field is opened and left here as well.
+    openFields(on) { this._opens = on === true; if (!on) this._opened = null; }
+
+    opensFields() { return this._opens === true; }
+
+    // A field the other pilot is typing in: leaving it is their business.
+    isOpened(el) { return !!el && el === this._opened; }
+
+    _follow(target) {
+        if (!this._opens) return;
+        const field = Pointer.textField(target);
+        const own = Pointer.textField(document.activeElement);
+        if (own && own !== this._opened) return;        // this pilot is typing somewhere themself
+        if (field && field === this._opened && field === own) return;
+        if (!field || field.disabled) { this._leaveField(); return; }
+        Pointer.withoutKeyboard(() => field.focus());
+        this._opened = field;       // not before: the field it leaves is still the opened one
+    }
+
+    _leaveField() {
+        const field = this._opened;
+        if (field && document.activeElement === field) Pointer.withoutKeyboard(() => field.blur());
+        this._opened = null;
+    }
+
+    // The page would ask the simulator for the keyboard, or give it back, but it's this pilot's to fly with.
+    static withoutKeyboard(fn) {
+        const ask = typeof Coherent === 'undefined' ? null : Coherent.trigger;
+        if (!ask) { fn(); return; }
+        Coherent.trigger = function (name) {
+            if (name === 'FOCUS_INPUT_FIELD' || name === 'UNFOCUS_INPUT_FIELD') return undefined;
+            return ask.apply(this, arguments);
+        };
+        try { fn(); } finally { Coherent.trigger = ask; }
+    }
+
     // Parts of the page each pilot keeps to themselves (the Extras file's private:).
     setPrivate(ids) { this._private = ids || []; }
 
@@ -218,6 +255,12 @@ class Pointer {
 
     _replayText(msg, done) {
         const name = Pointer.KEY_NAMES[msg.hold];
+        if (name === 'ESC') {       // the other pilot left the field
+            this._leaveField();
+            this._stats.replayed++;
+            setTimeout(done, Pointer.TEXT_STEP_MS);
+            return Pointer.TEXT_STEP_MS;
+        }
         let el = null;
         const r = this._rect();
         if (msg.nx >= 0 && r.width && r.height) {
@@ -225,7 +268,7 @@ class Pointer {
             el = Pointer.textField(hit) || (hit && hit.querySelector ? Pointer.textField(hit.querySelector('input,textarea')) : null);
         }
         if (!el) el = Pointer.textField(document.activeElement);
-        if (!el || !name) { this._stats.missed++; return -1; }
+        if (!el || !name || el.disabled) { this._stats.missed++; return -1; }
         const ch = name.length === 1 ? name : Pointer.KEY_CHARS[name];
         const old = String(el.value == null ? '' : el.value);
         let value = old;
@@ -239,13 +282,14 @@ class Pointer {
                 if (d && d.set) d.set.call(el, value); else el.value = value;
                 el.dispatchEvent(new Event('input', {bubbles: true}));
                 el.dispatchEvent(new Event('change', {bubbles: true}));
+                if (el === this._opened && el.setSelectionRange) el.setSelectionRange(value.length, value.length);
             }
             if (name === 'ENTER') {
-                ['keydown', 'keyup'].forEach((t) => {
+                Pointer.withoutKeyboard(() => ['keydown', 'keypress', 'keyup'].forEach((t) => {
                     const e = new Event(t, {bubbles: true, cancelable: true});
                     e.key = 'Enter'; e.keyCode = 13; e.which = 13; e.selfEmit = true;
                     el.dispatchEvent(e);
-                });
+                }));
             }
             this._stats.replayed++;
         } catch (e) {
@@ -893,6 +937,7 @@ class Pointer {
             this._fire(upTarget, 'mouseup', x2, y2, 0, msg.button);
             this._fire(upTarget, 'click', x2, y2, 0, msg.button);
             if (line) { this._line.clicking(false); this._line.putBack(); }
+            this._follow(upTarget);
             this._stats.replayed++;
             done();
         };

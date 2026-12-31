@@ -635,6 +635,7 @@ public sealed class PanelServer : IDisposable
                 w.WriteString("topic", v.Event);
                 Names("by", v.By);
                 w.WriteString("value", v.Value ?? "");
+                Names("ignore", v.Ignore);
                 w.WriteEndObject();
             }
             w.WriteEndArray();

@@ -138,6 +138,7 @@ WHAT YOU CAN PUT IN IT (leave out what the aircraft doesn't have)
       - event:       The event that carries it.
         by:          Parts of it that say which one it is: [type, label]
         value:       The part that is the value.
+        ignore:      Parts of the value the aircraft keeps working out by itself. They change all the time, so they aren't compared.
   session:           The same on both PCs during a session: what the pilot in control has. Each pilot's own is kept, and comes
                      back when the session ends.
     simbrief:        The box of the tablet where the SimBrief ID is typed. (Tablets that are web pages only.)
@@ -161,6 +162,7 @@ WHAT YOU CAN PUT IN IT (leave out what the aircraft doesn't have)
                        - variable: L:NAME
                          except: 1            (or several: [1, 3])
                      Changed by an event instead of by writing the variable? A line under it: set: K:NAME
+                     T:NAME is a value kept by the iFly's tablet program (T:RangeArcs). It works for the SimBrief ID too.
                      (A line taken away counts the next time the aircraft is loaded. "session: true" in a profile
                      still works; a variable in both places goes as the profile says.)
   weights: yes       Weights go from the host to the other pilot, once boarding is finished.

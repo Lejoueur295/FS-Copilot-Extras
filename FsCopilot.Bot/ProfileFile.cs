@@ -12,8 +12,9 @@ public sealed partial class ProfileFile
 {
     // Same words as in the app (a test compares them). One it doesn't know and the whole profile doesn't load.
     public static readonly string[] TopWords = ["include", "shared", "master", "ignore", "pointer", "match", "notes"];
-    public static readonly string[] LineWords = ["get", "set", "skp", "repair", "follow", "keys", "steps", "when", "wait", "then",
+    public static readonly string[] LineWords = ["get", "set", "local", "only", "skp", "repair", "follow", "keys", "steps", "when", "wait", "then",
         "guard", "session", "fix", "pic", "flying", "watch", "entry", "exact", "retype"];
+    private static readonly string[] OnlyWords = ["pic", "other", "host", "guest"];
 
     public required string Name { get; init; }
     public required string Text { get; init; }
@@ -72,6 +73,11 @@ public sealed partial class ProfileFile
                 {
                     if (!LineWords.Contains(k.Text)) { Problem = $"line {k.Line}: FS Copilot doesn't know '{k.Text}:'"; return; }
                     if (k.Text == "fix" ? v.Items is null : v.Text is null) { Problem = $"line {k.Line}: '{k.Text}:' can't be read"; return; }
+                }
+                if (item.Pairs.FirstOrDefault(p => p.Key.Text == "only") is { Key: { } only, Value.Text: { } who })
+                {
+                    if (!OnlyWords.Contains(who.Trim().ToLowerInvariant())) { Problem = $"line {only.Line}: 'only:' is one of {string.Join(", ", OnlyWords)}"; return; }
+                    if (!item.Pairs.Any(p => p.Key.Text == "local")) { Problem = $"line {only.Line}: 'only:' goes with 'local:'"; return; }
                 }
                 lines++;
             }

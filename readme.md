@@ -53,6 +53,25 @@ displays (HTML or WASM), settings for the session, weights and more. It works fo
 
 `FsCopilotExtras.exe` is a helper next to the app. FS Copilot starts it by itself.
 
+New words, for the version after 1.5.1. Older versions don't know them:
+
+- **`local:`** in a profile, instead of `set:`. It runs on each PC with that PC's own value, nothing goes to the other pilot.
+- **`only:`** under `local:`, to run it on one PC: `pic` (in control), `other`, `host` (made the session) or `guest`.
+  Flying alone, you are `pic` and `host`.
+- **`ignore:`** in an Extras file, under a display value: the parts the aircraft keeps working out by itself.
+- **`T:NAME`** in both: a value kept by the iFly 737 MAX's tablet program, such as an option or the SimBrief ID.
+
+```yaml
+- get: L:FSC_CONTROL # 1 = in control, 2 = not
+  local: "`${value == 1 ? 1 : 0} (>L:MY_VAR)`"
+- get: L:MY_SWITCH
+  local: (>L:MY_LIGHT)
+  only: pic
+```
+
+A `local:` line runs when its value changes, so taking control doesn't run an `only: pic` line by itself. And if
+`MY_VAR` is shared somewhere else in the profile, the other pilot still gets it.
+
 ## Known problems
 
 - PMDG 777: only the 300ER and the F were tried in the simulator. The other two use the same lines.

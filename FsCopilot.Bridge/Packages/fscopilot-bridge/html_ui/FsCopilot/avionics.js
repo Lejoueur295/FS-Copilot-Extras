@@ -83,6 +83,17 @@ class PlanText {
         return '{' + Object.keys(o).sort().map((k) => k + ':' + PlanText.sorted(o[k])).join(',') + '}';
     }
 
+    // What the aircraft keeps working out by itself doesn't count as a change.
+    static without(x, names) {
+        if (!names.length) return x;
+        let o = x;
+        if (typeof x === 'string') { try { o = JSON.parse(x); } catch (e) { return x; } }
+        if (!o || typeof o !== 'object') return x;
+        const out = {};
+        Object.keys(o).forEach((k) => { if (names.indexOf(k) < 0) out[k] = o[k]; });
+        return out;
+    }
+
     static hash(text) {
         let a = 5381, b = 52711;
         for (let i = 0; i < text.length; i++) { const c = text.charCodeAt(i); a = (a * 33 ^ c) | 0; b = (b * 31 + c) | 0; }
@@ -154,7 +165,7 @@ class PlanText {
 
 class SameDisplays {
     /*
-     * setup: {tabs: [{buttons, on}], avionics: null or {settings, own, values: [{topic, by, value}], plans, editing, performance}}
+     * setup: {tabs: [{buttons, on}], avionics: null or {settings, own, values: [{topic, by, value, ignore}], plans, editing, performance}}
      * tell(message) sends one to the other PC, through FS Copilot. touched(): this pilot did something here without a click.
      */
     constructor(setup, tell, touched) {
@@ -234,7 +245,7 @@ class SameDisplays {
             const by = v.by.map((k) => data && data[k]).join('|');
             const name = 'v:' + topic + '|' + by;
             this._heard[name] = {topic: topic, data: data};
-            const x = v.value ? data && data[v.value] : data;
+            const x = PlanText.without(v.value ? data && data[v.value] : data, v.ignore || []);
             this._note(name, PlanText.sorted(x === undefined ? null : x), false);
         });
     }

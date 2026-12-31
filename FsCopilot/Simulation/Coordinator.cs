@@ -1094,7 +1094,7 @@ public class Coordinator : IDisposable
         {
             _extra = ExtraAircraft.For(_profile);      // first: AddLink asks it which are levers
             _extraLinked = false;
-            _gets = definitions.Select(d => d.Get).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            _gets = definitions.Where(d => !d.Local).Select(d => d.Get).ToHashSet(StringComparer.OrdinalIgnoreCase);
             foreach (var def in definitions) AddLink(def);
             foreach (var name in _extra?.Levers.Where(l => !l.EndsWith('*') && !_gets.Contains(l)) ?? [])
                 AddLink(new Definition(true, name, null, null));
@@ -1238,6 +1238,8 @@ public class Coordinator : IDisposable
     /// nothing to put back.</returns>
     private bool Keep(StateLink link, object want)
     {
+        // The other pilot has no SimBrief ID: this one keeps his own.
+        if (link.Def.Session && link.Def.Get == _extra?.SimbriefVariable && (Number(want) is 0 || want is string { Length: 0 })) return false;
         if (!link.Def.Session || link.Saved != null) return true;
         var own = link.Value;
         if (own == null)
@@ -1608,6 +1610,7 @@ public class Coordinator : IDisposable
 
     private static readonly TimeSpan ThrottleSend = TimeSpan.FromMilliseconds(50);
     private static readonly EventLoopScheduler Paced = new();     // one thread: what waits stays in its order
+    private static readonly EventLoopScheduler Knobs = new();     // one for all: an aircraft can have hundreds
     private static readonly TimeSpan ThrottleHold = TimeSpan.FromMilliseconds(20);
 
     private static double? Number(object value) => value is IConvertible and not string ? Convert.ToDouble(value, System.Globalization.CultureInfo.InvariantCulture) : null;
@@ -1668,18 +1671,37 @@ public class Coordinator : IDisposable
         }));
     }
 
+    // "local:" this PC's own value runs the line here. Nothing goes to the other pilot.
+    private void RunHere(Definition def)
+    {
+        object? last = null;
+        _cSubs.Add(_sim.Stream(def.Get, def.Units).Subscribe(value =>
+        {
+            var was = last;
+            last = value;
+            if (!def.RunsHere(_masterSwitch.IsMaster, _env.IsHost)) return;
+            try
+            {
+                var run = def.Set(value, was ?? value);
+                if (!string.IsNullOrWhiteSpace(run)) _sim.Execute(run);
+            }
+            catch (Exception e) { Log.Error(e, "[Coordinator] Error running the local: of {Name}", def.Get); }
+        }));
+    }
+
     private void AddLink(Definition def)
     {
         var master = !def.Shared;
         var getVar = def.Get;
+        if (def.Local) { RunHere(def); return; }
         // The pilots' stick, pedal and brake values travel on FlightControlsLink's own lane.
         if (FlightControlsLink.Carries(getVar)) return;
         if (WeightSync.IsWeight(getVar) && WeightSync.Handles(_profile)) return;   // one way, after boarding: WeightSync
         if (FenixAirbusSupport.IsThrottle(getVar) || _extra?.IsLever(getVar) == true) { AddLever(def); return; }
         var link = new StateLink(def);
 
-        // H: events and K: events are actions, not states, so they are not part of the load-in snapshot.
-        if (getVar.Length > 2 && getVar[1] == ':' && getVar[0] != 'H' && getVar[0] != 'K' && !def.LiveOnly)
+        // H: events, K: events and keys are actions, not states, so they are not part of the load-in snapshot.
+        if (getVar.Length > 2 && getVar[1] == ':' && getVar[0] != 'H' && getVar[0] != 'K' && !def.LiveOnly && !ButtonEdge.Fits(def))
         {
             link.Order = _states.Count;
             _states[getVar] = link;
@@ -1715,11 +1737,14 @@ public class Coordinator : IDisposable
 
         if (def.Chased)
         {
-            var knob = link.Chase = new KnobChase(def.Steps, def.Units.StartsWith("degree", StringComparison.OrdinalIgnoreCase), def.Wait);
-            _cSubs.Add(Observable.Interval(TimeSpan.FromMilliseconds(25), new EventLoopScheduler()).Subscribe(_ =>
+            var knob = link.Chase = new KnobChase(def.Steps, def.Units.StartsWith("degree", StringComparison.OrdinalIgnoreCase), def.Wait,
+                // These say when they took the click (OnePress), the next one can go right away.
+                def.SetText?.Contains("_trigger_VAL)", StringComparison.Ordinal) == true ? KnobChase.Quick : KnobChase.Gap);
+            _cSubs.Add(Observable.Interval(TimeSpan.FromMilliseconds(25), Knobs).Subscribe(_ =>
             {
                 try
                 {
+                    if (knob.Active && link.Value is { } v0 && link.LastTarget is { } t0 && _sim.Busy(def.Set(t0, v0))) return;
                     switch (knob.Next(WhenHere(def), Environment.TickCount64))
                     {
                         case KnobChase.Do.Click:
@@ -1756,9 +1781,11 @@ public class Coordinator : IDisposable
         if (getVar[0] == 'H') simRx = simRx.Delay(TimeSpan.FromMilliseconds(500));
         if (!master) simRx = simRx.Where(value => !Skip.Should(getVar, value));
         if (!master) simRx = simRx.Where(_ => !Turning(getVar));
+        var edge = ButtonEdge.Fits(def) ? new ButtonEdge() : null;
+        if (edge != null) simRx = simRx.Where(value => edge.Own(def.Set(value, value), Environment.TickCount64));
         if (link.Chase is { } turning)
         {
-            simRx = simRx.Where(value => turning.Moved(Convert.ToDouble(value, CultureInfo.InvariantCulture), WhenHere(def) && !WhenJustFromPeer(def)));
+            simRx = simRx.Where(value => turning.Moved(Convert.ToDouble(value, CultureInfo.InvariantCulture), WhenHere(def) && !WhenJustFromPeer(def), Environment.TickCount64));
             // This pilot switched the knob's mode on: the value the aircraft started with is theirs, and may have
             // come before the mode did.
             if (!string.IsNullOrWhiteSpace(def.When) && _all.FirstOrDefault(d => d.Get == def.When.Split('=')[0].Split(',')[0].Trim()) is { } mode)
@@ -1842,15 +1869,23 @@ public class Coordinator : IDisposable
                 if (def.Follow) { link.Pending = update.Value; follow.OnNext(Unit.Default); return; }
                 if (!Keep(link, update.Value)) return;
                 if (link.Chase != null) { Repair(link, update.Value, link.Value, Nothing); return; }
+                if (edge != null)
+                {
+                    if (edge.Peer(def.Set(update.Value, update.Value), Environment.TickCount64)) def.ApplyTo(_sim, update.Value, link.Value, fromPeer: false);
+                    return;
+                }
                 // An endless knob going back to 0 is nothing to write, and nothing to wait for.
                 var wait = pace == null || def.Conditional && string.IsNullOrWhiteSpace(def.Set(update.Value, link.Value ?? update.Value))
                     ? 0 : pace.Wait(update.Value, Environment.TickCount64, _line);
-                if (wait == 0) Apply(update.Value);
-                else Observable.Timer(TimeSpan.FromMilliseconds(wait), Paced).Subscribe(_ =>
+                if (wait == 0) Try(update.Value);
+                else Observable.Timer(TimeSpan.FromMilliseconds(wait), Paced).Subscribe(_ => Try(update.Value));
+
+                // An error here would end the line for the rest of the flight.
+                void Try(object value)
                 {
-                    try { Apply(update.Value); }
+                    try { Apply(value); }
                     catch (Exception e) { Log.Error(e, "[Coordinator] Error applying {Name}", getVar); }
-                });
+                }
 
                 void Apply(object value)
                 {

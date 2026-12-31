@@ -118,4 +118,20 @@ public class KnobChaseTests
         Assert.False(new Aircraft(0, 0, false, 60, 80, 1).Run(dead, 10, 0, 10000));
         Assert.False(dead.Active);
     }
+
+    [Fact]
+    public void ASwitchThatGlidesGetsOneClickPerPosition()
+    {
+        // 0, 10, 20: each click moves the goal by 10, the value follows in a third of a second.
+        var knob = new KnobChase(10, false);
+        double value = 0, goal = 0;
+        var clicks = 0;
+        knob.Want(10, 0, 0);
+        for (long now = 0; now < 3000; now += 25)
+        {
+            if (value != goal) { value += Math.Sign(goal - value) * Math.Min(0.75, Math.Abs(goal - value)); Assert.False(knob.Moved(value, true, now)); }
+            if (knob.Next(true, now) == KnobChase.Do.Click) { clicks++; goal += value < 10 ? 10 : -10; }
+        }
+        Assert.Equal((1, 10d), (clicks, value));
+    }
 }

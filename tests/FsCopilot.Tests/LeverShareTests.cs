@@ -188,4 +188,20 @@ public class LeverShareTests
             Assert.False(a.Moved(0.81, true, 60200));
         }
     }
+
+    [Fact]
+    public void ALeverThatGlidesToTheOtherPilotsPositionStaysHis()
+    {
+        var lever = new LeverShare(100);
+        long now = 100000;
+        lever.Moved(100, false, now);
+        lever.Start(true, now);
+        lever.Taken(1, true, now);
+        lever.Heard(80, now + 5);
+        foreach (var at in new[] { 97.0, 93, 88, 83, 80 }) Assert.False(lever.Moved(at, true, now += 30));
+        Assert.False(lever.Mine);
+        // his own hand still takes it
+        for (var i = 0; i < 20; i++) lever.Heard(80, now += 100);
+        Assert.True(lever.Moved(40, true, now + 10));
+    }
 }

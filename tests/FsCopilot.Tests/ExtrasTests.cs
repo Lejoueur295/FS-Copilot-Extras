@@ -306,6 +306,7 @@ public class ExtrasTests
                   - event: speed_set
                     by: [type, label]
                     value: speed
+                    ignore: [econ]
             """);
         Assert.Empty(a.Problems);
         Assert.Equal([new ExtraTabs("Touch", ".menu .button", "active")], a.Screens!.Tabs);
@@ -315,6 +316,7 @@ public class ExtrasTests
         Assert.Equal([0], x.Plans);
         Assert.Equal((1, "L:JET_EXEC", ""), (x.EditedPlan, x.EditedWhile, x.PlansName));
         Assert.Equal(("speed_set", "speed"), (x.Values[0].Event, x.Values[0].Value));
+        Assert.Equal(["econ"], x.Values[0].Ignore);
         Assert.True(a.Screens.Compares("Touch") && a.Screens.Compares("Upper|Index=3"));
         Assert.False(a.Screens.Compares("Lower"));
         Assert.False(Read("aircraft: xjet\nscreens:\n  mouse: [A]").Screens!.Compares("A"));

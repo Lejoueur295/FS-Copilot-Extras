@@ -58,6 +58,8 @@ public sealed class LeverShare(double travel)
             if (Mine) return;       // sent before he knew
             _theirs = value;
             _heardAt = now;
+            // Some levers glide to where they are put: the way there from where it stood isn't a hand either.
+            if (_held.Count == 0 && _here is { } from) _held.Enqueue((now, from));
             _held.Enqueue((now, value));
         }
     }

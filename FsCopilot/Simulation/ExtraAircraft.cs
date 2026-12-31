@@ -165,7 +165,7 @@ public sealed record ExtraAvionics(string Screen, IReadOnlyList<string> Settings
 /// <summary>A value the displays pass on to each other, such as a typed speed.</summary>
 /// <param name="By">Parts of the message that say which one it is: [type, label]</param>
 /// <param name="Value">The part that is the value. Null: all of it.</param>
-public sealed record ExtraValue(string Event, IReadOnlyList<string> By, string? Value);
+public sealed record ExtraValue(string Event, IReadOnlyList<string> By, string? Value, IReadOnlyList<string> Ignore);
 
 /// <summary>
 /// The line typed for the whole cockpit. Shared as it is typed on <paramref name="Screen"/>; or, with
@@ -550,8 +550,8 @@ public sealed class ExtraAircraft
         var values = new List<ExtraValue>();
         foreach (var v in r.Each(a, "values", "event"))
         {
-            r.Words(v, "values", "event", "by", "value");
-            if (r.Text(v, "event") is { } name) values.Add(new ExtraValue(name, r.List(v, "by"), r.Text(v, "value")));
+            r.Words(v, "values", "event", "by", "value", "ignore");
+            if (r.Text(v, "event") is { } name) values.Add(new ExtraValue(name, r.List(v, "by"), r.Text(v, "value"), r.List(v, "ignore")));
             else r.Say(v, "event", "each one needs 'event:'");
         }
         var plans = new List<int>();
@@ -954,7 +954,7 @@ public sealed class ExtraAircraft
         public string? Variable(YamlMappingNode n, string key, bool written = false)
         {
             if (Text(n, key) is not { } v) return null;
-            if (Regex.IsMatch(v, written ? @"^L:[^\s,()>][^,()>]*$" : @"^[LA]:\S.*$", RegexOptions.IgnoreCase)) return v;
+            if (Regex.IsMatch(v, written ? @"^[LT]:[^\s,()>][^,()>]*$" : @"^[LAT]:\S.*$", RegexOptions.IgnoreCase)) return v;
             Say(n, key, $"'{v}' is not a variable FsCopilotExtras can use: it starts with L:{(written ? "" : " (or A:)")}");
             return null;
         }

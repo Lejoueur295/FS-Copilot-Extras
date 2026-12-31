@@ -84,10 +84,10 @@ public class Definitions : IReadOnlyCollection<Definition>
 
         var master = (cfg.Master ?? [])
             .Where(m => !string.IsNullOrWhiteSpace(m.Get))
-            .Select(m => new Definition(false, m.Get, m.Set, m.Skp, m.Repair) { Session = m.Session, Fix = Inputs(m.Fix), Pic = m.Pic, Watch = m.Watch }).ToArray();
+            .Select(m => new Definition(false, m.Get, m.Local ?? m.Set, m.Skp, m.Repair) { Local = !string.IsNullOrWhiteSpace(m.Local), Only = m.Only?.Trim().ToLowerInvariant(), Session = m.Session, Fix = Inputs(m.Fix), Pic = m.Pic, Watch = m.Watch }).ToArray();
         var shared = (cfg.Shared ?? [])
             .Where(m => !string.IsNullOrWhiteSpace(m.Get))
-            .Select(m => new Definition(true, m.Get, m.Set, m.Skp, m.Repair) { Follow = m.Follow, Keys = m.Follow && !string.IsNullOrWhiteSpace(m.Keys) ? m.Keys.Trim() : null, Steps = m.Steps, Wait = m.Wait, Then = m.Then, Guard = m.Guard, When = m.When, Session = m.Session, Fix = Inputs(m.Fix), Pic = m.Pic, FlyingPic = m.Flying?.Trim().Equals("pic", StringComparison.OrdinalIgnoreCase) == true, Watch = m.Watch || m.Entry, Entry = m.Entry, Exact = m.Exact, Retype = m.Retype }).ToArray();
+            .Select(m => new Definition(true, m.Get, m.Local ?? m.Set, m.Skp, m.Repair) { Local = !string.IsNullOrWhiteSpace(m.Local), Only = m.Only?.Trim().ToLowerInvariant(), Follow = m.Follow, Keys = m.Follow && !string.IsNullOrWhiteSpace(m.Keys) ? m.Keys.Trim() : null, Steps = m.Steps, Wait = m.Wait, Then = m.Then, Guard = m.Guard, When = m.When, Session = m.Session, Fix = Inputs(m.Fix), Pic = m.Pic, FlyingPic = m.Flying?.Trim().Equals("pic", StringComparison.OrdinalIgnoreCase) == true, Watch = m.Watch || m.Entry, Entry = m.Entry, Exact = m.Exact, Retype = m.Retype }).ToArray();
         var ignore = (cfg.Ignore ?? []).Where(i => !string.IsNullOrWhiteSpace(i)).Select(i => i.Trim()).ToArray();
         var pointer = (cfg.Pointer ?? []).Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p.Trim()).ToArray();
         var notes = (cfg.Notes ?? []).Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n.Trim()).ToArray();
@@ -225,6 +225,12 @@ public class Definitions : IReadOnlyCollection<Definition>
             public string? Set { get; set; }
             [YamlMember(Alias = "skp")]
             public string? Skp { get; set; }
+            // Instead of set: the line isn't shared. Each PC runs this with its own value, when that changes.
+            [YamlMember(Alias = "local")]
+            public string? Local { get; set; }
+            // With local: which PC runs it. pic (in control), other, host (made the session) or guest. Both without it.
+            [YamlMember(Alias = "only")]
+            public string? Only { get; set; }
             // Not synced live: only compared when a pilot joins and at the 30-second check, where a difference
             // runs set: once (an engaged autopilot, read from its light, pressed on the other PC).
             [YamlMember(Alias = "repair")]
@@ -329,6 +335,21 @@ public partial class Definition
     // The set: text as written in the profile.
     public string? SetText => _set;
     public bool Shared { get; init; }
+    // Not shared: SetText runs on this PC, with this PC's own value.
+    public bool Local { get; init; }
+    // With Local: pic, other, host or guest. Null: every PC.
+    public string? Only { get; init; }
+
+    /// <summary>Does this PC run the local: line? A word it doesn't know runs nowhere.</summary>
+    public bool RunsHere(bool inControl, bool host) => Only switch
+    {
+        null or "" => true,
+        "pic" => inControl,
+        "other" => !inControl,
+        "host" => host,
+        "guest" => !host,
+        _ => false
+    };
     public string Get { get; init; }
     public string Units { get; init; }
     public string? Skip { get; init; }
