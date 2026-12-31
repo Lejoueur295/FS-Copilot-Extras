@@ -1,9 +1,11 @@
+# Original author: https://discord.com/channels/1454265644416765974/1588203050521202760/1588204140733931651
+# Updated: 2026-12-31 14:36:21
+
 # Updated: 2026-12-22
 
 # iniBuilds A350 v2.0.0 (MSFS 2024) - version 2
 # Made by Lejoueur295, from the A350 profile by xiprox (İhsan Işık) in FS Copilot 1.5.0.
-# Won't work with the normal FS Copilot, it needs our version.
-# You both need the same A350 version and the same file.
+
 pointer:
   - iniEfbA350
   - iniEfbA350V2_1
@@ -17,7 +19,6 @@ pointer:
   - DU_A350_6
 
 include:
-  - modules/FSDT_GSX.yaml
   - modules/fuel.yaml
 
 master:
@@ -454,7 +455,15 @@ shared:
 
   # --- FCU dials ---
   # shared by value, don't add the UP/DN commands or it counts twice
+  # In managed speed (dashes) the aircraft moves it by itself, so the number is
+  # only shared in selected speed
+  - get: L:INI_managed_speed, Number # SPD knob pushed / pulled
+    set: "['1 (>L:INI_FCU_SELECTED_SPEED_BUTTON)', '1 (>L:INI_FCU_MANAGED_SPEED_BUTTON)'][Number(value)]"
   - get: L:INI_AIRSPEED_DIAL
+    steps: 0.005
+    wait: 0.4
+    when: L:INI_managed_speed = 0
+    set: "`${value} (>L:INI_AIRSPEED_DIAL)`"
   - get: L:INI_HEADING_DIAL
   - get: L:INI_TRK_DIAL   # same knob in TRK/FPA
   - get: L:INI_ALTITUDE_DIAL
@@ -786,10 +795,6 @@ shared:
     set: "value == 1 ? '1 (>L:INI_FCU_HDG_VS_COMMAND)' : ''"
   - get: L:INI_FCU_METRIC_STATE
   - get: L:INI_NORTH_REF_STATE
-  - get: L:INI_FCU_MANAGED_SPEED_BUTTON
-    set: "value == 1 ? '1 (>L:INI_FCU_MANAGED_SPEED_BUTTON)' : ''"
-  - get: L:INI_FCU_SELECTED_SPEED_BUTTON
-    set: "value == 1 ? '1 (>L:INI_FCU_SELECTED_SPEED_BUTTON)' : ''"
   - get: L:INI_FCU_MANAGED_HEADING_BUTTON
     set: "value == 1 ? '1 (>L:INI_FCU_MANAGED_HEADING_BUTTON)' : ''"
   - get: L:INI_FCU_SELECTED_HEADING_BUTTON
