@@ -256,6 +256,31 @@ public sealed class BotTests : IDisposable
         Assert.Equal(before, _there.Repo);
     }
 
+    // with the real Extras files, and nothing under keep:
+    [Theory]
+    [InlineData("FNX_32X")]
+    [InlineData("A350")]
+    [InlineData("inibuilds-a340")]
+    [InlineData("inibuilds-a380")]
+    [InlineData("microsoft-aircraft-c17")]
+    [InlineData("microsoft_pc12_ngx")]
+    [InlineData("microsoft_pc24")]
+    [InlineData("synaptic_a220")]
+    [InlineData("PMDG_777-200ER")]
+    [InlineData("PMDG_777-200LR")]
+    [InlineData("PMDG_777-300ER")]
+    [InlineData("PMDG_777F")]
+    public async Task An_Extras_file_is_enough_to_be_safe(string name)
+    {
+        _set.Keep = [];
+        foreach (var file in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Extras"), "*.yaml"))
+            _there.Repo["Extras/" + Path.GetFileName(file)] = System.IO.File.ReadAllText(file);
+        await RocketOn("1000", _there.File(name + ".yaml", Newer));
+        Assert.Empty(_there.Said);
+        Assert.Empty(_there.Commits);
+        Assert.Contains("ours has more options", Assert.Single(_log));
+    }
+
     [Fact]
     public async Task Other_rockets_channels_and_emojis_do_nothing()
     {
