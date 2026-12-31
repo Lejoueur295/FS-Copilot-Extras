@@ -48,7 +48,8 @@ Settings Read()
     catch (Exception e) when (last is not null) { Log($"settings.yaml can't be read, the last good one stays: {e.Message}"); return last; }
 }
 
-using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+// connections stay open, a new one costs a tenth of a second each time
+using var http = new HttpClient(new SocketsHttpHandler { PooledConnectionIdleTimeout = TimeSpan.FromMinutes(20) }) { Timeout = TimeSpan.FromSeconds(30) };
 using var end = new CancellationTokenSource();
 Console.CancelKeyPress += (_, e) => { e.Cancel = true; end.Cancel(); };
 try

@@ -34,6 +34,7 @@ public sealed partial class Publisher(Discord discord, GitHubPage page, Func<Set
                     Typed(Profile, "Put a profile on GitHub", "The profile (.yaml)"), Typed(Extras, "Put an Extras file on GitHub", "The Extras file (.yaml)"),
                     new JsonObject { ["type"] = 3, ["name"] = OnProfile }, new JsonObject { ["type"] = 3, ["name"] = OnExtras }));
                 log($"/{Profile} and /{Extras} are ready, or right click on a message > Apps");
+                await Warm(set);
                 await CatchUp(set);
                 break;
             case "INTERACTION_CREATE" when (int)d["type"]! == 2 && (string?)d["data"]!["name"] is Profile or Extras or OnProfile or OnExtras:
@@ -83,6 +84,8 @@ public sealed partial class Publisher(Discord discord, GitHubPage page, Func<Set
             await discord.Send(HttpMethod.Post, answer, new JsonObject { ["type"] = 4, ["data"] = new JsonObject { ["content"] = no, ["flags"] = 64 } }, signed: false);
             return;
         }
+        // while Discord gets its answer, GitHub can already tell what's there
+        var look = Early(set);
         // Discord only waits 3 seconds for a first answer
         await discord.Send(HttpMethod.Post, answer, new JsonObject { ["type"] = 5 }, signed: false);
         var mine = $"/webhooks/{_app}/{(string)d["token"]!}/messages/@original";
@@ -114,7 +117,7 @@ public sealed partial class Publisher(Discord discord, GitHubPage page, Func<Set
                 await Say(extras ? $"❌ {other.Name} is a profile, use /{Profile}." : $"❌ {other.Name} is an Extras file, use /{Extras}.");
                 return;
             }
-            await Put(set, files, channel, who, Say, link);
+            await Put(set, files, channel, who, Say, link, look: look);
         }
         catch (Exception e)
         {
@@ -132,16 +135,17 @@ public sealed partial class Publisher(Discord discord, GitHubPage page, Func<Set
         try
         {
             if (Remembered().Contains(id)) return;
+            var look = Early(set);
             var post = (await discord.Send(HttpMethod.Get, $"/channels/{channel}/messages/{id}"))!;
             var sent = post["attachments"]!.AsArray().Where(a => IsYaml((string)a!["filename"]!)).ToArray();
             if (sent.Length == 0) return;
 
-            var now = await page.Look(set.Repository, set.Branch);
+            var fetched = Task.WhenAll(sent.Select(one => Fetch(one!)));
+            var now = await look;
             var better = await WithExtras(set, now);
             var files = new List<ProfileFile>();
-            foreach (var one in sent)
+            foreach (var file in await fetched)
             {
-                var file = await Fetch(one!);
                 var path = PathOf(file, now, better);
                 string? why = file.Problem;
                 if (why is null && file.IsExtras) why = $"Extras files only come from /{Extras}";
@@ -161,7 +165,7 @@ public sealed partial class Publisher(Discord discord, GitHubPage page, Func<Set
                     if (mine is null) body["message_reference"] = new JsonObject { ["message_id"] = id, ["fail_if_not_exists"] = false };
                     var said = await discord.Send(mine is null ? HttpMethod.Post : HttpMethod.Patch, $"/channels/{channel}/messages" + (mine is null ? "" : "/" + mine), body);
                     return mine = (string)said!["id"]!;
-                }, id, quiet: true);
+                }, id, quiet: true, look: look);
             }
             Remember(id);
         }
@@ -204,14 +208,14 @@ public sealed partial class Publisher(Discord discord, GitHubPage page, Func<Set
     // ---- GitHub ----
 
     // Says it first, like the other bot, and corrects that if GitHub then refuses.
-    private async Task Put(Settings set, List<ProfileFile> files, string channel, string who, Func<string, Task<string>> say, string? link = null, bool quiet = false)
+    private async Task Put(Settings set, List<ProfileFile> files, string channel, string who, Func<string, Task<string>> say, string? link = null, bool quiet = false, Task<GitHubPage.Snapshot>? look = null)
     {
         string? said = null;
         for (var attempt = 1; ; attempt++)
         {
             try
             {
-                var now = await page.Look(set.Repository, set.Branch);
+                var now = await (attempt == 1 && look is not null ? look : page.Look(set.Repository, set.Branch));
                 var better = await WithExtras(set, now);
                 var places = files.Select(f => (file: f, path: PathOf(f, now, better))).ToList();
                 if (places.Select(p => p.path).Distinct().Count() < places.Count) { await say("❌ Nothing was published: that's the same file twice."); return; }
@@ -261,12 +265,23 @@ public sealed partial class Publisher(Discord discord, GitHubPage page, Func<Set
 
     private sealed record Extra(string Path, IReadOnlyList<string> Aircraft);
 
-    private async Task<List<Extra>> WithExtras(Settings set, GitHubPage.Snapshot now)
+    private async Task<List<Extra>> WithExtras(Settings set, GitHubPage.Snapshot now) =>
+        (await Task.WhenAll(now.Files.Keys.Where(p => p.StartsWith("Extras/") && p.EndsWith(".yaml")).Select(async path =>
+            new Extra(path, ExtraAircraft.Parse(await page.Text(set.Repository, now, path), NameOf(path)).Folders)))).ToList();
+
+    private Task<GitHubPage.Snapshot> Early(Settings set)
     {
-        var all = new List<Extra>();
-        foreach (var path in now.Files.Keys.Where(p => p.StartsWith("Extras/") && p.EndsWith(".yaml")))
-            all.Add(new(path, ExtraAircraft.Parse(await page.Text(set.Repository, now, path), NameOf(path)).Folders));
-        return all;
+        var look = page.Look(set.Repository, set.Branch);
+        // if it fails and nobody asks anymore, that's fine
+        _ = look.ContinueWith(t => t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+        return look;
+    }
+
+    // Read once at the start, so the first one isn't slower than the others.
+    private async Task Warm(Settings set)
+    {
+        try { await Task.WhenAll(page.Me(), WithExtras(set, await page.Look(set.Repository, set.Branch))); }
+        catch (Exception e) { log($"GitHub: {e.Message}"); }
     }
 
     // The app finds an Extras file the same way: part of the aircraft's name.

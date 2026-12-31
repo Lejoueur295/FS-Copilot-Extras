@@ -7,12 +7,20 @@
     <AssemblyName>FsCopilotBot</AssemblyName>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <PublishSingleFile>true</PublishSingleFile>
-    <SelfContained>true</SelfContained>
-    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <RollForward>LatestMajor</RollForward>
     <InvariantGlobalization>true</InvariantGlobalization>
     <DebugType>none</DebugType>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <!-- One exe for Windows. Without -r win-x64 it's a dll that runs anywhere with .NET, like on a Raspberry Pi. -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>true</SelfContained>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' == ''">
+    <UseAppHost>false</UseAppHost>
   </PropertyGroup>
 
   <ItemGroup>
@@ -20,7 +28,7 @@
     <Compile Include="..\FsCopilot\Simulation\ExtraAircraft.cs" LinkBase="Extras" />
     <Compile Include="..\FsCopilot\Simulation\ExtraWasm.cs" LinkBase="Extras" />
     <Compile Include="..\FsCopilot\Simulation\ExtraProgram.cs" LinkBase="Extras" />
-    <None Include="settings.yaml;README.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Include="settings.yaml;README.txt;install-pi.sh" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 
 </Project>

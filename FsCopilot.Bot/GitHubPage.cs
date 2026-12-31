@@ -1,5 +1,6 @@
 namespace FsCopilot.Bot;
 
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -12,7 +13,8 @@ public sealed class GitHubPage(HttpClient http, string key, string api = "https:
     // Somebody else changed the page in between: look again.
     public sealed class Moved : Exception;
 
-    private readonly Dictionary<string, string> _read = [];
+    private readonly ConcurrentDictionary<string, string> _read = [];
+    private Snapshot? _last;
 
     public async Task<bool> CanWrite(string repository) =>
         (await Send(HttpMethod.Get, $"/repos/{repository}"))["permissions"]?["push"]?.GetValue<bool>() == true;
@@ -30,10 +32,13 @@ public sealed class GitHubPage(HttpClient http, string key, string api = "https:
     public async Task<Snapshot> Look(string repository, string branch)
     {
         var commit = (string)(await Send(HttpMethod.Get, $"/repos/{repository}/git/ref/heads/{branch}"))["object"]!["sha"]!;
-        var tree = (string)(await Send(HttpMethod.Get, $"/repos/{repository}/git/commits/{commit}"))["tree"]!["sha"]!;
-        var all = await Send(HttpMethod.Get, $"/repos/{repository}/git/trees/{tree}?recursive=1");
+        // nothing changed there since the last time
+        if (_last is { } last && last.Commit == commit) return last;
+        var about = Send(HttpMethod.Get, $"/repos/{repository}/git/commits/{commit}");
+        var all = await Send(HttpMethod.Get, $"/repos/{repository}/git/trees/{commit}?recursive=1");
+        var tree = (string)(await about)["tree"]!["sha"]!;
         if (all["truncated"]?.GetValue<bool>() == true) throw new InvalidOperationException("GitHub didn't send the whole list of files");
-        return new(commit, tree, all["tree"]!.AsArray().Where(f => (string?)f!["type"] == "blob")
+        return _last = new(commit, tree, all["tree"]!.AsArray().Where(f => (string?)f!["type"] == "blob")
             .ToDictionary(f => (string)f!["path"]!, f => (string)f!["sha"]!));
     }
 
@@ -65,7 +70,7 @@ public sealed class GitHubPage(HttpClient http, string key, string api = "https:
 
     // The owner of the key, with GitHub's no-reply address: otherwise their real one could end up in public.
     private (string Name, string Mail)? _me;
-    private async Task<JsonNode> Me()
+    public async Task<JsonNode> Me()
     {
         if (_me is null)
         {

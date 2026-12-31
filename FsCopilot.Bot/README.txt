@@ -43,6 +43,20 @@ Setup, once
 Trying it first: put your own Discord server and channels in settings.yaml (normal text channels work too) and
 "branch: bot-test". The bot makes that branch on GitHub, and pilots only get what is on main.
 
+Raspberry Pi (3, 4, 5 or Zero 2)
+--------------------------------
+
+Close the bot on the PC first: two at once with the same key would both answer.
+
+1. Copy the folder to the Pi, with your own keys.txt and settings.yaml in it.
+2. In that folder on the Pi: bash install-pi.sh
+   It gets .NET from Microsoft, and the bot starts with the Pi from then on.
+
+   Stop:     sudo systemctl stop fsc-bot
+   Restart:  sudo systemctl restart fsc-bot
+   Remove:   sudo systemctl disable --now fsc-bot
+
+
 The bot only works while it runs, so leave the window open (or put it on a small server).
 What it does is in bot.log. Never share keys.txt: with it anybody can change the page.
 

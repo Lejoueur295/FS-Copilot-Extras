@@ -18,6 +18,8 @@ public sealed class Pretend : IDisposable
     public readonly List<JsonObject> Heard = [];
     public int MoveAway;
     public bool Refuse;
+    // how long every answer takes, like over the internet
+    public int Slow;
     public string Fans = "[]", Roles = "[]";
     public JsonArray Active = [];
     public WebSocket? Gateway;
@@ -41,6 +43,9 @@ public sealed class Pretend : IDisposable
         });
     }
 
+    // somebody else changes the page
+    public void Push(string path, string text) { lock (this) { Repo[path] = text; _head++; } }
+
     public void Dispose() => _web.Close();
 
     public JsonObject File(string name, string text, string? title = null)
@@ -58,6 +63,7 @@ public sealed class Pretend : IDisposable
         var json = body.Length > 0 ? JsonNode.Parse(body) : null;
         var path = Uri.UnescapeDataString(c.Request.Url!.AbsolutePath);
         var (status, answer) = (200, "{}");
+        if (Slow > 0) await Task.Delay(Slow);
         lock (this)
         {
             var p = path.Split('/', StringSplitOptions.RemoveEmptyEntries);

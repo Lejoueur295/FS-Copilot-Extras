@@ -123,6 +123,26 @@ public sealed class BotTests : IDisposable
     }
 
     [Fact]
+    public async Task Answers_quickly()
+    {
+        await _bot.Happened("GUILD_CREATE", new JsonObject { ["id"] = Server });
+        _there.Slow = 100;
+        var times = new List<long>();
+        foreach (var text in new[] { Newer, Newer + "# 2\n", Newer + "# 3\n" })
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var said = _there.Said.Count;
+            var done = Command(_there.File("microsoft_pc24.yaml", text));
+            while (_there.Said.Count == said) await Task.Delay(5);
+            times.Add(clock.ElapsedMilliseconds);
+            await done;
+            times.Add(clock.ElapsedMilliseconds);
+        }
+        // one after the other it was 800 to 1000
+        Assert.True(times[0] < 750, string.Join(" ", times));
+    }
+
+    [Fact]
     public void Channels_can_be_links()
     {
         var set = Settings.Parse("command_channel: https://discord.com/channels/10/20\nrocket_channel: \"30\"\n");
@@ -190,6 +210,16 @@ public sealed class BotTests : IDisposable
         await Command(_there.File("microsoft_pc24.yaml", Newer));
         Assert.Single(_there.Said);
         Assert.Single(_there.Commits);
+    }
+
+    [Fact]
+    public async Task Sees_what_somebody_changed_on_github_since_the_last_time()
+    {
+        await RocketOn("1000", _there.File("yak.yaml", Mine));
+        _there.Push("Extras/yak.yaml", "name: Yak\naircraft: yak\n");
+        await RocketOn("1001", _there.File("yak.yaml", Newer));
+        Assert.Single(_there.Commits);
+        Assert.EndsWith(Mine, _there.Repo["Definitions/yak.yaml"]);
     }
 
     [Fact]
