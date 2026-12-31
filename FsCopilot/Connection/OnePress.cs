@@ -8,7 +8,7 @@ using System.Text.RegularExpressions;
 // lost, so each press waits until the aircraft took the one before.
 internal sealed class OnePress(Action<string> send, Func<string, IObservable<object>>? watch = null) : IDisposable
 {
-    internal const int Apart = 60, Lost = 300;
+    internal const int Apart = 60, Lost = 300, Stutter = 2000;
     private readonly ConcurrentDictionary<string, Line> _lines = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Regex Panel = new(@"^\s*(\d+)\s*\(>(L:\w+_trigger_VAL)\s*[,)]", RegexOptions.Compiled);
 
@@ -21,6 +21,8 @@ internal sealed class OnePress(Action<string> send, Func<string, IObservable<obj
         private readonly object _gate = new();
         private int _number = -1;
         private bool _there;
+        // Written and not taken yet: the aircraft is slow, the press is not lost.
+        public bool There { get { lock (_gate) return _taken != null && _there; } }
         private TaskCompletionSource? _taken;
 
         public Task Next(int number)
@@ -78,8 +80,9 @@ internal sealed class OnePress(Action<string> send, Func<string, IObservable<obj
                 if (!line.Waiting.TryDequeue(out next)) { line.Runs = false; return; }
             var taken = line.Next(next.Number);
             send(next.Press);
-            if (line.Known) await Task.WhenAny(taken, Task.Delay(Lost));
-            else await Task.Delay(Apart);
+            if (!line.Known) { await Task.Delay(Apart); continue; }
+            await Task.WhenAny(taken, Task.Delay(Lost));
+            if (line.There) await Task.WhenAny(taken, Task.Delay(Stutter));
         }
     }
 

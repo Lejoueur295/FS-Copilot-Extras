@@ -28,11 +28,12 @@ public class OnePressTests
         var seen = new List<string>();
         void See(string x) { lock (seen) seen.Add(x); }
         var panel = new System.Reactive.Subjects.BehaviorSubject<object>(0f);
-        // a slow aircraft: 150 ms a frame
+        // a stutter: 500 ms before the aircraft reads it
         var p = new OnePress(x =>
         {
             See("press " + x[..1]);
-            _ = Task.Run(async () => { await Task.Delay(20); panel.OnNext(float.Parse(x[..1])); await Task.Delay(150); See("took " + x[..1]); panel.OnNext(0f); });
+            panel.OnNext(float.Parse(x[..1]));
+            _ = Task.Run(async () => { await Task.Delay(500); See("took " + x[..1]); panel.OnNext(0f); });
         }, _ => panel);
         for (var i = 1; i < 4; i++) p.Take($"{i} (>L:VC_Lights_trigger_VAL)");
         for (var i = 0; i < 100; i++) { lock (seen) if (seen.Count == 6) break; await Task.Delay(50); }
