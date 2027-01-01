@@ -141,11 +141,18 @@ public sealed class CpdlcSync : IDisposable
         catch (Exception e) { Log.Warning(e, "[CPDLC] Check failed"); }
     }
 
+    // The path comes from the other pilot: "@host/" in front of it would make this a request to another computer.
+    internal static Uri? LocalUri(string pathAndQuery) =>
+        pathAndQuery.StartsWith('/')
+        && Uri.TryCreate($"https://127.0.0.1:{Port}{pathAndQuery}", UriKind.Absolute, out var uri)
+        && uri is { Host: "127.0.0.1", Port: Port, UserInfo: "" } ? uri : null;
+
     private async Task<string?> AskBeyondAtc(string pathAndQuery)
     {
+        if (LocalUri(pathAndQuery) is not { } uri) return null;
         try
         {
-            using var r = await _http.GetAsync($"https://127.0.0.1:{Port}{pathAndQuery}", _cts.Token);
+            using var r = await _http.GetAsync(uri, _cts.Token);
             return await r.Content.ReadAsStringAsync(_cts.Token);
         }
         catch { return null; }

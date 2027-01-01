@@ -54,6 +54,24 @@ public class CheckTests
         Assert.Single((Array)t.GetProperty("Items")!.GetValue(back)!);
     }
 
+    private static object UpdateCodec() => Activator.CreateInstance(Nested("Update").GetNestedType("Codec")!)!;
+
+    [Fact]
+    public void Text_for_a_control_is_refused()
+    {
+        var codec = UpdateCodec();
+        var bytes = Enc(codec, Update("L:RUDDER_TRIM_TARGET_ANGLE", "1 (>K:PAUSE_ON) 0"));
+        var e = Assert.Throws<TargetInvocationException>(() => Dec(codec, bytes));
+        Assert.IsType<NotSupportedException>(e.InnerException);
+    }
+
+    [Fact]
+    public void Text_for_the_tablet_still_reads()
+    {
+        var codec = UpdateCodec();
+        Assert.Contains("some text", Dec(codec, Enc(codec, Update("T:SomeOption", "some text"))).ToString());
+    }
+
     [Fact]
     public void A_take_round_trips()
     {

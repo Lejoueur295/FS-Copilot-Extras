@@ -2183,7 +2183,8 @@ public class Coordinator : IDisposable
                 var t = (TypeCode)br.ReadByte();
                 object value = t switch
                 {
-                    TypeCode.String => br.ReadString(),
+                    // Only the tablet (T:) has text. Anywhere else it would end up in the command that runs in the simulator.
+                    TypeCode.String when name.StartsWith("T:", StringComparison.Ordinal) => br.ReadString(),
                     TypeCode.Int32 => br.ReadInt32(),
                     TypeCode.Int64 => br.ReadInt64(),
                     TypeCode.Double => br.ReadDouble(),
@@ -2196,7 +2197,6 @@ public class Coordinator : IDisposable
                     TypeCode.Decimal => br.ReadDecimal(),
                     TypeCode.SByte => br.ReadSByte(),
                     TypeCode.Byte => br.ReadByte(),
-                    TypeCode.DateTime => DateTime.FromBinary(br.ReadInt64()),
                     _ => throw new NotSupportedException($"Неизвестный TypeCode={t}")
                 };
 
