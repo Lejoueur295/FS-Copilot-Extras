@@ -1,0 +1,42 @@
+# AS_G1000_NXi.yaml for the FlightFX P180, without the G1000 buttons (it has other ones) and without what its profile
+# syncs itself: the selected altitude, courses, heading, volumes, pressure and the autopilot and audio panel switches.
+# Most of those are toggles, twice would undo them.
+shared:
+  - get: A:COM ACTIVE FREQUENCY:1, Hz # COM1 ACTIVE
+    set: (>K:COM_RADIO_SET_HZ)
+  - get: A:COM STANDBY FREQUENCY:1, Hz # COM1 STANDBY
+    set: (>K:COM_STBY_RADIO_SET_HZ)
+  - get: A:COM ACTIVE FREQUENCY:2, Hz # COM2 ACTIVE
+    set: (>K:COM2_RADIO_SET_HZ)
+  - get: A:COM STANDBY FREQUENCY:2, Hz # COM2 STANDBY
+    set: (>K:COM2_STBY_RADIO_SET_HZ)
+  - get: A:NAV ACTIVE FREQUENCY:1, Hz # NAV1 ACTIVE
+    set: (>K:NAV1_RADIO_SET_HZ)
+  - get: A:NAV STANDBY FREQUENCY:1, Hz # NAV1 STANDBY
+    set: (>K:NAV1_STBY_SET_HZ)
+  - get: A:NAV ACTIVE FREQUENCY:2, Hz # NAV2 ACTIVE
+    set: (>K:NAV2_RADIO_SET_HZ)
+  - get: A:NAV STANDBY FREQUENCY:2, Hz # NAV2 STANDBY
+    set: (>K:NAV2_STBY_SET_HZ)
+  - get: A:ADF ACTIVE FREQUENCY:1, Frequency ADF BCD32 # ADF ACTIVE
+    set: (>K:ADF_ACTIVE_SET)
+  - get: A:ADF STANDBY FREQUENCY:1, Frequency ADF BCD32 # ADF STANDBY
+    set: (>K:ADF_STBY_SET)
+  - get: A:TRANSPONDER STATE:1, Enum # XPDR StandBy/On/Alt
+  - get: A:TRANSPONDER CODE:1, BCO16 # XPDR Code
+    set: (>K:XPNDR_SET)
+  - get: A:TRANSPONDER IDENT:1, Bool # Ident
+    set: "value ? '1 (>K:XPNDR_IDENT_ON)' : '1 (>K:XPNDR_IDENT_OFF)'"
+  - get: A:AUTOPILOT HEADING LOCK, Bool # HDG
+    set: "value ? '(>K:AP_HDG_HOLD_ON)' : '(>K:AP_HDG_HOLD_OFF)'"
+  - get: A:AUTOPILOT NAV1 LOCK, Bool # NAV
+    set: (>K:AP_NAV1_HOLD)
+  - get: A:AUTOPILOT APPROACH HOLD, Bool # APR
+    set: (>K:AP_APR_HOLD)
+  - get: A:AUTOPILOT GLIDESLOPE HOLD, Bool # APR
+    set: (>K:AP_LOC_HOLD)
+  - get: A:AUTOPILOT ALTITUDE LOCK, Bool # ALT
+    set: "value ? '(>K:AP_ALT_HOLD_ON)' : '(>K:AP_ALT_HOLD_OFF)'"
+  - get: A:AUTOPILOT VERTICAL HOLD VAR:1, Feet per minute # UP/DN
+  - get: A:AUTOPILOT AIRSPEED HOLD VAR:1, Knots # UP/DN
+    set: (>K:AP_SPD_VAR_SET)
