@@ -41,6 +41,7 @@ These have a file in the [Extras](Extras) folder, so they share much more than s
 
 These share what their profile covers: usually switches, knobs, levers and lights. Most profiles come from the community.
 
+| Type | Aircraft |
 | --- | --- |
 | **Airbus** | FlyByWire A32NX and A380X, FSLabs A321neo, Headwind A330neo, Microsoft A320neo, A330 and Beluga XL |
 | **Boeing and McDonnell Douglas** | Blue Bird 757-200, FSS 727-100 and 727-200, Microsoft 707, TFDi MD-11 |
