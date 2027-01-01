@@ -145,8 +145,6 @@ shared:
     set: (>K:RADIO_DME1_IDENT_TOGGLE)
   - get: A:NAV SOUND:1, Bool # NAV1
     set: (>K:RADIO_VOR1_IDENT_TOGGLE)
-  - get: A:ADF SOUND, Bool # ADF
-    set: (>K:RADIO_ADF_IDENT_TOGGLE)
   - get: A:NAV SOUND:2, Bool # NAV2
     set: (>K:RADIO_VOR2_IDENT_TOGGLE)
   

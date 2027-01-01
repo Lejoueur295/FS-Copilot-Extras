@@ -129,7 +129,7 @@ shared:
         default: return ''
       }
   - get: A:ADF VOLUME:1
-    set: "value > current ? '0 (>B:NAVCOM_ADF_Volume_Inc) 0 (:>K:ADF_VOLUME_INC)' : '0 (>B:NAVCOM_ADF_Volume_DEC) 0 (:>K:ADF_VOLUME_Dec)'"  #Inc & Dec
+    set: "value > current ? '0 (>B:NAVCOM_ADF_Volume_Inc)' : '0 (>B:NAVCOM_ADF_Volume_DEC)'"  #Inc & Dec
   - get: A:ADF ACTIVE FREQUENCY:1, Frequency ADF BCD32
     set: '`${value} (>K:ADF_ACTIVE_SET)`'
   - get: A:ADF STANDBY FREQUENCY:1, Frequency ADF BCD32

@@ -1493,7 +1493,7 @@ shared:
 - get: L:VC_NAV_2_Test_SW_VAL,number
   set: "`${value > current ? 327 : 328} (>L:VC_Navigation_trigger_VAL)`"
 - get: L:VC_NAV_2_Mode_Down_SW_VAL,number
-  set: "331 (>L:VC_Navigation_trigger_VAL)`"
+  set: "331 (>L:VC_Navigation_trigger_VAL)"
 - get: L:VC_NAV_2_Mode_Up_SW_VAL,number
   set: "335 (>L:VC_Navigation_trigger_VAL)"
 - get: L:VC_ACP_1_RVC_01_VOL_SW_VAL,number

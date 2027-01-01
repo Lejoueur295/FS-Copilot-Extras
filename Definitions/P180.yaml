@@ -294,8 +294,6 @@ shared:
     set: (>K:AUTOPILOT_DISENGAGE_SET)
   - get: A:AUTOPILOT MASTER, Bool
     set: (>K:AP_MASTER)
-  - get: A:AUTOPILOT YAW DAMPER, Bool
-    set: (>K:YAW_DAMPER_TOGGGLE)  
 #  - # EFIS ET BTN
   - get: L:Generic_Display_PDF1_Push_4L
 ##  - #############  CoPILOT PANELS - LOWER Front #############
@@ -357,17 +355,15 @@ shared:
   - get: L:FFX_PITOT_STATIC_COVERS
   - get: L:FFX_ENGINE_COVERS
   - get: A:COVER ON:0, Bool
-    set: "`${value} (>K:COVER_0_SET)'" 
+    set: "`${value} 0 (>K:2:COVER_SET)`"
   - get: A:COVER ON:1, Bool
-    set: "`${value} (>K:COVER_1_SET)'" 
-  - get: A:COVER ON:1, Bool
-    set: "`${value} (>K:COVER_1_SET)'" 
+    set: "`${value} 1 (>K:2:COVER_SET)`"
   - get: A:COVER ON:2, Bool
-    set: "`${value} (>K:COVER_2_SET)'" 
+    set: "`${value} 2 (>K:2:COVER_SET)`"
   - get: A:COVER ON:3, Bool
-    set: "`${value} (>K:COVER_3_SET)'" 
+    set: "`${value} 3 (>K:2:COVER_SET)`"
   - get: A:COVER ON:6, Bool
-    set: "`${value} (>K:COVER_6_SET)'" 
+    set: "`${value} 6 (>K:2:COVER_SET)`"
 #  - # DOORS - MAIN
   - get: L:P180_Upper_front_door
   - get: L:P180_front_door_timer 
@@ -405,7 +401,7 @@ shared:
 ##  - ## LIGHTING SWITCHES ##
 #  - # Entry Lights at Main Door opening
   - get: A:LIGHT POTENTIOMETER:8, Percent
-    set: 8 (>LIGHT_POTENTIOMETER_8_SET)
+    set: "`${value} (>K:LIGHT_POTENTIOMETER_8_SET)`"
 
 #  - # Cabin Lights switch at Main Door
   - get: L:lighting_cabin
@@ -674,9 +670,9 @@ shared:
 #  - # ENG ICE VANE RIGHT
   - get: L:anti_ice_eng_r
   - get: A:ENG ANTI ICE:1, Bool
-    set: 1 (>ANTI_ICE_SSET_ENG1)
+    set: (>K:ANTI_ICE_SET_ENG1)
   - get: A:ENG ANTI ICE:2, Bool
-    set: 2 (>ANTI_ICE_SSET_ENG2)
+    set: (>K:ANTI_ICE_SET_ENG2)
 #  - # Windeshield Heater Primary
   - get: L:anti_ice_windshield_pri
 #  - # Windeshield Heater Primary

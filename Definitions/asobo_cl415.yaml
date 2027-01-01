@@ -321,7 +321,7 @@ shared:
     set: |
       switch (value) {
         case 0: return '(>B:SAFETY_ELT_ON)'
-        case 1: return '(>B:SAFETY_ELT_OFF)
+        case 1: return '(>B:SAFETY_ELT_OFF)'
         case 2: return '(>B:SAFETY_ELT_TEST)'        
         default: return ''
       }   
