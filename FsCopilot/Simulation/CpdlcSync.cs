@@ -27,6 +27,7 @@ using Network;
 public sealed class CpdlcSync : IDisposable
 {
     public const int Port = 57699;
+    // Older versions kept the certificate and its key here, without a password.
     private static readonly string PfxPath = Path.Combine(AppContext.BaseDirectory, "cpdlc-localhost.pfx");
     private const string CertName = "FS Copilot local CPDLC (localhost only)";
 
@@ -369,35 +370,49 @@ public sealed class CpdlcSync : IDisposable
 
     // ---- certificate: localhost only, trusted by this Windows user ------------------------------
 
+    internal static X509Certificate2? FromFile(string path, X509KeyStorageFlags flags)
+    {
+        try
+        {
+            if (!File.Exists(path)) return null;
+            var cert = X509CertificateLoader.LoadPkcs12(File.ReadAllBytes(path), null, flags);
+            return cert.NotAfter > DateTime.Now.AddDays(30) ? cert : null;
+        }
+        catch { return null; }
+    }
+
+    internal static X509Certificate2 MakeCertificate(X509KeyStorageFlags flags)
+    {
+        using var rsa = RSA.Create(2048);
+        var req = new CertificateRequest($"CN={CertName}", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        var san = new SubjectAlternativeNameBuilder();
+        san.AddDnsName("localhost");
+        san.AddIpAddress(IPAddress.Loopback);
+        req.CertificateExtensions.Add(san.Build());
+        req.CertificateExtensions.Add(new X509BasicConstraintsExtension(false, false, 0, true));   // can't sign other certificates
+        req.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.KeyEncipherment, true));
+        req.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid("1.3.6.1.5.5.7.3.1")], false));   // server only
+        using var made = req.CreateSelfSigned(DateTimeOffset.Now.AddDays(-1), DateTimeOffset.Now.AddYears(5));
+        var cert = X509CertificateLoader.LoadPkcs12(made.Export(X509ContentType.Pfx), null, flags);
+        Log.Information("[CPDLC] Made a localhost certificate {Thumbprint}", cert.Thumbprint);
+        return cert;
+    }
+
     private static X509Certificate2 LoadOrMakeCertificate()
     {
-        X509Certificate2? cert = null;
-        if (File.Exists(PfxPath))
-        {
-            try
-            {
-                cert = X509CertificateLoader.LoadPkcs12(File.ReadAllBytes(PfxPath), null, X509KeyStorageFlags.UserKeySet | X509KeyStorageFlags.Exportable);
-                if (cert.NotAfter < DateTime.Now.AddDays(30)) cert = null;
-            }
-            catch { cert = null; }
-        }
+        // In this user's store, its key not exportable, like the Hoppie one.
+        const X509KeyStorageFlags flags = X509KeyStorageFlags.UserKeySet | X509KeyStorageFlags.PersistKeySet;
+        using var mine = new X509Store(StoreName.My, StoreLocation.CurrentUser);
+        mine.Open(OpenFlags.ReadWrite);
+        var cert = mine.Certificates.FirstOrDefault(c => c.Subject == $"CN={CertName}" && c.HasPrivateKey && c.NotAfter > DateTime.Now.AddDays(30));
         if (cert == null)
         {
-            using var rsa = RSA.Create(2048);
-            var req = new CertificateRequest($"CN={CertName}", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
-            var san = new SubjectAlternativeNameBuilder();
-            san.AddDnsName("localhost");
-            san.AddIpAddress(IPAddress.Loopback);
-            req.CertificateExtensions.Add(san.Build());
-            req.CertificateExtensions.Add(new X509BasicConstraintsExtension(false, false, 0, true));   // can't sign other certificates
-            req.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.KeyEncipherment, true));
-            req.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid("1.3.6.1.5.5.7.3.1")], false));   // server only
-            using var made = req.CreateSelfSigned(DateTimeOffset.Now.AddDays(-1), DateTimeOffset.Now.AddYears(5));
-            var pfx = made.Export(X509ContentType.Pfx);
-            File.WriteAllBytes(PfxPath, pfx);
-            cert = X509CertificateLoader.LoadPkcs12(pfx, null, X509KeyStorageFlags.UserKeySet | X509KeyStorageFlags.Exportable);
-            Log.Information("[CPDLC] Made a localhost certificate {Thumbprint}", cert.Thumbprint);
+            // The one from the file is trusted already: Windows needn't ask again.
+            cert = FromFile(PfxPath, flags) ?? MakeCertificate(flags);
+            mine.Add(cert);
         }
+        try { File.Delete(PfxPath); }
+        catch (Exception e) { Log.Warning("[CPDLC] The old certificate file is still there: {Reason}", e.Message); }
 
         // The aircraft only trusts certificates Windows trusts, Windows asks the user once.
         using var store = new X509Store(StoreName.Root, StoreLocation.CurrentUser);
