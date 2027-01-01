@@ -31,6 +31,10 @@
         <Compile Include="..\..\FenixSync\OwnFile.cs" LinkBase="FenixSync" />
         <Compile Include="..\..\FenixSync\Options.cs" LinkBase="FenixSync" />
         <Compile Include="..\..\FenixSync\Web.cs" LinkBase="FenixSync" />
+        <Compile Include="..\..\FenixSync\Engine.cs" LinkBase="FenixSync" />
+        <Compile Include="..\..\FenixSync\Power.cs" LinkBase="FenixSync" />
+        <Compile Include="..\..\FenixSync\Autobrake.cs" LinkBase="FenixSync" />
+        <Compile Include="..\..\FenixSync\PageWait.cs" LinkBase="FenixSync" />
         <Compile Include="..\..\FsCopilot.Bot\ProfileFile.cs" LinkBase="Bot" />
         <Using Include="Xunit" />
     </ItemGroup>

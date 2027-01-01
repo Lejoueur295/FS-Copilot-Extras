@@ -28,7 +28,7 @@ public static class A350Helper
         {
             // Already running (started by hand): leave it.
             if (Running) return;
-            _proc = Process.Start(new ProcessStartInfo(ExePath, "a350")
+            _proc = Process.Start(new ProcessStartInfo(ExePath, $"a350 --parent {Environment.ProcessId}")
             {
                 WorkingDirectory = Dir, UseShellExecute = false, CreateNoWindow = true,
             });
