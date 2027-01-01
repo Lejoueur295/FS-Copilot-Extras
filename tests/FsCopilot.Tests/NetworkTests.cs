@@ -116,6 +116,13 @@ public class FirewallTests
     }
 
     [Fact]
+    public void A_folder_with_accents_is_read_as_it_is_called()
+    {
+        var (code, output) = Firewall.Run(@"/c cmd /c echo C:\Users\Zoé Müller\Łódź");
+        Assert.Equal((0, @"C:\Users\Zoé Müller\Łódź"), (code, output.Trim()));
+    }
+
+    [Fact]
     public void A_listing_it_cannot_read_matches_nothing()
     {
         // netsh's field names are localised; nothing matched means nothing deleted.

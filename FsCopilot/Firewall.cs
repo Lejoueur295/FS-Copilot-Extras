@@ -170,12 +170,16 @@ public static class Firewall
         }
     }
 
-    private static (int Code, string Output) Run(string arguments)
+    // In UTF-8: read in another code page, a folder with an accent in it is never found again in what netsh says, and the rule
+    // looks missing at every start.
+    internal static (int Code, string Output) Run(string arguments)
     {
         try
         {
-            using var process = Process.Start(new ProcessStartInfo("cmd.exe", arguments)
+            using var process = Process.Start(new ProcessStartInfo("cmd.exe", "/c chcp 65001>nul & " + arguments[3..])
             {
+                StandardOutputEncoding = System.Text.Encoding.UTF8,
+                StandardErrorEncoding = System.Text.Encoding.UTF8,
                 UseShellExecute = false,
                 CreateNoWindow = true,
                 RedirectStandardOutput = true,

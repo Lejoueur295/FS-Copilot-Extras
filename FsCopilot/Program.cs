@@ -89,6 +89,9 @@ sealed class Program
             )
             .CreateLogger();
 
+        // An error in a button's command would close the app, without putting the pilot's own options back.
+        ReactiveUI.RxApp.DefaultExceptionHandler = System.Reactive.Observer.Create<Exception>(e => Log.Error(e, "[Application] A command failed"));
+
         try
         {
             Log.Information("[Application] Loaded {Version} version", version);
