@@ -1,11 +1,9 @@
 namespace FsCopilot.Network;
 
-using System.Buffers;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
-using LiteNetLib;
 
 internal interface IPacketCodecAdapter
 {
@@ -19,8 +17,8 @@ internal sealed class Codecs
     private readonly Dictionary<Type, byte> _idByType = new();
     
     // Goes up when both PCs must share things in the same new way although the messages look the same (14: each
-    // pilot has an own typed line). Versions with another number can't join.
-    private readonly StringBuilder _schemaParts = new("14;");
+    // pilot has an own typed line, 15: encrypted). Versions with another number can't join.
+    private readonly StringBuilder _schemaParts = new("15;");
 
     /// <summary>
     /// One 64-character digest of every registered packet's shape, in registration order. Peers
@@ -61,52 +59,28 @@ internal sealed class Codecs
         return codec is not null;
     }
 
-    public byte[] Encode<TPacket>(TPacket packet) where TPacket: notnull => Encode(packet, null);
-
-    /// <summary>
-    /// Encode with one byte ahead of the packet id - the relay's frame type - so the whole frame
-    /// is still one allocation. <see cref="Decode"/> reads from wherever the reader stands, so
-    /// the receiver takes the prefix off first and decodes as usual.
-    /// </summary>
-    public byte[] Encode<TPacket>(TPacket packet, byte? prefix) where TPacket: notnull
+    public byte[] Encode<TPacket>(TPacket packet) where TPacket: notnull
     {
         if (!TryGet<TPacket>(out var packetId, out var codec)) return [];
         using var ms = new MemoryStream();
         using var bw = new BinaryWriter(ms, Encoding.UTF8, true);
-        if (prefix is { } p) bw.Write(p);
         bw.Write(packetId);
         codec.Encode(packet, bw);
         bw.Flush();
         return ms.ToArray();
     }
 
-    public object? Decode(NetPacketReader reader)
+    public object? Decode(byte[] data)
     {
-        var length = reader.AvailableBytes;
-        var buffer = ArrayPool<byte>.Shared.Rent(length);
+        using var ms = new MemoryStream(data, 0, data.Length, writable: false, publiclyVisible: true);
+        using var br = new BinaryReader(ms, Encoding.UTF8, true);
         try
         {
-            reader.GetBytes(buffer, length);
-
-            using var ms = new MemoryStream(buffer, 0, length, writable: false, publiclyVisible: true);
-            using var br = new BinaryReader(ms, Encoding.UTF8, true);
-
-            var packetType = br.ReadByte();
-            if (!TryGet(packetType, out var codec)) return null;
-
-            try
-            {
-                return codec.Decode(br);
-            }
-            catch (Exception)
-            {
-                return null;
-            }
+            return TryGet(br.ReadByte(), out var codec) ? codec.Decode(br) : null;
         }
-        finally
+        catch (Exception)
         {
-            ArrayPool<byte>.Shared.Return(buffer);
-            reader.Recycle();
+            return null;
         }
     }
 

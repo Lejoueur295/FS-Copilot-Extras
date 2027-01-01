@@ -56,10 +56,10 @@ public class SchemaTests
     }
 
     [Fact]
-    public void Unreliable_packets_leave_room_for_the_relay_frame_byte()
+    public void Unreliable_packets_leave_room_for_the_relay_frame_byte_and_the_encryption()
     {
         // One byte of LiteNetLib's unreliable header and one of the v2 relay's frame type.
-        Assert.Equal(Transport.MtuFloor - 2, Transport.MaxUnreliablePayload);
+        Assert.Equal(Transport.MtuFloor - 2 - Cipher.Overhead, Transport.MaxUnreliablePayload);
     }
 }
 

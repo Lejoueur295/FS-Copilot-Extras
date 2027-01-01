@@ -37,6 +37,7 @@ public sealed class DirectNetwork : INetwork, IDisposable
     private readonly Codecs _codecs = new Codecs()
         .Add<PeerTags, PeerTags.Codec>()
         .Add<PeerAddresses, PeerAddresses.Codec>();
+    private readonly Cipher _cipher = new();
     private readonly ConcurrentDictionary<Type, object> _streams = new();
     private readonly ConcurrentDictionary<string, string> _names = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, TaskCompletionSource<ConnectionResult>> _waiters = new(StringComparer.Ordinal);
@@ -185,7 +186,7 @@ public sealed class DirectNetwork : INetwork, IDisposable
         try
         {
             return IPAddress.TryParse(bind, out var address)
-                ? _net.Start(address, IPAddress.IPv6Any, port)
+                ? _net.Start(address, IPAddress.IsLoopback(address) ? IPAddress.IPv6Loopback : IPAddress.IPv6Any, port)
                 : _net.Start(port);
         }
         catch (Exception e)
@@ -235,6 +236,8 @@ public sealed class DirectNetwork : INetwork, IDisposable
     {
         Log.Information("[Direct] CON {Address}:{Port}", peer.Address, peer.Port);
 
+        SendPlain(peer, _cipher.Hello());
+
         // Learn each other's id + username immediately (same packet the P2P layer uses).
         SendTags(peer);
 
@@ -254,6 +257,7 @@ public sealed class DirectNetwork : INetwork, IDisposable
 
     private void OnPeerDisconnected(NetPeer peer, DisconnectInfo info)
     {
+        _cipher.Forget(peer);
         var key = peer.Tag as string ?? string.Empty;
         var endpointKey = new IPEndPoint(peer.Address, peer.Port).ToString();
         var result = info.Reason == DisconnectReason.ConnectionRejected
@@ -442,7 +446,7 @@ public sealed class DirectNetwork : INetwork, IDisposable
     {
         if (addresses.Entries.Length == 0) return;
 
-        var data = _codecs.Encode(addresses);
+        var data = _cipher.Seal(_codecs.Encode(addresses));
         if (data.Length == 0) return;
 
         peer.Send(data, Transport.SessionChannel, DeliveryMethod.ReliableOrdered);
@@ -527,14 +531,24 @@ public sealed class DirectNetwork : INetwork, IDisposable
 
     private void SendTags(NetPeer peer)
     {
-        var data = _codecs.Encode(new PeerTags([new PeerTags.Tag(_peerId, _selfName)]));
+        var data = _cipher.Seal(_codecs.Encode(new PeerTags([new PeerTags.Tag(_peerId, _selfName)])));
         if (data.Length == 0) return;
         peer.Send(data, Transport.SessionChannel, DeliveryMethod.ReliableOrdered);
     }
 
+    // The public keys, and the keys encrypted with them.
+    private static void SendPlain(NetPeer peer, byte[] data) => peer.Send(data, Transport.SessionChannel, DeliveryMethod.ReliableOrdered);
+
     private void OnReceive(NetPeer peer, NetPacketReader reader, byte channel, DeliveryMethod method)
     {
-        var packet = _codecs.Decode(reader);
+        var data = reader.GetRemainingBytes();
+        reader.Recycle();
+        _cipher.Take(peer, data, !Transport.Lossy(method), reply => SendPlain(peer, reply), (from, message) => Publish((NetPeer)from, message));
+    }
+
+    private void Publish(NetPeer peer, byte[] message)
+    {
+        var packet = _codecs.Decode(message);
         if (packet is null)
         {
             Log.Error("[Direct] An error occurred while decoding message");
@@ -594,7 +608,7 @@ public sealed class DirectNetwork : INetwork, IDisposable
     // (Unreliable) and the joiner's burst (Bulk) behave alike on a direct link.
     public void SendAll<TPacket>(TPacket packet, Delivery delivery) where TPacket : notnull
     {
-        var data = _codecs.Encode(packet);
+        var data = _cipher.Seal(_codecs.Encode(packet));
         if (data.Length == 0) return;
 
         var (channel, method) = Transport.Map(delivery);

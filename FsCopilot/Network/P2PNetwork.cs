@@ -23,6 +23,7 @@ public sealed class P2PNetwork : INetwork, IDisposable
     private readonly Subject<Unit> _publish = new();
     private readonly Codecs _codecs = new Codecs()
             .Add<PeerTags, PeerTags.Codec>();
+    private readonly Cipher _cipher = new();
     
     private readonly ConcurrentDictionary<string, string> _peerNames = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, TaskCompletionSource<ConnectionResult>> _connectWaiters = new(StringComparer.Ordinal);
@@ -275,6 +276,8 @@ public sealed class P2PNetwork : INetwork, IDisposable
         var peerId = peer.Tag as string ?? string.Empty;
         Log.Debug("[Peer2Peer] CON {Peer} -> {Address} (mtu {Mtu})", peerId, new IPEndPoint(peer.Address, peer.Port), peer.Mtu);
 
+        SendPlain(peer, _cipher.Hello());
+
         if (!string.IsNullOrEmpty(peerId) && _connectWaiters.TryGetValue(peerId, out var tcs))
             tcs.TrySetResult(ConnectionResult.Success);
         
@@ -289,13 +292,18 @@ public sealed class P2PNetwork : INetwork, IDisposable
             .Prepend(new(_peerId, _selfName))
             .ToArray());
 
-        var data = _codecs.Encode(peerList, (byte)Frame.Plain);
+        var data = _cipher.Seal(_codecs.Encode(peerList), (byte)Frame.Plain);
         if (data.Length == 0) return;
         peer.Send(data, DeliveryMethod.ReliableUnordered);
     }
 
+    // The public keys, and the keys encrypted with them.
+    private static void SendPlain(NetPeer peer, byte[] data) =>
+        peer.Send([(byte)Frame.Plain, .. data], Transport.SessionChannel, DeliveryMethod.ReliableOrdered);
+
     private void OnPeerDisconnected(NetPeer peer, DisconnectInfo info)
     {
+        _cipher.Forget(peer);
         if (info.Reason == DisconnectReason.PeerToPeerConnection) return;
         var peerId = peer.Tag as string ?? string.Empty;
         Log.Debug("[Peer2Peer] DIS {PeerId} -> {Address} ({Reason})",
@@ -366,10 +374,17 @@ public sealed class P2PNetwork : INetwork, IDisposable
             default: reader.Recycle(); return;
         }
 
-        var packet = _codecs.Decode(reader);
+        var data = reader.GetRemainingBytes();
+        reader.Recycle();
+        _cipher.Take(peer, data, !Transport.Lossy(method), reply => SendPlain(peer, reply), (_, message) => Publish(message));
+    }
+
+    private void Publish(byte[] message)
+    {
+        var packet = _codecs.Decode(message);
         if (packet == null)
         {
-            Log.Error("[Peer2Peer] An error occurred while decoding message {Data}", reader.RawData);
+            Log.Error("[Peer2Peer] An error occurred while decoding message {Data}", message);
             return;
         }
 
@@ -495,8 +510,8 @@ public sealed class P2PNetwork : INetwork, IDisposable
 
     public void SendAll<TPacket>(TPacket packet, Delivery delivery) where TPacket : notnull
     {
-        var data = _codecs.Encode(packet, (byte)Frame.Plain);
-        if (data.Length == 0) return;
+        var message = _codecs.Encode(packet);
+        if (message.Length == 0) return;
         var (channel, method) = Transport.Map(delivery);
         lock (_gate)
         {
@@ -505,16 +520,17 @@ public sealed class P2PNetwork : INetwork, IDisposable
             if (links.Count == 0) return;
 
             var number = 0u;
+            byte[] data;
             if (delivery is Delivery.Reliable or Delivery.Bulk)
             {
                 number = ++_number;
-                var numbered = new byte[data.Length + 8];
+                Span<byte> numbered = stackalloc byte[9];
                 numbered[0] = (byte)Frame.Numbered;
-                BinaryPrimitives.WriteUInt32LittleEndian(numbered.AsSpan(1), _instance);
-                BinaryPrimitives.WriteUInt32LittleEndian(numbered.AsSpan(5), number);
-                data.AsSpan(1).CopyTo(numbered.AsSpan(9));
-                data = numbered;
+                BinaryPrimitives.WriteUInt32LittleEndian(numbered[1..], _instance);
+                BinaryPrimitives.WriteUInt32LittleEndian(numbered[5..], number);
+                data = _cipher.Seal(message, numbered);
             }
+            else data = _cipher.Seal(message, (byte)Frame.Plain);
             foreach (var link in links.Where(p => p.Tag is not string)) link.Send(data, channel, method);
             foreach (var routes in links.Where(p => p.Tag is string).GroupBy(p => (string)p.Tag))
             {
@@ -527,7 +543,7 @@ public sealed class P2PNetwork : INetwork, IDisposable
         }
     }
 
-    // What the first byte of a direct message says.
+    // What the first byte of a direct message says. Only what follows a Plain or Numbered one is encrypted.
     private enum Frame : byte { Plain, Numbered, Test, TestBack }
 
     private sealed record Unconfirmed(byte[] Data, byte Channel, DeliveryMethod Method);
