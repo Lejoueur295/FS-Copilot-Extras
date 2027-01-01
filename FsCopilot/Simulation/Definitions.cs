@@ -533,6 +533,7 @@ public partial class Definition
         }
         else
         {
+            if (value is string) return;      // text must not become part of a command
             var expression = Set(value, current ?? value);
             if (string.IsNullOrWhiteSpace(expression)) return;
             if (expression.Contains(">K:#"))
