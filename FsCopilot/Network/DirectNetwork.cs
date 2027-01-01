@@ -609,6 +609,9 @@ public sealed class DirectNetwork : INetwork, IDisposable
     public IObservable<TPacket> Stream<TPacket>() =>
         ((IObservable<TPacket>)_streams.GetOrAdd(typeof(TPacket), _ => new Subject<TPacket>()))
         .ObserveOn(TaskPoolScheduler.Default);
+
+    public IObservable<TPacket> Stream<TPacket>(Func<TPacket, bool> mine) =>
+        ((IObservable<TPacket>)_streams.GetOrAdd(typeof(TPacket), _ => new Subject<TPacket>())).OnPool(mine);
 }
 
 /// <summary>

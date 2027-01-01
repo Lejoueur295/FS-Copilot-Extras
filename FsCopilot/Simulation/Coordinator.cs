@@ -1642,7 +1642,7 @@ public class Coordinator : IDisposable
             Log.Information("[Coordinator] {Name}: moved here, so this pilot has it", def.Get);
             Say();
         }));
-        _cSubs.Add(_net.Stream<Update>().Where(u => u.Name == turn || u.Name == def.Get).ObserveOn(Paced).Subscribe(u =>
+        _cSubs.Add(_net.Stream<Update>(u => u.Name == turn || u.Name == def.Get).ObserveOn(Paced).Subscribe(u =>
         {
             if (Number(u.Value) is not { } value || !Live()) return;
             if (u.Name == def.Get) { lever.Heard(value, Environment.TickCount64); return; }
@@ -1849,8 +1849,7 @@ public class Coordinator : IDisposable
 
         // A button's press and release that arrive together must not reach the aircraft in the same frame.
         var pace = !master && getVar.StartsWith("L:", StringComparison.Ordinal) ? new PressPace() : null;
-        _cSubs.Add(_net.Stream<Update>()
-            .Where(update => update.Name == getVar)
+        _cSubs.Add(_net.Stream<Update>(update => update.Name == getVar)
             .Do(update => { if (getVar[0] == 'H') _acts.Peer(); })   // a key next to a display
             .Do(update => Log.Verbose("[PACKET] RECV {Name} {Value}", getVar, update.Value))
             .Where(_ => !master || !_masterSwitch.IsMaster)

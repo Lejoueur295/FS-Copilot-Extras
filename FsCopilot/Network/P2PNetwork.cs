@@ -635,6 +635,9 @@ public sealed class P2PNetwork : INetwork, IDisposable
         ((IObservable<TPacket>)_streams.GetOrAdd(typeof(TPacket), _ => new Subject<TPacket>()))
         .ObserveOn(TaskPoolScheduler.Default);
 
+    public IObservable<TPacket> Stream<TPacket>(Func<TPacket, bool> mine) =>
+        ((IObservable<TPacket>)_streams.GetOrAdd(typeof(TPacket), _ => new Subject<TPacket>())).OnPool(mine);
+
     public void RegisterPacket<TPacket, TCodec>()
         where TPacket : notnull
         where TCodec : IPacketCodec<TPacket>, new() =>

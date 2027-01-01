@@ -7,6 +7,17 @@ using System.Reactive.Linq;
 
 public static class ObservableExtensions
 {
+    // ObserveOn(TaskPoolScheduler.Default) keeps a thread of its own for every subscription. This only borrows one
+    // while there is something to hand over. The order stays the same.
+    private static readonly IScheduler Pool = TaskPoolScheduler.Default.DisableOptimizations(typeof(ISchedulerLongRunning));
+
+    /// <summary>
+    /// For streams with a subscription per variable: picks out its own messages before changing threads, so the
+    /// other variables (an aircraft can have over a thousand) aren't woken up for each of them.
+    /// </summary>
+    public static IObservable<T> OnPool<T>(this IObservable<T> source, Func<T, bool> mine) =>
+        source.Where(mine).ObserveOn(Pool);
+
     public static IObservable<(T Prev, T Curr)> WithPreviousFirstPair<T>(this IObservable<T> source) =>
         Observable.Create<(T Prev, T Curr)>(observer =>
         {

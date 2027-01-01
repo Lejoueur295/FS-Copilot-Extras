@@ -128,6 +128,9 @@ public sealed class HybridNetwork : INetwork, IDisposable
     public IObservable<TPacket> Stream<TPacket>()
         => Observable.Merge(_p2p.Stream<TPacket>(), _relay.Stream<TPacket>());
 
+    public IObservable<TPacket> Stream<TPacket>(Func<TPacket, bool> mine)
+        => Observable.Merge(_p2p.Stream(mine), _relay.Stream(mine));
+
     public void ResetPacketLoss()
     {
         _p2p.ResetPacketLoss();
