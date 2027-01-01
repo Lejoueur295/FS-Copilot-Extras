@@ -17,8 +17,8 @@ public sealed class AppUpdate(HttpClient http, string folder, string version)
     public const string FinishArg = "--finish-update";
     private const string Exe = "FsCopilot.exe";
     private const string Backup = "Before the update";
-    private const string Releases = $"https://api.github.com/repos/{Updater.Repository}/releases";
-    private const string Downloads = $"https://github.com/{Updater.Repository}/releases/download/";
+    private const string Releases = $"https://api.github.com/repos/{GitHubProfiles.Repository}/releases";
+    private const string Downloads = $"https://github.com/{GitHubProfiles.Repository}/releases/download/";
 
     private string Staging => Path.Combine(folder, "Update");
     private string ResultFile => Path.Combine(Staging, "result.txt");

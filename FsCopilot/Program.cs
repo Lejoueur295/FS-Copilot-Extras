@@ -154,7 +154,6 @@ sealed class Program
                     services.AddSingleton(new SimTraffic(!isDev ? "FS Copilot (Traffic)" : "FS Copilot DEV (Traffic)"));
                     services.AddSingleton<SetupViewModel>();
                     services.AddSingleton<LoginViewModel>();
-                    services.AddSingleton(new Updater("http://p2p.fscopilot.com:2320"));
                     services.AddSingleton(new AppUpdate(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, AppContext.BaseDirectory, App.Version));
                     services.AddSingleton(new GitHubProfiles(new HttpClient { Timeout = TimeSpan.FromSeconds(15) }, AppContext.BaseDirectory, App.Version));
 
@@ -245,7 +244,6 @@ sealed class Program
                                 sp.GetRequiredService<SimClient>(),
                                 sp.GetRequiredService<MasterSwitch>(),
                                 sp.GetRequiredService<Coordinator>(),
-                                sp.GetRequiredService<Updater>(),
                                 sp.GetRequiredService<GitHubProfiles>(),
                                 sp.GetRequiredService<PanelServer>(),
                                 sp.GetRequiredService<ShareViewModel>(),

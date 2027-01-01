@@ -261,7 +261,6 @@ public class MainViewModel : ReactiveObject, IDisposable
         SimClient sim,
         MasterSwitch masterSwitch,
         Coordinator coordinator,
-        Updater updater,
         GitHubProfiles github,
         PanelServer panels,
         ShareViewModel share,
@@ -320,13 +319,7 @@ public class MainViewModel : ReactiveObject, IDisposable
         definitions
             .Where(defs => defs != null)
             .Select(defs => Observable.FromAsync(async ct =>
-            {
-                if (await github.Check(defs!.Name, ExtrasFile(defs.Name), ct) is { } files) return files.Count > 0;
-                // not on our page: the public server may have it
-                if (!Updater.CanUpdateProfile(ExtraAircraft.All, defs.Name)) return false;
-                var updatedAt = await updater.Check(defs.Name, ct);
-                return updatedAt != null && updatedAt > defs.UpdatedAt;
-            }))
+                await github.Check(defs!.Name, ExtrasFile(defs.Name), ct) is { Count: > 0 }))
             .Switch()
             .ObserveOn(RxApp.MainThreadScheduler)
             .Subscribe(updateAvailable => NewProfileAvailable = updateAvailable).DisposeWith(_d);
@@ -552,29 +545,12 @@ public class MainViewModel : ReactiveObject, IDisposable
             if (definitions.Value == null) return;
             var name = definitions.Value.Name;
             var files = await github.Check(name, ExtrasFile(name), ct);
-            if (files is not null || !Updater.CanUpdateProfile(ExtraAircraft.All, name))
-            {
-                if (files is not { Count: > 0 } || !github.Save(files))
-                {
-                    Announcer.Say("Profile download failed.");
-                    return;
-                }
-                definitions.OnNext(FenixAirbusSupport.LoadProfile(name));
-                Announcer.Say("Profile updated.");
-                return;
-            }
-            var cfg = await updater.Download(name, ct);
-            if (cfg == null)
+            if (files is not { Count: > 0 } || !github.Save(files))
             {
                 Announcer.Say("Profile download failed.");
                 return;
             }
-            if (Definitions.Save(name, cfg) is not { } defs)
-            {
-                Announcer.Say("Profile download failed.");
-                return;
-            }
-            definitions.OnNext(defs);
+            definitions.OnNext(FenixAirbusSupport.LoadProfile(name));
             Announcer.Say("Profile updated.");
         });
     }

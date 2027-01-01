@@ -191,27 +191,6 @@ public class Definitions : IReadOnlyCollection<Definition>
         return null;
     }
 
-    /// <returns>Null when it can't be read or written: the profile that was there stays.</returns>
-    public static Definitions? Save(string name, byte[] file)
-    {
-        try
-        {
-            if (ParseConfig(new StreamReader(new MemoryStream(file)).ReadToEnd()) == null) throw new InvalidDataException("The profile is empty");
-            var definitionsPath = Path.Combine([AppContext.BaseDirectory, "Definitions"]);
-            if (!Directory.Exists(definitionsPath))
-                Directory.CreateDirectory(definitionsPath);
-            var path = Path.Combine([definitionsPath, $"{name}.yaml"]);
-            File.WriteAllBytes(path + ".new", file);
-            File.Move(path + ".new", path, overwrite: true);
-        }
-        catch (Exception e)
-        {
-            Log.Error(e, "[Definitions] Failed to save {Module} configuration", name);
-            return null;
-        }
-        return Load(name);
-    }
-
     [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties
                                 | DynamicallyAccessedMemberTypes.NonPublicConstructors)]
     private class Config

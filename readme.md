@@ -357,7 +357,7 @@ The environment variable `FSCOPILOT_SKIP_FIREWALL=1` skips the firewall check in
 - **Synaptic A220**, with pointer sync.
 - **iniBuilds A350, iniBuilds A400M and A2A PA-24 Comanche**, from xiprox's profile collection.
 
-Each profile's header names or links its author, and those headers are unchanged. The app still checks the profile server and offers **Download** when your aircraft's profile has a newer version.
+Each profile's header names or links its author, and those headers are unchanged. The app checks this GitHub page, over HTTPS, and offers **Download** when your aircraft's profile has a newer version here. It no longer asks the FS Copilot profile server, which only speaks plain HTTP.
 
 Five served profiles include modules under misspelled names (TBM 850, A330, Beluga, Cessna 414AW and Citation CJ3+), so parts of them were skipped. Small alias files in `Definitions/modules/` point those names at the real modules. The profiles themselves are unchanged, so profile updates keep working. Three included modules (`transponder`, `radios`, `AS_G1000_NXi_ALT_MOD`) don't exist anywhere yet.
 
@@ -393,7 +393,7 @@ In short; [CREDITS.md](CREDITS.md) has the who, what, how and why for each.
 
 [3617luke](https://github.com/3617luke/FsCopilot) holds two of Yury's commits that upstream already has. The forks by harrycollin, art-drobanov, coisasgamer4, kpolkowski, grzegorzkibitz, demendet and lLeolau, and code-dev1324's FsCopilot-V2, have no changes of their own.
 
-**Updates:** from 1.5.3 on, the app offers a new release from this page and installs it when you press **Install** (with the simulator open: when you close FS Copilot). Your settings stay, and files you changed are kept as `.mine`. A pre-release is only offered if you already use one. Profiles are updated from this page: when `main` has a newer one, **Download** in the app gets the profile and its Extras file together. You both need the same ones, so both press it. Aircraft that aren't here are still updated from the public FS Copilot profile server.
+**Updates:** from 1.5.3 on, the app offers a new release from this page and installs it when you press **Install** (with the simulator open: when you close FS Copilot). Your settings stay, and files you changed are kept as `.mine`. A pre-release is only offered if you already use one. Profiles are updated from this page: when `main` has a newer one, **Download** in the app gets the profile and its Extras file together. You both need the same ones, so both press it. Only the ones that are here: new ones from the public FS Copilot profile server come with the app once they're added to this page.
 
 ### Building and testing
 

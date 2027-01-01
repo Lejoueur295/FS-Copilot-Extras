@@ -18,12 +18,20 @@ public sealed class GitHubProfilesTests : IDisposable
         ["Definitions/screens.yaml"] = "- aircraft: A350\n"
     };
     private bool _offline;
+    private int _busy;
 
     private sealed class Page(GitHubProfilesTests test) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             if (test._offline) throw new HttpRequestException("offline");
+            if (request.RequestUri!.AbsoluteUri == "https://api.github.com/repos/Lejoueur295/FS-Copilot-Extras/git/trees/main?recursive=1")
+            {
+                Assert.NotEmpty(request.Headers.UserAgent);
+                if (test._busy-- > 0) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+                return Task.FromResult(new HttpResponseMessage { Content = new StringContent(
+                    $$"""{"tree":[{{string.Join(',', test._page.Keys.Select(p => $$"""{"path":"{{p}}"}"""))}}]}""") });
+            }
             const string start = "https://raw.githubusercontent.com/Lejoueur295/FS-Copilot-Extras/main/";
             var url = Uri.UnescapeDataString(request.RequestUri!.AbsoluteUri);
             Assert.StartsWith(start, url);
@@ -49,6 +57,25 @@ public sealed class GitHubProfilesTests : IDisposable
     }
 
     public void Dispose() => Directory.Delete(_folder, true);
+
+    // An app without any profile gets them all from the page, and not from the HTTP profile server.
+    [Fact]
+    public async Task Every_profile_comes_from_the_page()
+    {
+        _busy = 1;   // and it tries again
+        _page["Definitions/readme.txt"] = "no";
+        var all = await New().All(CancellationToken.None);
+        Assert.Equal(["A350.yaml", "modules/fuel.yaml", "screens.yaml"], all.Select(f => f.RelativePath));
+        Assert.Equal(_page[Module], Encoding.UTF8.GetString(all[1].Content));
+    }
+
+    [Fact]
+    public async Task Cancelling_ends_it()
+    {
+        _offline = true;
+        using var soon = new CancellationTokenSource(200);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => New().All(soon.Token));
+    }
 
     [Fact]
     public async Task Same_files_with_other_line_ends_are_not_new()

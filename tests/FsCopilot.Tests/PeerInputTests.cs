@@ -26,22 +26,4 @@ public class PeerInputTests
     [InlineData("coui://html_ui", false)]
     [InlineData("", false)]
     public void Web_pages_are_told_apart(string origin, bool web) => Assert.Equal(web, PanelServer.FromWeb(origin));
-
-    [Theory]
-    [InlineData("<html>not a profile</html>")]
-    [InlineData("shared: [")]
-    [InlineData("")]
-    public void A_bad_download_leaves_the_profile_alone(string download)
-    {
-        var name = $"zz_test_save_{Guid.NewGuid():N}";
-        var file = Path.Combine(Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, "Definitions")).FullName, name + ".yaml");
-        const string good = "shared:\n  - get: L:A\n";
-        try
-        {
-            Assert.Single(Definitions.Save(name, Encoding.UTF8.GetBytes(good))!);
-            Assert.Null(Definitions.Save(name, Encoding.UTF8.GetBytes(download)));
-            Assert.Equal(good, File.ReadAllText(file));
-        }
-        finally { File.Delete(file); File.Delete(file + ".new"); }
-    }
 }

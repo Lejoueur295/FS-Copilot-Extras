@@ -2,6 +2,7 @@ namespace FsCopilot;
 
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using FsCopilot.Simulation;
 using YamlDotNet.Core;
@@ -13,9 +14,14 @@ using YamlDotNet.Core.Events;
 /// </summary>
 public sealed class GitHubProfiles(HttpClient http, string folder, string version)
 {
-    private const string Raw = $"https://raw.githubusercontent.com/{Updater.Repository}/main/";
+    // The GitHub page our releases and profiles come from.
+    internal const string Repository = "Lejoueur295/FS-Copilot-Extras";
+    private const string Raw = $"https://raw.githubusercontent.com/{Repository}/main/";
+    private const string Tree = $"https://api.github.com/repos/{Repository}/git/trees/main?recursive=1";
     // Which version of each file came from GitHub (or with the app), so a file somebody changed isn't offered all the time.
     internal const string SeenFile = "Definitions/from-github.txt";
+
+    private const string Definitions = "Definitions/";
 
     private static bool Fits(string page, string app) =>
         page == app || System.Version.TryParse(page, out var theirs) && System.Version.TryParse(app, out var ours) && theirs <= ours;
@@ -76,6 +82,41 @@ public sealed class GitHubProfiles(HttpClient http, string folder, string versio
         {
             Log.Warning("[Application] Profiles on GitHub unavailable. {Error}", e.Message);
             return [];
+        }
+    }
+
+    /// <summary>
+    /// Every profile on the page, for an app that has none. The paths are inside Definitions. Tries until it works or
+    /// it's cancelled.
+    /// </summary>
+    public async Task<IReadOnlyList<ProfileFile>> All(CancellationToken ct)
+    {
+        for (var delay = TimeSpan.FromSeconds(2); ; delay = TimeSpan.FromSeconds(Math.Min(delay.TotalSeconds * 2, 10)))
+        {
+            try
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Get, Tree);
+                request.Headers.UserAgent.ParseAdd("FS-Copilot-Updater");   // GitHub wants one
+                using var response = await http.SendAsync(request, ct);
+                response.EnsureSuccessStatusCode();
+                using var tree = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(ct));
+                var paths = tree.RootElement.GetProperty("tree").EnumerateArray()
+                    .Select(f => f.GetProperty("path").GetString()!)
+                    .Where(p => p.StartsWith(Definitions, StringComparison.Ordinal) && Usable(p)).ToArray();
+
+                var files = new ConcurrentBag<ProfileFile>();
+                await Parallel.ForEachAsync(paths, new ParallelOptions { MaxDegreeOfParallelism = 8, CancellationToken = ct },
+                    async (path, stop) =>
+                    {
+                        if (await Get(path, stop) is { } content) files.Add(new(path[Definitions.Length..], content));
+                    });
+                return [.. files.OrderBy(f => f.RelativePath, StringComparer.Ordinal)];
+            }
+            catch (Exception e) when (!ct.IsCancellationRequested)
+            {
+                Log.Warning("[Application] Profiles download failed. Retrying in {Delay}s. {Error}", delay.TotalSeconds, e.Message);
+                await Task.Delay(delay, ct);
+            }
         }
     }
 
@@ -203,3 +244,5 @@ public sealed class GitHubProfiles(HttpClient http, string folder, string versio
     private void WriteSeen(Dictionary<string, string> seen) =>
         File.WriteAllLines(Local(SeenFile), seen.OrderBy(s => s.Key, StringComparer.OrdinalIgnoreCase).Select(s => $"{s.Value} {s.Key}"));
 }
+
+public sealed record ProfileFile(string RelativePath, byte[] Content);

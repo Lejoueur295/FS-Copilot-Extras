@@ -21,7 +21,7 @@ public sealed class SetupViewModel : ReactiveObject, IDisposable
 {
     private readonly CompositeDisposable _d = new();
     private readonly CancellationTokenSource _cts = new();
-    private readonly Updater _updater;
+    private readonly GitHubProfiles _github;
 
     private bool _isMsfsRunning;
     private bool _isBusy;
@@ -140,9 +140,9 @@ public sealed class SetupViewModel : ReactiveObject, IDisposable
 
     public ReactiveCommand<Unit, Unit> PrimaryCommand { get; }
 
-    public SetupViewModel(SimClient sim, Updater updater)
+    public SetupViewModel(SimClient sim, GitHubProfiles github)
     {
-        _updater = updater;
+        _github = github;
 
         // Its program too: one that is still starting isn't connected yet, but already has the bridge's files open.
         sim.Connected.StartWith(false)
@@ -202,7 +202,7 @@ public sealed class SetupViewModel : ReactiveObject, IDisposable
             {
                 Step = InstallerStep.DownloadingProfiles;
 
-                var profiles = await _updater.Download(_cts.Token);
+                var profiles = await _github.All(_cts.Token);
                 if (profiles.Count > 0)
                 {
                     Installer.DeployProfiles(profiles);
