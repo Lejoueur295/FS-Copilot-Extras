@@ -34,6 +34,12 @@ public class MasterSwitch : IDisposable
         _d.Add(net.Stream<SetMaster>()
             .Subscribe(setMaster =>
             {
+                // Two pilots took control at the same moment: each would give it to the other, and nobody had it.
+                if (IsMaster && !_tookAlone && Keeps(_peerId, setMaster.Peer, Environment.TickCount64 - Interlocked.Read(ref _tookAt)))
+                {
+                    net.SendAll(new SetMaster(_peerId));
+                    return;
+                }
                 var newMaster = setMaster.Peer == _peerId;
                 if (newMaster != IsMaster) _master.OnNext(newMaster);
                 if (!newMaster) _tookAlone = false;
@@ -84,12 +90,23 @@ public class MasterSwitch : IDisposable
     }
 
     private static readonly TimeSpan ClaimLater = TimeSpan.FromSeconds(2);
+    private const long SameMoment = 1000;
+    private long _tookAt = -SameMoment;
+
+    // The same answer on every PC: the first peer ID in order keeps it.
+    internal static bool Keeps(string self, string other, long tookAgo) =>
+        tookAgo < SameMoment && string.CompareOrdinal(self, other) < 0;
+
     private volatile bool _tookAlone;
     private volatile int _connected;
 
     public void TakeControl()
     {
-        if (!IsMaster) _tookAlone = _connected == 0;
+        if (!IsMaster)
+        {
+            _tookAlone = _connected == 0;
+            Interlocked.Exchange(ref _tookAt, Environment.TickCount64);
+        }
         _master.OnNext(true);
         _holder.OnNext(_peerId);
     }
