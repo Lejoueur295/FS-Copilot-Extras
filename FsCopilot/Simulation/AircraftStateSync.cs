@@ -117,6 +117,7 @@ public class AircraftStateSync : IDisposable
             send = item.LastSent is not { } last || Math.Abs(last - value) >= item.Tolerance;
             if (send) item.LastSent = value;
         }
+        if (!_master.IsMaster && _env.Loading) return;   // this PC gets the weights and covers of the pilot in control
 
         if (!send || _env.PeerCount == 0 || InProfile(item)) return;
         if (item.Kind == Kind.Cover)

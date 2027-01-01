@@ -18,6 +18,7 @@ public sealed class TrafficHost : IDisposable
     private static readonly TimeSpan Heartbeat = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan LiveryWait = TimeSpan.FromSeconds(2);
     private const int StatsEveryMs = 30_000;
+    private const int IdentityAgainMs = 30_000;
     // A poll that has not answered inside this is not going to; until then the tick waits rather
     // than stacking a second poll on a sim that has already said it is busy.
     private const int PollTimeoutMs = 2000;
@@ -30,6 +31,7 @@ public sealed class TrafficHost : IDisposable
         public readonly TrafficGate Gate = new(Heartbeat);
         public bool IsUser;
         public TrafficIdentity? Identity;
+        public long IdentityAt;
         public ObjectIdentity? Raw;         // identity waiting for its livery reply on 2024
         public long RawAt;
         public bool LiveryKnown;
@@ -206,6 +208,12 @@ public sealed class TrafficHost : IDisposable
 
         if (tracked.Identity is not null && !tracked.IsUser)
         {
+            // A receiver whose sim restarted, or that heard nothing for a while, has dropped it and can't ask.
+            if (now - tracked.IdentityAt > IdentityAgainMs)
+            {
+                tracked.IdentityAt = now;
+                Send(tracked.Identity, Delivery.Bulk);
+            }
             Span<(ObjectState State, ushort AgeMs, bool Quiet)> decided = stackalloc (ObjectState, ushort, bool)[2];
             var n = tracked.Gate.Decide(in st, now, decided);
             for (var i = 0; i < n; i++)
@@ -263,6 +271,7 @@ public sealed class TrafficHost : IDisposable
             raw.Title ?? "", tracked.Livery, raw.AtcId ?? "", raw.AtcAirline ?? "", raw.AtcFlightNumber ?? "", raw.AtcModel ?? "",
             TrafficIdentity.CategoryOf(raw.Category ?? ""));
         tracked.Raw = null;
+        tracked.IdentityAt = _clock.ElapsedMilliseconds;
         Send(tracked.Identity, Delivery.Bulk);
         Log.Debug("[Traffic] + {Index} {Title} [{Tail}]", tracked.Index, tracked.Identity.Title, tracked.Identity.Tail);
     }

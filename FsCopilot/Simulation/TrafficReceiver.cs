@@ -399,6 +399,8 @@ public sealed class TrafficReceiver : IDisposable
         _own.Clear();
         _pending.Clear();
         _haveSeq = false;
+        _haveOffset = false;
+        _seenWindow = 0;
     }
 
     // -- upkeep -----------------------------------------------------------------------------
