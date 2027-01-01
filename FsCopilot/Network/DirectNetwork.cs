@@ -488,6 +488,13 @@ public sealed class DirectNetwork : INetwork, IDisposable
                 continue;
             }
 
+            // The same pilot, known by another address (a home network and a VPN): linked twice, everything would arrive twice.
+            if (IsPeerConnected(entry.PeerId))
+            {
+                _ = Task.Run(() => DialIfLostAsync(entry.PeerId, endpoint));
+                continue;
+            }
+
             // Deterministic tie-break: the lexicographically smaller peer id dials first so two
             // peers that learn about each other simultaneously do not race. The other side retries
             // shortly after, in case the first attempt was dropped.
@@ -499,6 +506,22 @@ public sealed class DirectNetwork : INetwork, IDisposable
 
             _ = Task.Run(() => DialMeshAsync(endpoint, delay));
         }
+    }
+
+    private bool IsPeerConnected(string peerId) => ConnectedPeers().Any(p => p.Tag as string == peerId);
+
+    // That link may be a dead one that isn't noticed yet, and the address the way back.
+    private async Task DialIfLostAsync(string peerId, IPEndPoint endpoint)
+    {
+        try
+        {
+            for (var i = 0; i < 20; i++)
+            {
+                await Task.Delay(1000, _cts.Token).ConfigureAwait(false);
+                if (!IsPeerConnected(peerId)) { await DialMeshAsync(endpoint, TimeSpan.Zero).ConfigureAwait(false); return; }
+            }
+        }
+        catch (OperationCanceledException) { /* normal */ }
     }
 
     private async Task DialMeshAsync(IPEndPoint endpoint, TimeSpan delay)
