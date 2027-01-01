@@ -19,6 +19,12 @@ It still needs more flights by two pilots on two PCs. The A380 was checked the l
 
 ## Supported aircraft
 
+There are profiles for **more than 100 aircraft and variants**. They come in two groups.
+
+### With the extras
+
+These have a file in the [Extras](Extras) folder, so they share much more than switches:
+
 | | Flying together | Flight computers | Displays and tablets | One SimBrief ID for both |
 | --- | --- | --- | --- | --- |
 | Fenix A319 / A320 / A321 V3 | Sidesticks with dual input and priority | ✅ checked and corrected | ✅ tablets, also in a browser on the same PC | ✅ |
@@ -30,6 +36,25 @@ It still needs more flights by two pilots on two PCs. The A380 was checked the l
 | Microsoft C-17 | Sticks joined together | ✅ | ✅ by its buttons | |
 | Microsoft PC-12 NGX | Yokes joined together | ✅ checked and corrected | ✅ | |
 | Microsoft PC-24 | Yokes joined together | ✅ checked and corrected | ✅ | |
+
+### With a normal profile
+
+These share what their profile covers: usually switches, knobs, levers and lights. Most profiles come from the community.
+
+| | |
+| --- | --- |
+| **Airbus** | FlyByWire A32NX and A380X, FSLabs A321neo, Headwind A330neo, Microsoft A320neo, A330 and Beluga XL |
+| **Boeing and McDonnell Douglas** | Blue Bird 757-200, FSS 727-100 and 727-200, Microsoft 707, TFDi MD-11 |
+| **Other airliners** | Aerosoft CRJ 550, 700, 900 and 1000, iniBuilds L-1011 TriStar, Just Flight RJ, Tu-154M, Yak-40 |
+| **Classic airliners** | PMDG DC-6, Microsoft DC-3 |
+| **Business jets** | FSReborn Phenom 300E, Cessna CJ3+ and CJ4, FlightFX Citation X, Contrail Falcon 50, Flysimware Learjet 35A, Vision Jet |
+| **Turboprops** | Black Square Caravan and TBM 850, SWS Kodiak 100 and PC-12, Carenado B200, FlightFX P180, iniBuilds F406, IRIS PC-21 |
+| **Twins** | COWS DA42, Black Square Baron, Flysimware 414AW, FSS Tecnam P2012 |
+| **Single-engine** | Cessna 152 and 172 (Asobo, WB-Sim), COWS DA40, Black Square Bonanza and Commander 114, Asobo Bonanza G36, Just Flight PA-28 Arrow, Microsoft PA-28 Dakota, A2A PA-24 Comanche, Yak-18T, Got Friends Mozzie |
+| **Helicopters and tiltrotors** | Miltech MH-60 and MV-22B Osprey, Mi-2 |
+| **Special and seaplanes** | CL-415, Grumman Albatross, Latécoère 631, An-2, Asobo ES-30 |
+
+The full list is in the [Definitions](Definitions) folder. Is your aircraft missing? You can [make a profile](#aircraft-profiles).
 
 ## What this version adds
 
@@ -405,7 +430,7 @@ So when one pilot turns right, the other pilot’s aircraft turns right as well.
 4. Enjoy shared flight 🛫
 
 ## ✈️ Which aircraft are supported?
-You can find the list of supported aircraft directly on https://fscopilot.com/.
+See [Supported aircraft](#supported-aircraft) above. The profiles of the original FS Copilot are listed on https://fscopilot.com/.
 
 The list is always up to date and updates automatically.
 
