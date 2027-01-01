@@ -16,6 +16,7 @@ public sealed class AppUpdateTests : IDisposable
     private string _releases = "[]";
     private byte[] _zip = [];
     private bool _offline;
+    private string _signature = "";
 
     public AppUpdateTests()
     {
@@ -40,11 +41,12 @@ public sealed class AppUpdateTests : IDisposable
             if (url.StartsWith($"https://api.github.com/repos/{Repo}/releases?"))
                 return Task.FromResult(new HttpResponseMessage { Content = new StringContent(test._releases) });
             Assert.StartsWith($"https://github.com/{Repo}/releases/download/", url);
+            if (url.EndsWith(".sig")) return Task.FromResult(new HttpResponseMessage { Content = new StringContent(test._signature) });
             return Task.FromResult(new HttpResponseMessage { Content = new ByteArrayContent(test._zip) });
         }
     }
 
-    private AppUpdate New(string version = "1.5.2") => new(new HttpClient(new Web(this)), _app, version);
+    private AppUpdate New(string version = "1.5.2", string key = "") => new(new HttpClient(new Web(this)), _app, version, key);
 
     private static void Put(string folder, string path, string text)
     {
@@ -150,6 +152,61 @@ public sealed class AppUpdateTests : IDisposable
         Assert.Empty(Directory.GetFiles(_root, "evil.txt", SearchOption.AllDirectories));
         Assert.Equal("old app", App("FsCopilot.exe"));
         Assert.False(Directory.Exists(Path.Combine(_app, "Update")));
+    }
+
+    private static string Public(ECDsa key) => Convert.ToBase64String(key.ExportSubjectPublicKeyInfo());
+    private static string Sign(ECDsa key, string version, byte[] zip) => Convert.ToBase64String(key.SignData(
+        Encoding.UTF8.GetBytes($"FS Copilot {version} {Convert.ToHexString(SHA256.HashData(zip)).ToLower()}"), HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence));
+
+    [Fact]
+    public async Task With_a_key_only_a_signed_release_is_installed()
+    {
+        using var ours = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var theirs = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var update = New(key: Public(ours));
+        const string zip = "FS-Copilot-1.5.3.zip";
+
+        _releases = "[" + Release("v1.5.3", false, Asset(zip)) + "]";
+        var found = await update.Check(CancellationToken.None);
+        Assert.Equal("1.5.3", found!.Version);
+        Assert.Null(found.Zip);   // only the page then
+        Assert.NotNull((await New().Check(CancellationToken.None))!.Zip);   // no key: as before
+
+        _releases = "[" + Release("v1.5.3", false, Asset(zip) + "," + Asset(zip + ".sig")) + "]";
+        found = await update.Check(CancellationToken.None);
+        Assert.EndsWith(zip, found!.Zip);
+        Assert.EndsWith(zip + ".sig", found.Signature);
+
+        var offer = Offer(Zip(Next)) with { Signature = found.Signature };
+        foreach (var bad in new[] { "", "not one", Sign(theirs, "1.5.3", _zip), Sign(ours, "1.5.2", _zip), Sign(ours, "1.5.3", [1]) })
+        {
+            _signature = bad;
+            Assert.False(await update.Download(offer, _ => { }, CancellationToken.None));
+            Assert.Null(update.Ready);
+            Assert.False(Directory.Exists(Path.Combine(_app, "Update")));
+        }
+        _signature = Sign(ours, "1.5.3", _zip);
+        Assert.True(await update.Download(offer, _ => { }, CancellationToken.None));
+    }
+
+    // Both lines and the file's digest come from .github/sign-release.sh. The key was made for this test.
+    [Fact]
+    public void What_the_script_signs_is_accepted()
+    {
+        const string key = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE6QBUmSGBO4WqvGqVyoVt/dFXJXvSQPXGKcimP7q637IEpLkmVMY3ujB7Qb9ht632hZVw/FPpeN0+bSoUbIlsug==";
+        const string sha = "d5bd64a5c43b6f8cc7f6c7897e954e58b89abfed62e851a47f842de714cca7d0";
+        const string signature = "MEYCIQCX1U1OkS9m9BQhxeT2MeWOyYTT1QQ77EZfeIygW/8wLwIhAIh0aaNy867qm99kbCnvkH9HyxY+FY1cVOR1E4cOx68o";
+        Assert.True(AppUpdate.Signed(key, "1.5.4", sha, signature + "\n"));
+        Assert.False(AppUpdate.Signed(key, "1.5.5", sha, signature));
+    }
+
+    // Empty until there is one. A broken one would end updates for everybody who has it.
+    [Fact]
+    public void The_apps_own_key_can_be_read()
+    {
+        if (AppUpdate.SigningKey == "") return;
+        using var ecdsa = ECDsa.Create();
+        ecdsa.ImportSubjectPublicKeyInfo(Convert.FromBase64String(AppUpdate.SigningKey), out _);
     }
 
     [Fact]
