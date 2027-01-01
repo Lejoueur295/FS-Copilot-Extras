@@ -29,12 +29,14 @@ public class OneAppTests
     }
 
     [Theory]
-    [InlineData(true, true, "the other PC left", true)]      // the pilot in control, after a dropout
-    [InlineData(true, false, "the other PC left", false)]    // the PC that only stepped in
-    [InlineData(false, true, "the other PC left", false)]
-    [InlineData(true, true, "pilot flying", false)]          // a real handover
-    public void AfterADropoutOnePcHasThePosition(bool owner, bool inControl, string reason, bool keeps) =>
-        Assert.Equal(keeps, PositionAuthority.KeepsPosition(owner, inControl, false, reason));
+    [InlineData(true, true, "the other PC left", "pilot in control", true)]    // the pilot in control, after a dropout
+    [InlineData(true, false, "the other PC left", "the other PC left", false)] // the PC that only stepped in
+    [InlineData(false, true, "the other PC left", "", false)]
+    [InlineData(true, true, "pilot flying", "pilot in control", false)]        // a real handover
+    [InlineData(true, false, "the other PC left", "pilot flying", true)]       // the pilot flying had it, not the one in control
+    [InlineData(true, true, "pilot flying", "the other PC left", false)]       // and the pilot in control gives it back
+    public void AfterADropoutOnePcHasThePosition(bool owner, bool inControl, string reason, string mine, bool keeps) =>
+        Assert.Equal(keeps, PositionAuthority.KeepsPosition(owner, inControl, false, reason, mine));
 
     [Theory]
     [InlineData(true, false, false, false, true)]    // in flight

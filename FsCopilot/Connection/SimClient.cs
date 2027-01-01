@@ -845,7 +845,7 @@ public class SimClient : IDisposable
                 sub.Dispose();
                 consumerConfig.Dispose();
             };
-        }).Replay(1).RefCount());
+        }).Presses());
 
     private IObservable<object> HVar(string name) =>
         (IObservable<object>)_streams.GetOrAdd(name, key => Observable.Create<object>(observer =>
@@ -855,7 +855,7 @@ public class SimClient : IDisposable
                 .Subscribe(row => observer.OnNext(DefaultHValue));
 
             return () => sub.Dispose();
-        }).Replay(1).RefCount());
+        }).Presses());
 
     private static string Envelope(string type, Action<Utf8JsonWriter> write)
     {
