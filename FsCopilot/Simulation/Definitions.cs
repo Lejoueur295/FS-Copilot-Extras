@@ -80,7 +80,7 @@ public class Definitions : IReadOnlyCollection<Definition>
         }
         catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
         {
-            Log.Information("[Definitions] Failed to load {Module} configuration", path);
+            Log.Warning("[Definitions] {Module} doesn't exist, its controls are not shared", path);
             node = DefinitionNode.Empty;
             return false;
         }
@@ -191,18 +191,23 @@ public class Definitions : IReadOnlyCollection<Definition>
         return null;
     }
 
-    public static Definitions Save(string name, byte[] file)
+    /// <returns>Null when it can't be read or written: the profile that was there stays.</returns>
+    public static Definitions? Save(string name, byte[] file)
     {
         try
         {
+            if (ParseConfig(new StreamReader(new MemoryStream(file)).ReadToEnd()) == null) throw new InvalidDataException("The profile is empty");
             var definitionsPath = Path.Combine([AppContext.BaseDirectory, "Definitions"]);
             if (!Directory.Exists(definitionsPath))
                 Directory.CreateDirectory(definitionsPath);
-            File.WriteAllBytes(Path.Combine([AppContext.BaseDirectory, "Definitions", $"{name}.yaml"]), file);
+            var path = Path.Combine([definitionsPath, $"{name}.yaml"]);
+            File.WriteAllBytes(path + ".new", file);
+            File.Move(path + ".new", path, overwrite: true);
         }
         catch (Exception e)
         {
             Log.Error(e, "[Definitions] Failed to save {Module} configuration", name);
+            return null;
         }
         return Load(name);
     }

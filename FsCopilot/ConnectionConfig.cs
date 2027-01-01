@@ -7,7 +7,7 @@ using System.Text.Json.Serialization;
 public class ConnectionConfig
 {
     public string ServerAddress { get; set; } = "p2p.fscopilot.com";
-    public string Username { get; set; } = Environment.UserName;
+    public string Username { get; set; } = "Pilot";     // not the Windows name, that is often the real one
     public string PeerId { get; set; } = Random.String(8);
 
     /// <summary>
@@ -55,7 +55,8 @@ public class ConnectionConfig
             if (dir != null && !Directory.Exists(dir))
                 Directory.CreateDirectory(dir);
             var json = JsonSerializer.Serialize(this, ConnectionConfigJsonContext.Default.ConnectionConfig);
-            File.WriteAllText(ConfigPath, json);
+            File.WriteAllText(ConfigPath + ".tmp", json);
+            File.Move(ConfigPath + ".tmp", ConfigPath, overwrite: true);
             return true;
         }
         catch (Exception ex)

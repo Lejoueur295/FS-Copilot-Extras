@@ -569,7 +569,11 @@ public class MainViewModel : ReactiveObject, IDisposable
                 Announcer.Say("Profile download failed.");
                 return;
             }
-            var defs = Definitions.Save(name, cfg);
+            if (Definitions.Save(name, cfg) is not { } defs)
+            {
+                Announcer.Say("Profile download failed.");
+                return;
+            }
             definitions.OnNext(defs);
             Announcer.Say("Profile updated.");
         });

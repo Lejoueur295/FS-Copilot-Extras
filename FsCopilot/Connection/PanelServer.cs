@@ -16,6 +16,12 @@ public sealed class PanelServer : IDisposable
     // channel.js tries the same ports.
     private static readonly int[] Ports = [9020, 9021, 9022, 9023, 9024];
 
+    // "null" is a web page too: one in a sandboxed frame, or opened from a file.
+    internal static bool FromWeb(string origin) =>
+        origin.Equals("null", StringComparison.OrdinalIgnoreCase)
+        || origin.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+        || origin.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+
     private static readonly TimeSpan StateRenewal = TimeSpan.FromSeconds(2);
 
     // Runs on the way out of the process, so a wedged socket must not hold it open.
@@ -353,8 +359,7 @@ public sealed class PanelServer : IDisposable
             // Any local web page could reach this port. Browsers send an http(s) Origin;
             // Coherent sends coui://.
             var origin = ctx.Request.Headers["Origin"] ?? string.Empty;
-            if (origin.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
-                origin.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            if (FromWeb(origin))
             {
                 Log.Warning("[PanelServer] Refused a connection from web origin {Origin}", origin);
                 ctx.Response.StatusCode = 403;

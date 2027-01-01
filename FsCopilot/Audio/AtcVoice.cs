@@ -372,8 +372,7 @@ public sealed class AtcVoice : IDisposable
         }
 
         // Hold the ATC app's push-to-talk for the other pilot (released if they go quiet).
-        bool want;
-        lock (_lock) want = _otherTalking && Environment.TickCount64 - _otherLastFrame < 1500;
+        var want = OtherTalks();
         if (Environment.TickCount64 - _siCheck > 5000)
         {
             _siCheck = Environment.TickCount64;
@@ -403,6 +402,21 @@ public sealed class AtcVoice : IDisposable
         }
     }
 
+    private const long LongestPress = 60_000;
+    private long _otherSince;
+
+    // Longer than a minute is no call to ATC: the key is let go until they have been quiet.
+    private bool OtherTalks()
+    {
+        lock (_lock)
+        {
+            var now = Environment.TickCount64;
+            if (!_otherTalking || now - _otherLastFrame >= 1500) { _otherSince = 0; return false; }
+            if (_otherSince == 0) _otherSince = now;
+            return now - _otherSince < LongestPress;
+        }
+    }
+
     private void SiPress(bool down)
     {
         try { _sim.SetVar(SiPtt, "Number", down ? 1.0 : 0.0); }
@@ -422,8 +436,7 @@ public sealed class AtcVoice : IDisposable
             Buffer.BlockCopy(_pcm, 0, _bridgeMsg, 5, got * 2);
             try { _bridge!.Send(_bridgeMsg, 5 + got * 2); } catch { }
         }
-        bool want;
-        lock (_lock) want = _otherTalking && Environment.TickCount64 - _otherLastFrame < 1500;
+        var want = OtherTalks();
         var now = Environment.TickCount64;
         // Repeated while held: the bridge lets go by itself if FS Copilot goes quiet.
         if (want != _bridgePtt || (want && now - _pttSent > 500))
