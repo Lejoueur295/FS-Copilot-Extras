@@ -33,12 +33,12 @@ public sealed class HybridNetwork : INetwork, IDisposable
     /// path is never exercised. Both instances need it - a direct link forms as soon as either
     /// side asks the STUN server for an introduction.
     /// </param>
-    public HybridNetwork(string host, string peerId, string name, bool direct = true)
+    public HybridNetwork(string host, string peerId, string name, bool direct = true, JoinGate? joins = null)
     {
         _peerId = peerId;
         _direct = direct;
-        _p2p = new(host, peerId, name, false);
-        _relay = new(host, peerId, name, false);
+        _p2p = new(host, peerId, name, false, joins);
+        _relay = new(host, peerId, name, false, joins);
         if (!direct) Log.Warning("[Hybrid] Direct links disabled; every peer goes through the relay at {Host}", host);
 
         // Merge peers from both networks. Prefer connected, then Direct, if both exist
@@ -51,6 +51,9 @@ public sealed class HybridNetwork : INetwork, IDisposable
             .RefCount();
         
         Stream<PeerTags>().Subscribe(OnPeerTags, _cts.Token);
+        // The others let the newcomer in because this pilot did, over whichever link each of them has.
+        joins?.Accepted.ObserveOn(TaskPoolScheduler.Default)
+            .Subscribe(r => SendAll(new PeerTags([new(peerId, name), new(r.PeerId, r.Name)])), _cts.Token);
     }
 
     public void Dispose()

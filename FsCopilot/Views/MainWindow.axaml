@@ -717,6 +717,26 @@
             </TabControl>
 
             <StackPanel Grid.Row="2" Spacing="10">
+                <Border IsVisible="{Binding HasJoinRequest}"
+                        Classes="Card Badge Info">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right"
+                                Classes="Link"
+                                Margin="12,0,0,0"
+                                Content="Refuse"
+                                AutomationProperties.HelpText="{Binding JoinRequest}"
+                                Command="{Binding RefuseJoinCommand}"/>
+                        <Button DockPanel.Dock="Right"
+                                Classes="Link"
+                                Margin="12,0,0,0"
+                                Content="Accept"
+                                AutomationProperties.HelpText="{Binding JoinRequest}"
+                                Command="{Binding AcceptJoinCommand}"/>
+                        <TextBlock Text="{Binding JoinRequest}"
+                                   TextWrapping="Wrap" />
+                    </DockPanel>
+                </Border>
+
                 <Border IsVisible="{Binding NewProfileAvailable}"
                         Classes="Card Badge Info">
                     <DockPanel>

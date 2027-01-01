@@ -61,8 +61,13 @@ public sealed class DirectNetwork : INetwork, IDisposable
 
     public IObservable<string> PeerLeft => _peerLeft;
 
-    public DirectNetwork(string peerId, string name, int port, string bind)
+    // Null: everyone is let in.
+    private readonly JoinGate? _joins;
+    private readonly ConcurrentDictionary<NetPeer, HeldPackets> _held = new(ReferenceEqualityComparer.Instance);
+
+    public DirectNetwork(string peerId, string name, int port, string bind, JoinGate? joins = null)
     {
+        _joins = joins;
         _peerId = peerId;
         _selfName = name;
         _configuredPort = port;
@@ -89,7 +94,7 @@ public sealed class DirectNetwork : INetwork, IDisposable
             {
                 _net.GetPeersNonAlloc(peers, ConnectionState.Connected);
                 return peers
-                    .Where(p => p.Tag is string)
+                    .Where(p => p.Tag is string && IsIn(p))
                     .Select(p =>
                     {
                         var id = (string)p.Tag;
@@ -137,7 +142,7 @@ public sealed class DirectNetwork : INetwork, IDisposable
                 var addresses = BuildAddressList();
                 if (addresses.Entries.Length > 0)
                 {
-                    foreach (var peer in ConnectedPeers())
+                    foreach (var peer in ConnectedPeers().Where(IsIn))
                         SendAddresses(peer, addresses);
                 }
 
@@ -185,7 +190,7 @@ public sealed class DirectNetwork : INetwork, IDisposable
         try
         {
             return IPAddress.TryParse(bind, out var address)
-                ? _net.Start(address, IPAddress.IPv6Any, port)
+                ? _net.Start(address, IPAddress.IsLoopback(address) ? IPAddress.IPv6Loopback : IPAddress.IPv6Any, port)
                 : _net.Start(port);
         }
         catch (Exception e)
@@ -203,6 +208,7 @@ public sealed class DirectNetwork : INetwork, IDisposable
             try
             {
                 _net.PollEvents();
+                WatchHeld();
                 await Task.Delay(15, ct);
             }
             catch (OperationCanceledException) { /* normal */ }
@@ -224,6 +230,9 @@ public sealed class DirectNetwork : INetwork, IDisposable
             return;
         }
 
+        // An address in its place would pass for a pilot this one dialled.
+        if (!IsPeerId(parts[0])) { request.Reject(); return; }
+
         var peer = request.Accept();
         if (peer is null) return;
 
@@ -231,9 +240,54 @@ public sealed class DirectNetwork : INetwork, IDisposable
         Log.Information("[Direct] ACCEPT {Peer} from {Address}", parts[0], request.RemoteEndPoint);
     }
 
+    // A link dialled from here is tagged with its address until the other side says who it is.
+    private bool IsIn(NetPeer peer) =>
+        _joins == null || (!_held.ContainsKey(peer) && peer.Tag is string id && (!IsPeerId(id) || _joins.Allows(id)));
+
     private void OnPeerConnected(NetPeer peer)
     {
         Log.Information("[Direct] CON {Address}:{Port}", peer.Address, peer.Port);
+        if (IsIn(peer)) { Welcome(peer); return; }
+        _held[peer] = new();
+        Log.Information("[Direct] {Peer} wants to join", peer.Tag);
+    }
+
+    private void WatchHeld()
+    {
+        foreach (var (peer, held) in _held)
+        {
+            if (peer.Tag is not string id) continue;
+            switch (IsPeerId(id) ? _joins!.Ask(id, peer) : JoinGate.Answer.Yes)
+            {
+                case JoinGate.Answer.Yes:
+                    _held.TryRemove(peer, out _);
+                    Welcome(peer);
+                    foreach (var data in held.Take())
+                        if (_codecs.Decode(data, 0, data.Length) is { } packet) Take(peer, packet);
+                    break;
+                case JoinGate.Answer.No:
+                    _held.TryRemove(peer, out _);
+                    _joins!.Gone(id, peer);
+                    Log.Information("[Direct] {Peer} was not let in", id);
+                    peer.Disconnect(LeftPayload);
+                    break;
+            }
+        }
+    }
+
+    private void Hold(NetPeer peer, NetPacketReader reader, DeliveryMethod method)
+    {
+        var data = reader.GetRemainingBytes();
+        reader.Recycle();
+        if (!_held.TryGetValue(peer, out var held) || peer.Tag is not string id) return;
+        if (IsPeerId(id)) _joins!.Ask(id, peer);   // the name can come in the same poll as the link
+        if (_codecs.Decode(data, 0, data.Length) is PeerTags tags
+            && tags.Peers.FirstOrDefault(t => t.PeerId == id) is { } tag) _joins!.Named(id, tag.Name);
+        if (method is not (DeliveryMethod.Unreliable or DeliveryMethod.Sequenced)) held.Add(data);
+    }
+
+    private void Welcome(NetPeer peer)
+    {
 
         // Learn each other's id + username immediately (same packet the P2P layer uses).
         SendTags(peer);
@@ -266,8 +320,12 @@ public sealed class DirectNetwork : INetwork, IDisposable
                 waiter.Value.TrySetResult(result);
         }
 
+        var wasIn = IsIn(peer);
+        _held.TryRemove(peer, out _);
+        _joins?.Gone(key, peer);
+
         _lossTrackers.TryRemove(key, out _);
-        if (info.Reason == DisconnectReason.RemoteConnectionClose && IsLeft(info.AdditionalData))
+        if (wasIn && info.Reason == DisconnectReason.RemoteConnectionClose && IsLeft(info.AdditionalData))
         {
             Log.Debug("[Direct] LEFT {Peer}", key);
             _peerLeft.OnNext(key);
@@ -429,7 +487,7 @@ public sealed class DirectNetwork : INetwork, IDisposable
         var entries = new List<PeerAddresses.Entry>();
         foreach (var peer in peers)
         {
-            if (ReferenceEquals(peer, exclude)) continue;
+            if (ReferenceEquals(peer, exclude) || !IsIn(peer)) continue;
             if (peer.Tag is not string id || id == _peerId || !IsPeerId(id)) continue;
 
             entries.Add(new PeerAddresses.Entry(id, new IPEndPoint(peer.Address, peer.Port).ToString()));
@@ -459,7 +517,7 @@ public sealed class DirectNetwork : INetwork, IDisposable
 
         foreach (var peer in ConnectedPeers())
         {
-            if (ReferenceEquals(peer, newcomer)) continue;
+            if (ReferenceEquals(peer, newcomer) || !IsIn(peer)) continue;
             if (peer.Tag is not string other || !IsPeerId(other)) continue;
             SendAddresses(peer, address);
         }
@@ -480,6 +538,7 @@ public sealed class DirectNetwork : INetwork, IDisposable
         foreach (var entry in addresses.Entries)
         {
             if (entry.PeerId == _peerId) continue;
+            _joins?.Allow(entry.PeerId);
             if (!IPEndPoint.TryParse(entry.Endpoint, out var endpoint)) continue;
 
             if (IsEndpointConnected(endpoint))
@@ -534,13 +593,19 @@ public sealed class DirectNetwork : INetwork, IDisposable
 
     private void OnReceive(NetPeer peer, NetPacketReader reader, byte channel, DeliveryMethod method)
     {
+        if (!IsIn(peer)) { Hold(peer, reader, method); return; }
+
         var packet = _codecs.Decode(reader);
         if (packet is null)
         {
             Log.Error("[Direct] An error occurred while decoding message");
             return;
         }
+        Take(peer, packet);
+    }
 
+    private void Take(NetPeer peer, object packet)
+    {
         if (packet is PeerTags tags) ApplyTags(peer, tags);
         else if (packet is PeerAddresses addresses) OnAddresses(addresses);
 
@@ -557,8 +622,12 @@ public sealed class DirectNetwork : INetwork, IDisposable
         }
 
         // Replace the temporary endpoint tag with the real peer id (both directions).
+        // Whoever connected to this PC said who they are then, and was let in as that.
+        if (peer.Tag is string known && IsPeerId(known)) return;
         var sender = tags.Peers.FirstOrDefault(t => t.PeerId != _peerId);
-        if (sender is not null) peer.Tag = sender.PeerId;
+        if (sender is null) return;
+        _joins?.Allow(sender.PeerId);
+        peer.Tag = sender.PeerId;
     }
 
     private static bool IsLeft(NetPacketReader? data)
@@ -572,6 +641,7 @@ public sealed class DirectNetwork : INetwork, IDisposable
     public void Disconnect()
     {
         _net.DisconnectAll(LeftPayload, 0, LeftPayload.Length);
+        _joins?.Clear();
         _net.TriggerUpdate();
     }
 
@@ -598,7 +668,7 @@ public sealed class DirectNetwork : INetwork, IDisposable
         if (data.Length == 0) return;
 
         var (channel, method) = Transport.Map(delivery);
-        _net.SendToAll(data, channel, method);
+        foreach (var peer in ConnectedPeers().Where(IsIn)) peer.Send(data, channel, method);
     }
 
     public void RegisterPacket<TPacket, TCodec>()

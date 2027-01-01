@@ -80,6 +80,20 @@ internal sealed class Codecs
         return ms.ToArray();
     }
 
+    public object? Decode(byte[] buffer, int offset, int length)
+    {
+        using var ms = new MemoryStream(buffer, offset, length, writable: false, publiclyVisible: true);
+        using var br = new BinaryReader(ms, Encoding.UTF8, true);
+        try
+        {
+            return TryGet(br.ReadByte(), out var codec) ? codec.Decode(br) : null;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
     public object? Decode(NetPacketReader reader)
     {
         var length = reader.AvailableBytes;
@@ -87,21 +101,7 @@ internal sealed class Codecs
         try
         {
             reader.GetBytes(buffer, length);
-
-            using var ms = new MemoryStream(buffer, 0, length, writable: false, publiclyVisible: true);
-            using var br = new BinaryReader(ms, Encoding.UTF8, true);
-
-            var packetType = br.ReadByte();
-            if (!TryGet(packetType, out var codec)) return null;
-
-            try
-            {
-                return codec.Decode(br);
-            }
-            catch (Exception)
-            {
-                return null;
-            }
+            return Decode(buffer, 0, length);
         }
         finally
         {

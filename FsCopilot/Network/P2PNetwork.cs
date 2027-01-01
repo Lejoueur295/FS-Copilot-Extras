@@ -47,10 +47,15 @@ public sealed class P2PNetwork : INetwork, IDisposable
 
     public IObservable<string> PeerLeft => _peerLeft;
 
-    public P2PNetwork(string host, string peerId, string name, bool autoConnect = true) : this(host, peerId, name, autoConnect, false) { }
+    // Null: everyone is let in.
+    private readonly JoinGate? _joins;
+    private readonly ConcurrentDictionary<NetPeer, HeldPackets> _held = new(ReferenceEqualityComparer.Instance);
 
-    internal P2PNetwork(string host, string peerId, string name, bool autoConnect, bool localOnly)
+    public P2PNetwork(string host, string peerId, string name, bool autoConnect = true, JoinGate? joins = null) : this(host, peerId, name, autoConnect, false, joins) { }
+
+    internal P2PNetwork(string host, string peerId, string name, bool autoConnect, bool localOnly, JoinGate? joins = null)
     {
+        _joins = joins;
         _host = host;
         _peerId = peerId;
         _selfName = name;
@@ -82,7 +87,7 @@ public sealed class P2PNetwork : INetwork, IDisposable
                 _net.GetPeersNonAlloc(peers,
                     ConnectionState.Connected | ConnectionState.Outgoing | ConnectionState.EndPointChange);
                 return peers
-                    .Where(p => p.Tag is string)
+                    .Where(p => p.Tag is string && IsIn(p))
                     .GroupBy(p => (string)p.Tag)
                     .Select(Shown)
                     .Select(p =>
@@ -105,6 +110,9 @@ public sealed class P2PNetwork : INetwork, IDisposable
             .RefCount();
         
         Stream<PeerTags>().Subscribe(OnPeerTags, _cts.Token);
+        if (autoConnect)
+            _joins?.Accepted.ObserveOn(TaskPoolScheduler.Default)
+                .Subscribe(r => SendAll(new PeerTags([new(_peerId, _selfName), new(r.PeerId, r.Name)])), _cts.Token);
 
         if (localOnly) _net.Start(IPAddress.Loopback, IPAddress.IPv6Loopback, 0);
         else Task.Run(() => Start(_cts.Token), _cts.Token);
@@ -192,6 +200,7 @@ public sealed class P2PNetwork : INetwork, IDisposable
                 _net.PollEvents();
                 _net.NatPunchModule.PollEvents();
                 WatchRoutes();
+                WatchHeld();
 
                 await Task.Delay(15, ct);
             }
@@ -270,7 +279,63 @@ public sealed class P2PNetwork : INetwork, IDisposable
         peer.Tag = targetPeer;
     }
 
+    private bool IsIn(NetPeer peer) =>
+        _joins == null || (!_held.ContainsKey(peer) && peer.Tag is string id && _joins.Allows(id));
+
     private void OnConnectionSuccess(NetPeer peer)
+    {
+        if (IsIn(peer)) { Welcome(peer); return; }
+        _held[peer] = new();
+        Log.Information("[Peer2Peer] {Peer} wants to join", peer.Tag);
+    }
+
+    private void WatchHeld()
+    {
+        foreach (var (peer, held) in _held)
+        {
+            if (peer.Tag is not string id) continue;
+            switch (_joins!.Ask(id, peer))
+            {
+                case JoinGate.Answer.Yes:
+                    _held.TryRemove(peer, out _);
+                    Welcome(peer);
+                    foreach (var data in held.Take()) Take(data);
+                    break;
+                case JoinGate.Answer.No:
+                    _held.TryRemove(peer, out _);
+                    _joins.Gone(id, peer);
+                    Log.Information("[Peer2Peer] {Peer} was not let in", id);
+                    peer.Disconnect(LeftPayload);
+                    break;
+            }
+        }
+    }
+
+    private void Hold(NetPeer peer, NetPacketReader reader, DeliveryMethod method)
+    {
+        var data = reader.GetRemainingBytes();
+        reader.Recycle();
+        if (!_held.TryGetValue(peer, out var held) || peer.Tag is not string id) return;
+        _joins!.Ask(id, peer);   // the name can come in the same poll as the link
+        if (data[0] == (byte)Frame.Plain && _codecs.Decode(data, 1, data.Length - 1) is PeerTags tags
+            && tags.Peers.FirstOrDefault(t => t.PeerId == id) is { } tag) _joins.Named(id, tag.Name);
+        if (method is not (DeliveryMethod.Unreliable or DeliveryMethod.Sequenced)) held.Add(data);
+    }
+
+    private void Take(byte[] data)
+    {
+        var body = 1;
+        if (data[0] == (byte)Frame.Numbered)
+        {
+            if (data.Length < 10) return;
+            if (!IsNew(BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(1)), BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(5)))) return;
+            body = 9;
+        }
+        else if (data[0] != (byte)Frame.Plain) return;
+        Publish(_codecs.Decode(data, body, data.Length - body));
+    }
+
+    private void Welcome(NetPeer peer)
     {
         var peerId = peer.Tag as string ?? string.Empty;
         Log.Debug("[Peer2Peer] CON {Peer} -> {Address} (mtu {Mtu})", peerId, new IPEndPoint(peer.Address, peer.Port), peer.Mtu);
@@ -282,7 +347,7 @@ public sealed class P2PNetwork : INetwork, IDisposable
         _net.GetPeersNonAlloc(peers, ConnectionState.Any);
 
         var peerList = new PeerTags(peers
-            .Where(p => p.Tag is string)
+            .Where(p => p.Tag is string && IsIn(p))
             .Select(p => new PeerTags.Tag(
                 (string)p.Tag,
                 _peerNames.TryGetValue((string)p.Tag, out var peerName) ? peerName : string.Empty))
@@ -302,7 +367,14 @@ public sealed class P2PNetwork : INetwork, IDisposable
             peerId, new IPEndPoint(peer.Address, peer.Port), info.Reason);
 
         if (string.IsNullOrEmpty(peerId))
+        {
+            _held.TryRemove(peer, out _);
             return;
+        }
+
+        var wasIn = IsIn(peer);
+        _held.TryRemove(peer, out _);
+        _joins?.Gone(peerId, peer);
 
         var others = new List<NetPeer>();
         _net.GetPeersNonAlloc(others, ConnectionState.Connected);
@@ -315,7 +387,7 @@ public sealed class P2PNetwork : INetwork, IDisposable
 
         // Clean up loss tracker on disconnect
         _lossTrackers.TryRemove(peerId, out _);
-        if (info.Reason == DisconnectReason.RemoteConnectionClose && IsLeft(info.AdditionalData))
+        if (wasIn && info.Reason == DisconnectReason.RemoteConnectionClose && IsLeft(info.AdditionalData))
         {
             Log.Debug("[Peer2Peer] LEFT {PeerId}", peerId);
             _peerLeft.OnNext(peerId);
@@ -338,6 +410,8 @@ public sealed class P2PNetwork : INetwork, IDisposable
     private void OnMessage(NetPeer peer, NetPacketReader reader, byte channel, DeliveryMethod method)
     {
         if (reader.AvailableBytes < 1) { reader.Recycle(); return; }
+        // The routes to someone waiting are tested all the same: the test is not repeated later.
+        if (!IsIn(peer) && (Frame)reader.PeekByte() is not (Frame.Test or Frame.TestBack)) { Hold(peer, reader, method); return; }
         switch ((Frame)reader.GetByte())
         {
             case Frame.Test when reader.AvailableBytes == 2:
@@ -355,12 +429,7 @@ public sealed class P2PNetwork : INetwork, IDisposable
             case Frame.Numbered when reader.AvailableBytes > 8:
                 var instance = reader.GetUInt();
                 var number = reader.GetUInt();
-                if (!_received.TryGetValue(instance, out var received))
-                {
-                    if (_received.Count > 32) _received.Clear();
-                    _received[instance] = received = new();
-                }
-                if (!received.IsNew(number)) { reader.Recycle(); return; }
+                if (!IsNew(instance, number)) { reader.Recycle(); return; }
                 break;
             case Frame.Plain: break;
             default: reader.Recycle(); return;
@@ -372,7 +441,22 @@ public sealed class P2PNetwork : INetwork, IDisposable
             Log.Error("[Peer2Peer] An error occurred while decoding message {Data}", reader.RawData);
             return;
         }
+        Publish(packet);
+    }
 
+    private bool IsNew(uint instance, uint number)
+    {
+        if (!_received.TryGetValue(instance, out var received))
+        {
+            if (_received.Count > 32) _received.Clear();
+            _received[instance] = received = new();
+        }
+        return received.IsNew(number);
+    }
+
+    private void Publish(object? packet)
+    {
+        if (packet == null) return;
         if (!_streams.TryGetValue(packet.GetType(), out var subjObj)) return;
         var onNextMethod = subjObj.GetType().GetMethod("OnNext");
         onNextMethod!.Invoke(subjObj, [packet]);
@@ -413,6 +497,7 @@ public sealed class P2PNetwork : INetwork, IDisposable
         foreach (var tag in tags.Peers)
         {
             if (tag.PeerId == _peerId) continue;
+            if (_autoConnect) _joins?.Allow(tag.PeerId);
             _peerNames.AddOrUpdate(tag.PeerId, tag.Name, (_, _) => tag.Name);
             
             // A peer's tag is set just after the poll thread creates it, so it can still be null here;
@@ -424,6 +509,7 @@ public sealed class P2PNetwork : INetwork, IDisposable
     public async Task<ConnectionResult> Connect(string target, CancellationToken ct)
     {
         if (target.Trim().Equals(_peerId, StringComparison.OrdinalIgnoreCase)) return ConnectionResult.Failed;
+        _joins?.Allow(target);
         // Already connected?
         var peers = new List<NetPeer>();
         _net.GetPeersNonAlloc(peers, ConnectionState.Connected);
@@ -480,6 +566,7 @@ public sealed class P2PNetwork : INetwork, IDisposable
     public void Disconnect()
     {
         _net.DisconnectAll(LeftPayload, 0, LeftPayload.Length);
+        _joins?.Clear();
         _net.TriggerUpdate();
     }
 
@@ -502,6 +589,7 @@ public sealed class P2PNetwork : INetwork, IDisposable
         {
             var links = new List<NetPeer>();
             _net.GetPeersNonAlloc(links, ConnectionState.Connected);
+            links.RemoveAll(p => !IsIn(p));
             if (links.Count == 0) return;
 
             var number = 0u;
@@ -628,7 +716,7 @@ public sealed class P2PNetwork : INetwork, IDisposable
     {
         var links = new List<NetPeer>();
         _net.GetPeersNonAlloc(links, ConnectionState.Connected);
-        return links.Where(p => p.Tag is string && p.TimeSinceLastPacket < Routes.Quiet).Select(p => (string)p.Tag).ToHashSet(StringComparer.Ordinal);
+        return links.Where(p => p.Tag is string && IsIn(p) && p.TimeSinceLastPacket < Routes.Quiet).Select(p => (string)p.Tag).ToHashSet(StringComparer.Ordinal);
     }
 
     public IObservable<TPacket> Stream<TPacket>() =>

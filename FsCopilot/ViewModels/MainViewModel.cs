@@ -249,6 +249,11 @@ public class MainViewModel : ReactiveObject, IDisposable
     // Whoever pressed Join is the guest, the other one made the session. A lost connection keeps it.
     private volatile bool _joined;
     public ObservableCollection<SyncLogItem> SyncLog { get; } = [];
+    private JoinGate.Request? _joinRequest;
+    public bool HasJoinRequest => _joinRequest != null;
+    public string JoinRequest => _joinRequest is { } r ? $"{(r.Name.Length > 0 ? r.Name : "Someone")} ({r.PeerId}) wants to join" : string.Empty;
+    public ReactiveCommand<Unit, Unit> AcceptJoinCommand { get; }
+    public ReactiveCommand<Unit, Unit> RefuseJoinCommand { get; }
     public ReactiveCommand<Unit, Unit> JoinCommand { get; }
     public ReactiveCommand<Unit, Unit> LeaveCommand { get; }
     public ReactiveCommand<Unit, Unit> TakeControlCommand { get; }
@@ -269,8 +274,25 @@ public class MainViewModel : ReactiveObject, IDisposable
         WeatherSync weatherSync,
         AircraftStateSync aircraftStateSync,
         WeightSync weightSync,   // only has to be made
-        FenixViewModel fenix)
+        FenixViewModel fenix,
+        JoinGate joins)
     {
+        joins.Requests
+            .ObserveOn(RxApp.MainThreadScheduler)
+            .Subscribe(waiting =>
+            {
+                var before = _joinRequest?.PeerId;
+                _joinRequest = waiting.FirstOrDefault();
+                this.RaisePropertyChanged(nameof(HasJoinRequest));
+                this.RaisePropertyChanged(nameof(JoinRequest));
+                if (_joinRequest is not { } r || r.PeerId == before) return;
+                UiSounds.Play("connect");
+                Announcer.Say($"{(r.Name.Length > 0 ? r.Name : "Someone")}, code {Spell(r.PeerId)}, wants to join. Choose Accept or Refuse.");
+            })
+            .DisposeWith(_d);
+        AcceptJoinCommand = ReactiveCommand.Create(() => { if (_joinRequest is { } r) joins.Accept(r.PeerId); });
+        RefuseJoinCommand = ReactiveCommand.Create(() => { if (_joinRequest is { } r) joins.Refuse(r.PeerId); });
+
         Fenix = fenix;
         fenix.Sync.Settled += coordinator.SetSimbrief;
         coordinator.SetSimbrief(fenix.Sync.SettledId, fenix.Sync.Role);

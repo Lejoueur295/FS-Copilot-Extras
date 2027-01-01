@@ -126,6 +126,7 @@ Everyone in the session must run **the same release of this build**. Before two 
 ### Connecting: client code, direct links and the relay
 
 - Your **client code** is your peer ID (8 letters, shown at the top of the main window). To fly together, one pilot gives their code to the other. The other pilot types it into the **Code to join** box and chooses **Join**. With three or more pilots, everyone joins the same person; once linked, the app introduces the rest to each other.
+- When someone joins you, the main window asks you to **Accept** or **Refuse**. Nothing is shared with them until you accept, and after a minute without an answer they are refused. Pilots introduced by someone already in the session are not asked about. Someone you refused can ask again after a minute.
 - The code is only an address. It is not itself a direct connection. When you choose Join, the app first tries a **direct** link for about 4 seconds:
   - both apps ask the server to introduce them;
   - then they punch through each other's router (UDP hole punching), with UPnP or NAT-PMP port mapping where the router allows it.

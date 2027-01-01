@@ -160,6 +160,7 @@ sealed class Program
 
                     if (!isDev)
                     {
+                        services.AddSingleton<JoinGate>();
                         services.AddSingleton<INetwork>(sp =>
                         {
                             var cfg = ConnectionConfig.Load();
@@ -171,13 +172,14 @@ sealed class Program
                                 : relayNetwork || !direct ? ConnectionModes.Relay
                                 : ConnectionModes.Normalize(cfg.ConnectionMode);
                             Log.Information("[Application] Server {Host}, connection type {Mode}", host, mode);
+                            var joins = sp.GetRequiredService<JoinGate>();
                             return mode switch
                             {
-                                ConnectionModes.Direct => new P2PNetwork(host, peerId, cfg.Username),
+                                ConnectionModes.Direct => new P2PNetwork(host, peerId, cfg.Username, joins: joins),
                                 ConnectionModes.IpDirect => new DirectNetwork(peerId, cfg.Username,
-                                    directPortOverride ?? cfg.DirectPort, "0.0.0.0"),
-                                ConnectionModes.Relay => new HybridNetwork(host, peerId, cfg.Username, direct: false),
-                                _ => new HybridNetwork(host, peerId, cfg.Username)
+                                    directPortOverride ?? cfg.DirectPort, "0.0.0.0", joins),
+                                ConnectionModes.Relay => new HybridNetwork(host, peerId, cfg.Username, direct: false, joins: joins),
+                                _ => new HybridNetwork(host, peerId, cfg.Username, joins: joins)
                             };
                         });
                         services.AddSingleton(sp => new MasterSwitch(
@@ -253,7 +255,8 @@ sealed class Program
                                 sp.GetRequiredService<WeatherSync>(),
                                 sp.GetRequiredService<AircraftStateSync>(),
                                 sp.GetRequiredService<WeightSync>(),
-                                sp.GetRequiredService<FenixViewModel>()
+                                sp.GetRequiredService<FenixViewModel>(),
+                                sp.GetRequiredService<JoinGate>()
                             );
                             sp.GetRequiredService<HoppieSync>();   // its packets after all others
                             // Not before: asked for earlier, it would register its packets out of order.

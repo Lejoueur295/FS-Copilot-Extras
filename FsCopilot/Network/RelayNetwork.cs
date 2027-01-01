@@ -97,8 +97,22 @@ public sealed class RelayNetwork : INetwork, IDisposable
 
     internal static bool StaysTaken(DateTime? since, DateTime now) => now - since >= TakenAfter;
 
-    public RelayNetwork(string host, string peerId, string name, bool autoConnect = true)
+    // Null: everyone is let in. The relay links whoever asks and its data doesn't say who sent it, so while someone
+    // waits nothing goes over the relay, for the others on it neither.
+    private readonly JoinGate? _joins;
+    private readonly int _port;
+    private readonly ConcurrentDictionary<string, byte> _held = new(StringComparer.Ordinal);
+    private readonly HeldPackets _heldPackets = new();
+    private readonly ConcurrentDictionary<string, byte> _relink = new(StringComparer.Ordinal);
+    private const long DropWait = 2000;
+    private long _dropping;   // since when, 0: not
+
+    public RelayNetwork(string host, string peerId, string name, bool autoConnect = true, JoinGate? joins = null) : this(host, peerId, name, autoConnect, joins, RelayPort, false) { }
+
+    internal RelayNetwork(string host, string peerId, string name, bool autoConnect, JoinGate? joins, int port, bool localOnly)
     {
+        _joins = joins;
+        _port = port;
         _host = host;
         _peerId = peerId;
         _selfName = name;
@@ -120,7 +134,7 @@ public sealed class RelayNetwork : INetwork, IDisposable
         _listener.PeerDisconnectedEvent += OnRelayDisconnected;
         _listener.NetworkReceiveEvent += OnReceive;
 
-        if (!_net.Start())
+        if (!(localOnly ? _net.Start(IPAddress.Loopback, IPAddress.IPv6Loopback, 0) : _net.Start()))
             throw new InvalidOperationException($"Failed to start relay client on port {_net.LocalPort}");
 
         Peers = _publish
@@ -172,6 +186,7 @@ public sealed class RelayNetwork : INetwork, IDisposable
             try
             {
                 _net.PollEvents();
+                WatchHeld();
                 await Task.Delay(TickInterval, ct).ConfigureAwait(false);
             }
             catch (OperationCanceledException) { /* normal */ }
@@ -245,6 +260,7 @@ public sealed class RelayNetwork : INetwork, IDisposable
     public async Task<ConnectionResult> Connect(string target, CancellationToken ct)
     {
         if (target.Trim().Equals(_peerId, StringComparison.OrdinalIgnoreCase)) return ConnectionResult.Failed;
+        _joins?.Allow(target);
 
         _connectingCount.OnNext(Interlocked.Increment(ref _connecting));
         try
@@ -278,6 +294,7 @@ public sealed class RelayNetwork : INetwork, IDisposable
     public void Disconnect()
     {
         DisconnectAllVirtual();
+        _joins?.Clear();
         _net.TriggerUpdate();
     }
 
@@ -297,7 +314,7 @@ public sealed class RelayNetwork : INetwork, IDisposable
     {
         try
         {
-            if (_peers.Count == 0) return;
+            if (_peers.Count == 0 || !_held.IsEmpty) return;
             var peer = _relayPeer;
             if (peer is null || peer.ConnectionState != ConnectionState.Connected) return;
 
@@ -379,7 +396,7 @@ public sealed class RelayNetwork : INetwork, IDisposable
         {
             var ips = await Dns.GetHostAddressesAsync(_host, ct).ConfigureAwait(false);
             var ip = ips.FirstOrDefault(x => x.AddressFamily is AddressFamily.InterNetworkV6 or AddressFamily.InterNetwork);
-            return ip is null ? null : new IPEndPoint(ip, RelayPort);
+            return ip is null ? null : new IPEndPoint(ip, _port);
         }
         catch (Exception e)
         {
@@ -399,6 +416,7 @@ public sealed class RelayNetwork : INetwork, IDisposable
     private void OnRelayDisconnected(NetPeer peer, DisconnectInfo info)
     {
         _relayPeer = null;
+        ForgetHeld();
         _peers.Clear();
         _lossTrackers.Clear();
         _lastPongTime.Clear();
@@ -462,6 +480,7 @@ public sealed class RelayNetwork : INetwork, IDisposable
         if (peer is { ConnectionState: ConnectionState.Connected })
             peer.Send(Control(ControlType.Disconnect), Transport.ControlChannel, DeliveryMethod.ReliableOrdered);
 
+        ForgetHeld();
         _peers.Clear();
         _lossTrackers.Clear();
         _lastPongTime.Clear();
@@ -495,7 +514,7 @@ public sealed class RelayNetwork : INetwork, IDisposable
         if (_legacy)
         {
             if (channel == Transport.ControlChannel) OnControl(reader);
-            else Publish(reader);
+            else Publish(reader, method);
             return;
         }
 
@@ -506,7 +525,7 @@ public sealed class RelayNetwork : INetwork, IDisposable
                 OnControl(reader);
                 break;
             case FrameType.Data:
-                Publish(reader);
+                Publish(reader, method);
                 break;
             default:
                 Log.Debug("[Relay] Dropped a frame of type {Type} on channel {Channel}", (byte)frame, channel);
@@ -514,9 +533,65 @@ public sealed class RelayNetwork : INetwork, IDisposable
         }
     }
 
-    private void Publish(NetPacketReader reader)
+    private void Publish(NetPacketReader reader, DeliveryMethod method)
     {
-        var obj = _codecs.Decode(reader);
+        if (_held.IsEmpty) { Publish(_codecs.Decode(reader)); return; }
+
+        var data = reader.GetRemainingBytes();
+        if (_codecs.Decode(data, 0, data.Length) is PeerTags { Peers: [var sender, ..] }) _joins!.Named(sender.PeerId, sender.Name);
+        if (method is not (DeliveryMethod.Unreliable or DeliveryMethod.Sequenced)) _heldPackets.Add(data);
+    }
+
+    private void WatchHeld()
+    {
+        if (_held.IsEmpty) return;
+        var since = Interlocked.Read(ref _dropping);
+        if (since != 0)
+        {
+            if (Environment.TickCount64 - since > DropWait) Dropped();
+            return;
+        }
+
+        var all = _held.Keys.ToDictionary(id => id, id => _joins!.Ask(id, this));
+        if (all.ContainsValue(JoinGate.Answer.No))
+        {
+            // The relay can only take down every link at once: the others are asked for again right after.
+            foreach (var id in _peers.Keys.Concat(all.Where(a => a.Value == JoinGate.Answer.Yes).Select(a => a.Key))) _relink[id] = 0;
+            Interlocked.Exchange(ref _dropping, Environment.TickCount64);
+            Log.Information("[Relay] {Peers} not let in", string.Join(", ", all.Where(a => a.Value == JoinGate.Answer.No).Select(a => a.Key)));
+            _relayPeer?.Send(Control(ControlType.Disconnect), Transport.ControlChannel, DeliveryMethod.ReliableOrdered);
+            return;
+        }
+        if (all.ContainsValue(JoinGate.Answer.Wait)) return;
+
+        _held.Clear();
+        foreach (var id in all.Keys) LinkUp(id);
+        foreach (var data in _heldPackets.Take()) Publish(_codecs.Decode(data, 0, data.Length));
+    }
+
+    private void Dropped()
+    {
+        var back = _relink.Keys.ToArray();
+        ForgetHeld();
+        foreach (var id in back)
+        {
+            _relink[id] = 0;
+            try { SendConnectIntent(id); }
+            catch (Exception e) { Log.Debug(e, "[Relay] Link to {Peer} not asked for again", id); }
+        }
+    }
+
+    private void ForgetHeld()
+    {
+        Interlocked.Exchange(ref _dropping, 0);
+        _relink.Clear();
+        foreach (var id in _held.Keys) _joins?.Gone(id, this);
+        _held.Clear();
+        _heldPackets.Take();
+    }
+
+    private void Publish(object? obj)
+    {
         if (obj is null) return;
 
         if (!_streams.TryGetValue(obj.GetType(), out var subjObj)) return;
@@ -562,6 +637,22 @@ public sealed class RelayNetwork : INetwork, IDisposable
 
     private void OnLinkReady(string otherPeerId)
     {
+        _relink.TryRemove(otherPeerId, out _);
+        var allowed = _joins == null || _joins.Allows(otherPeerId);
+        if (allowed && _held.IsEmpty) { LinkUp(otherPeerId); return; }
+        _held[otherPeerId] = 0;
+        if (allowed)
+        {
+            // In as soon as the one waiting has an answer.
+            if (_connectWaiters.TryGetValue(otherPeerId, out var joining)) joining.TrySetResult(ConnectionResult.Success);
+            return;
+        }
+        _joins!.Ask(otherPeerId, this);   // the name can come in the same poll as the link
+        Log.Information("[Relay] {Peer} wants to join", otherPeerId);
+    }
+
+    private void LinkUp(string otherPeerId)
+    {
         _peers.TryAdd(otherPeerId, new(otherPeerId, Name: string.Empty, Ping: 0, PacketLoss: 0f,
             Transport: Peer.TransportKind.Relay, Connected: true));
         _lossTrackers.TryAdd(otherPeerId, new PacketLossTracker());
@@ -584,6 +675,15 @@ public sealed class RelayNetwork : INetwork, IDisposable
 
     private void OnLinkClosed(string otherPeerId, string code, string message)
     {
+        var dropping = Interlocked.Read(ref _dropping) != 0;
+        if (code == "LEFT_ALL" && dropping) { Dropped(); return; }
+        if (!dropping && _held.TryRemove(otherPeerId, out _))
+        {
+            _joins?.Gone(otherPeerId, this);
+            _heldPackets.Take();   // theirs can't be told from the others'
+            return;
+        }
+
         // PEER_DISCONNECTED means the other side timed out at the relay.
         if (code is "PEER_LEFT" or "LEFT_ALL") _peerLeft.OnNext(otherPeerId);
 
@@ -600,6 +700,8 @@ public sealed class RelayNetwork : INetwork, IDisposable
     private void OnError(string otherPeerId, string code, string message)
     {
         Log.Debug("[Relay] REJ {PeerId} {Reason} ({Message})", otherPeerId, code, message);
+
+        if (_relink.TryRemove(otherPeerId, out _) && _peers.TryRemove(otherPeerId, out _)) _publish.OnNext(Unit.Default);
 
         // Minimal protocol: no target id in error => fail all pending connects
         var result = code is "SCHEMA_MISMATCH" or "VERSION_MISMATCH" ? ConnectionResult.Rejected : ConnectionResult.Failed;
