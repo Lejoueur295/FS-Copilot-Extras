@@ -105,7 +105,7 @@ public sealed class PositionAuthority : IDisposable
         {
             // A lost connection came back and both PCs have the position: the pilot in control never lost it, the
             // other PC only stepped in. Without this each gave it to the other and both froze.
-            if (KeepsPosition(IsOwner, master.IsMaster, c.Owner == _self, c.Reason)) return;
+            if (KeepsPosition(IsOwner, master.IsMaster, c.Owner == _self, c.Reason, _reason)) return;
             SetOwner(c.Owner, c.Reason);
         }));
         _d.Add(net.Stream<PositionHealth>().Subscribe(h =>
@@ -133,7 +133,9 @@ public sealed class PositionAuthority : IDisposable
         }));
 
         _d.Add(sim.Aircraft.WithExtras().Subscribe(a => _a350 = ExtraAircraft.For(a)?.Position == true));
-        // After the Coordinator has registered the position definition.
+        // The Coordinator registers it too, but later: with the aircraft known already, the stream was asked for before that and
+        // stayed empty, and this sim's freezes and frame rate were never seen.
+        sim.Register<Physics>();
         _d.Add(sim.Aircraft.Take(1).Subscribe(_ => _d.Add(sim.Stream<Physics>().Subscribe(OnFrame))));
         Watch("A:PLANE ALT ABOVE GROUND", "Feet", v => _agl = v);
         Watch("A:GROUND VELOCITY", "Knots", v => _groundSpeed = v);
@@ -160,8 +162,10 @@ public sealed class PositionAuthority : IDisposable
 
     private const string SteppedIn = "the other PC left";
 
-    internal static bool KeepsPosition(bool owner, bool inControl, bool claimIsForMe, string reason) =>
-        owner && inControl && !claimIsForMe && reason == SteppedIn;
+    // mine: why this PC has it. The position can be with the pilot who isn't in control: then that PC never lost it, and the
+    // pilot in control is the one who stepped in.
+    internal static bool KeepsPosition(bool owner, bool inControl, bool claimIsForMe, string reason, string mine) =>
+        owner && !claimIsForMe && reason == SteppedIn && (inControl || mine != SteppedIn);
 
     internal static bool GivesBack(string self, string? inControl, bool connected, bool safe) =>
         safe && connected && inControl is not null && inControl != self;
