@@ -657,6 +657,10 @@ public sealed class P2PNetwork : INetwork, IDisposable
 
     private async Task EnsureIntroduced(CancellationToken ct)
     {
+        // Looking for the router takes up to 6 s. Before the socket is open, an introduction goes nowhere, without an error, and
+        // the next one is 20 s later.
+        while (!_net.IsRunning) await Task.Delay(50, ct).ConfigureAwait(false);
+
         if (_stunEndpoint is null)
             _stunEndpoint = await ResolveStunEndpoint(ct);
 

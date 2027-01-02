@@ -10,7 +10,11 @@ using System.Threading.Tasks;
 public sealed class HybridNetwork : INetwork, IDisposable
 {
     private readonly CancellationTokenSource _cts = new();
+    private CancellationTokenSource _session = new();      // ends with Disconnect
+    private readonly Lock _introduce = new();
+    private HashSet<(string, Peer.TransportKind)> _linked = [];
     private readonly string _peerId;
+    private readonly string _name;
     private static readonly TimeSpan DirectAttemptTimeout = TimeSpan.FromSeconds(4);
 
     private readonly P2PNetwork _p2p;
@@ -36,6 +40,7 @@ public sealed class HybridNetwork : INetwork, IDisposable
     public HybridNetwork(string host, string peerId, string name, bool direct = true)
     {
         _peerId = peerId;
+        _name = name;
         _direct = direct;
         _p2p = new(host, peerId, name, false);
         _relay = new(host, peerId, name, false);
@@ -51,6 +56,7 @@ public sealed class HybridNetwork : INetwork, IDisposable
             .RefCount();
         
         Stream<PeerTags>().Subscribe(OnPeerTags, _cts.Token);
+        Peers.Subscribe(Introduce, _cts.Token);
     }
 
     public void Dispose()
@@ -93,6 +99,8 @@ public sealed class HybridNetwork : INetwork, IDisposable
 
     public void Disconnect()
     {
+        // The pilots still being connected to after a list of names: a relay link made after leaving brought this one back.
+        Interlocked.Exchange(ref _session, new()).Cancel();
         // "Virtual disconnect" semantics depend on your implementations.
         // Here we call both to keep state consistent.
         _p2p.Disconnect();
@@ -148,6 +156,23 @@ public sealed class HybridNetwork : INetwork, IDisposable
         return dict.Values.ToArray();
     }
 
+    // Each transport tells its own pilots about its own pilots. With one linked directly and one through the relay, those two
+    // never heard of each other: when one is new or changes route (the relay first, then directly), everybody gets the whole list.
+    private void Introduce(ICollection<Peer> peers)
+    {
+        var now = peers.Where(p => p.Connected).ToArray();
+        lock (_introduce)
+        {
+            var news = now.Any(p => !_linked.Contains((p.PeerId, p.Transport)));
+            _linked = now.Select(p => (p.PeerId, p.Transport)).ToHashSet();
+            if (!news || !Mixed(now)) return;
+        }
+        SendAll(new PeerTags([new(_peerId, _name), .. now.Select(p => new PeerTags.Tag(p.PeerId, p.Name))]), Delivery.Reliable);
+    }
+
+    // Only then does a transport leave somebody out.
+    internal static bool Mixed(IReadOnlyCollection<Peer> peers) => peers.Select(p => p.Transport).Distinct().Count() > 1;
+
     private void OnPeerTags(PeerTags tags)
     {
         var peerIds = tags.Peers
@@ -161,7 +186,7 @@ public sealed class HybridNetwork : INetwork, IDisposable
 
     private async Task ConnectBurstAsync(string[] peerIds)
     {
-        using var hybridCts = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
+        using var hybridCts = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token, _session.Token);
         hybridCts.CancelAfter(DirectAttemptTimeout * 2);
 
         try
