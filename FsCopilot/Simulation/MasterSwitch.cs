@@ -9,6 +9,7 @@ public class MasterSwitch : IDisposable
     // be a random id per process, which told the others nothing; a build that still sends one
     // is shown as "your co-pilot".
     private readonly string _peerId;
+    private readonly INetwork _net;
 
     private readonly BehaviorSubject<bool> _master = new(true);
     private readonly BehaviorSubject<string?> _holder;
@@ -28,12 +29,19 @@ public class MasterSwitch : IDisposable
     public MasterSwitch(SimClient sim, INetwork net, string peerId)
     {
         _peerId = peerId;
+        _net = net;
         _holder = new(peerId);
         net.RegisterPacket<SetMaster, SetMaster.Codec>();
 
         _d.Add(net.Stream<SetMaster>()
             .Subscribe(setMaster =>
             {
+                // Two pilots took control at the same moment: each would give it to the other, and nobody had it.
+                if (IsMaster && !_tookAlone && Keeps(_peerId, setMaster.Peer, Environment.TickCount64 - Interlocked.Read(ref _tookAt)))
+                {
+                    net.SendAll(new SetMaster(_peerId));
+                    return;
+                }
                 var newMaster = setMaster.Peer == _peerId;
                 if (newMaster != IsMaster) _master.OnNext(newMaster);
                 if (!newMaster) _tookAlone = false;
@@ -52,7 +60,7 @@ public class MasterSwitch : IDisposable
             .SelectMany(_ => _tookAlone ? Observable.Timer(ClaimLater) : Observable.Return(0L))
             .Where(_ => IsMaster)
             .Subscribe(_ => { _tookAlone = false; net.SendAll(new SetMaster(_peerId)); }));
-        _d.Add(net.Peers.Subscribe(p => _connected = p.Count(x => x.Connected)));
+        _d.Add(net.Peers.Subscribe(p => _connected = p.Count(x => x is { Connected: true, Passenger: false })));
         
         // Whether this sim flies the aircraft or follows is PositionAuthority's now: the position can come from a
         // PC other than the pilot in control's.
@@ -66,7 +74,7 @@ public class MasterSwitch : IDisposable
         var fenix = false;
         var others = 0;
         _d.Add(sim.Aircraft.Subscribe(a => fenix = FenixAirbusSupport.IsSupportedAircraft(a)));
-        _d.Add(net.Peers.Subscribe(p => others = p.Count(x => x.Connected)));
+        _d.Add(net.Peers.Subscribe(p => others = p.Count(x => x is { Connected: true, Passenger: false })));
         _d.Add(net.PeerLeft.Delay(TimeSpan.FromMilliseconds(500))
             .Where(_ => fenix && others == 0 && !IsMaster)
             .Subscribe(_ => TakeControl()));
@@ -84,14 +92,36 @@ public class MasterSwitch : IDisposable
     }
 
     private static readonly TimeSpan ClaimLater = TimeSpan.FromSeconds(2);
+    private const long SameMoment = 1000;
+    private long _tookAt = -SameMoment;
+
+    // The same answer on every PC: the first peer ID in order keeps it.
+    internal static bool Keeps(string self, string other, long tookAgo) =>
+        tookAgo < SameMoment && string.CompareOrdinal(self, other) < 0;
+
     private volatile bool _tookAlone;
     private volatile int _connected;
 
     public void TakeControl()
     {
-        if (!IsMaster) _tookAlone = _connected == 0;
+        if (_net.IsPassenger && _connected > 0) return;
+        if (!IsMaster)
+        {
+            _tookAlone = _connected == 0;
+            Interlocked.Exchange(ref _tookAt, Environment.TickCount64);
+        }
         _master.OnNext(true);
         _holder.OnNext(_peerId);
+    }
+
+    /// <summary>Hands control to another pilot, if this one has it.</summary>
+    public void GiveTo(string peer)
+    {
+        if (!IsMaster) return;
+        _tookAlone = false;
+        _net.SendAll(new SetMaster(peer));
+        _master.OnNext(false);
+        _holder.OnNext(peer);
     }
 
     //todo Temp solution. We should use ClientConnected event from Peer2Peer class 

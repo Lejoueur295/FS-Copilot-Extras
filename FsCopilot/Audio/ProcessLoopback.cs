@@ -146,6 +146,13 @@ public sealed class ProcessLoopback : IDisposable
 
     void Loop()
     {
+        // An audio service that restarts makes every call here fail. Without a catch, that ended the whole app.
+        try { Capture(); }
+        catch (Exception e) { Log.Warning(e, "[Atc] Capturing the ATC app stopped"); }
+    }
+
+    void Capture()
+    {
         var buffer = new byte[Format.AverageBytesPerSecond];    // one second is plenty
         while (!_stop)
         {

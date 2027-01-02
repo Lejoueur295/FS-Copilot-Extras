@@ -40,7 +40,9 @@ internal static class LocalStateStorage
             Directory.CreateDirectory(BaseDirectory);
             var path = GetPath(fileName);
             var json = JsonSerializer.Serialize(value, type);
-            File.WriteAllText(path, json);
+            // Next to it first: a crash while writing must not cost the settings.
+            File.WriteAllText(path + ".tmp", json);
+            File.Move(path + ".tmp", path, overwrite: true);
         }
         catch (Exception ex)
         {

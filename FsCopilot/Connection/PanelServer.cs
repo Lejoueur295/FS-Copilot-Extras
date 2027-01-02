@@ -16,6 +16,12 @@ public sealed class PanelServer : IDisposable
     // channel.js tries the same ports.
     private static readonly int[] Ports = [9020, 9021, 9022, 9023, 9024];
 
+    // "null" is a web page too: one in a sandboxed frame, or opened from a file.
+    internal static bool FromWeb(string origin) =>
+        origin.Equals("null", StringComparison.OrdinalIgnoreCase)
+        || origin.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+        || origin.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+
     private static readonly TimeSpan StateRenewal = TimeSpan.FromSeconds(2);
 
     // Runs on the way out of the process, so a wedged socket must not hold it open.
@@ -353,8 +359,7 @@ public sealed class PanelServer : IDisposable
             // Any local web page could reach this port. Browsers send an http(s) Origin;
             // Coherent sends coui://.
             var origin = ctx.Request.Headers["Origin"] ?? string.Empty;
-            if (origin.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
-                origin.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            if (FromWeb(origin))
             {
                 Log.Warning("[PanelServer] Refused a connection from web origin {Origin}", origin);
                 ctx.Response.StatusCode = 403;
@@ -578,6 +583,9 @@ public sealed class PanelServer : IDisposable
             if (d.Page != null) w.WriteString("page", d.Page);
             w.WriteBoolean("hover", d.Hover);
             w.WriteBoolean("clicks", d.Clicks);
+            if (d.Follow) w.WriteBoolean("follow", true);
+            if (d.Captain != null) w.WriteString("cpt", d.Captain);
+            if (d.FirstOfficer != null) w.WriteString("fo", d.FirstOfficer);
             w.WriteEndObject();
         }
         w.WriteEndObject();
@@ -676,7 +684,8 @@ public sealed class PanelServer : IDisposable
     private string StateJson() => Json(w =>
     {
         w.WriteString("t", "state");
-        w.WriteString("sync", _syncState);
+        // Test mode plays the other pilot, so the displays must think there is one.
+        w.WriteString("sync", Environment.GetEnvironmentVariable("FSC_LOOPBACK") == "1" ? "live" : _syncState);
         w.WriteString("role", _isMaster ? "master" : "slave");
         w.WriteBoolean("mine", _mine);
     });

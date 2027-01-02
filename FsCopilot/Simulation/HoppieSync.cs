@@ -49,6 +49,7 @@ public sealed class HoppieSync : IDisposable
     private readonly List<TcpListener> _listeners = [];
     private X509Certificate2? _cert;
     private IPAddress _address = KnownAddress;
+    private readonly ConcurrentDictionary<string, byte> _callsigns = new(StringComparer.OrdinalIgnoreCase);   // this PC's aircraft used them
     private volatile string _logon = "";
     private volatile bool _running, _declined, _refused, _used;
     private volatile string _aircraft = "";
@@ -342,8 +343,10 @@ public sealed class HoppieSync : IDisposable
             foreach (var k in form.AllKeys) if (k != null) q[k] = form[k];
         }
         var logon = (q["logon"] ?? "").Trim();
+        var from = (q["from"] ?? "").Trim();
+        if (from.Length > 0) _callsigns[from] = 0;
         if (logon.Length > 0) { _logon = logon; _used = true; }
-        var ask = new HoppieAsk(Interlocked.Increment(ref _nextId), _self, (q["from"] ?? "").Trim(), (q["to"] ?? "").Trim(), (q["type"] ?? "").Trim().ToLowerInvariant(), q["packet"] ?? "");
+        var ask = new HoppieAsk(Interlocked.Increment(ref _nextId), _self, from, (q["to"] ?? "").Trim(), (q["type"] ?? "").Trim().ToLowerInvariant(), q["packet"] ?? "");
 
         string reply;
         try { reply = ThroughHost ? await AskHost(ask) : await Process(ask); }
@@ -409,8 +412,13 @@ public sealed class HoppieSync : IDisposable
         var came = DateTime.UtcNow;
         var own = ask.Client == _self;
         // Both aircraft send at the same moment: this PC's own may be a little later with its logon code.
-        for (var i = 0; !own && _logon == "" && i < 16; i++) await Task.Delay(500, _cts.Token);
+        for (var i = 0; !own && (_logon == "" || !MayUse(ask, _callsigns.ContainsKey)) && i < 16; i++) await Task.Delay(500, _cts.Token);
         if (!own && _logon == "") return ask.Type == "poll" ? "ok" : "error {the host's aircraft has not used Hoppie yet}";
+        if (!own && !MayUse(ask, _callsigns.ContainsKey))
+        {
+            Log.Information("[Hoppie] {Type} from {Callsign} refused: the aircraft here doesn't use this callsign", ask.Type, ask.From);
+            return ask.Type == "poll" ? "ok" : "error {the host's aircraft uses another callsign}";
+        }
 
         await _gate.WaitAsync(_cts.Token);
         try
@@ -460,6 +468,10 @@ public sealed class HoppieSync : IDisposable
         finally { _gate.Release(); }
     }
 
+    // It goes out under this PC's logon code: the other pilot's aircraft gets only the callsign flown here. Weather
+    // and pings are nobody's messages.
+    internal static bool MayUse(HoppieAsk ask, Func<string, bool> flown) => ask.Type is "ping" or "inforeq" or "ads-c" || flown(ask.From);
+
     // The same thing, just sent by the other aircraft. An aircraft's own repeat is a new message.
     internal static Sent? Same(List<Sent> sent, HoppieAsk ask, DateTime at) => sent.FirstOrDefault(x =>
         at - x.At < SameWindow && !x.Clients.Contains(ask.Client) && x.Type == ask.Type && x.Text == Text(ask)
@@ -505,7 +517,7 @@ public sealed class HoppieSync : IDisposable
 }
 
 // From the host: whether its FS Copilot talks to Hoppie for both.
-internal sealed record HoppieHello(bool On)
+internal sealed record HoppieHello(bool On) : INotForPassengers, IFromHost
 {
     public sealed class Codec : IPacketCodec<HoppieHello>
     {
@@ -523,7 +535,7 @@ internal sealed record HoppieAsk(uint Id, string Client, string From, string To,
     }
 }
 
-internal sealed record HoppieReply(uint Id, string Client, string Body)
+internal sealed record HoppieReply(uint Id, string Client, string Body) : IFromHost
 {
     public sealed class Codec : IPacketCodec<HoppieReply>
     {

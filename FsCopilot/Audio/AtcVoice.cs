@@ -133,7 +133,11 @@ public sealed class AtcVoice : IDisposable
     }
 
     private Ptt MyPtt => Ptt.Parse(_settings.AtcMyPtt, _settings.AtcPttKey);
-    private bool PttHeld => MyPtt.Held;
+    private bool PttHeld => !PressedByUs(MyPtt, _settings.AtcPttKey, _keyHeldForOther) && MyPtt.Held;
+
+    // The ATC app's key, held down here for the other pilot, reads as held: with the same key as push-to-talk, ATC heard this
+    // pilot's microphone too.
+    internal static bool PressedByUs(Ptt mine, int atcKey, bool heldForOther) => heldForOther && mine.Joy < 0 && mine.Vk == atcKey;
 
     private static void Key(int vk, bool down)
     {
@@ -197,6 +201,12 @@ public sealed class AtcVoice : IDisposable
         {
             var now = clock.ElapsedMilliseconds;
             if (now - lastRole > 1000) { lastRole = now; UpdateRole(); }
+            if (_deviceLost)
+            {
+                Log.Information("[Voice] An audio device was unplugged or changed; starting again");
+                Teardown();
+                _role = Part.None;
+            }
             if (now >= next)
             {
                 next += 20;
@@ -241,18 +251,25 @@ public sealed class AtcVoice : IDisposable
             _bridge.Dispose(); _bridge = null; _bridgePtt = false;
         }
         if (_wasTalking) { try { _net.SendAll(new VoicePtt(_share.SelfId, false)); } catch { } _wasTalking = false; }
-        try { _mic?.StopRecording(); _mic?.Dispose(); } catch { }
-        try { _out?.Stop(); _out?.Dispose(); } catch { }
-        _mic = null; _out = null; _micRaw = null; _mic48 = null; _ownToOut = _otherToOut = null;
+        var (mic, output) = (_mic, _out);
+        _mic = null; _out = null;          // first: stopping them here isn't losing them
+        try { mic?.StopRecording(); mic?.Dispose(); } catch { }
+        try { output?.Stop(); output?.Dispose(); } catch { }
+        _deviceLost = false;
+        _micRaw = null; _mic48 = null; _ownToOut = _otherToOut = null;
         _decoder = null; _encoder = null;
         lock (_lock) { _jitter.Clear(); _playing = false; _otherTalking = false; }
     }
+
+    // Unplugged, or its format changed: Windows only ends the recording or playback, nothing else fails.
+    private volatile bool _deviceLost;
 
     private void OpenMic()
     {
         using var devices = new MMDeviceEnumerator();
         var dev = devices.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Communications);
-        _mic = new WasapiCapture(dev, true, 20);
+        var mic = _mic = new WasapiCapture(dev, true, 20);
+        mic.RecordingStopped += (_, _) => { if (ReferenceEquals(_mic, mic)) _deviceLost = true; };
         _micRaw = new BufferedWaveProvider(_mic.WaveFormat) { DiscardOnBufferOverflow = true, BufferDuration = TimeSpan.FromSeconds(1) };
         _mic.DataAvailable += (_, e) => _micRaw?.AddSamples(e.Buffer, 0, e.BytesRecorded);
         ISampleProvider s = _micRaw.ToSampleProvider();
@@ -323,7 +340,8 @@ public sealed class AtcVoice : IDisposable
         _ownToOut = new BufferedWaveProvider(Mono48) { DiscardOnBufferOverflow = true, BufferDuration = TimeSpan.FromSeconds(1), ReadFully = true };
         _otherToOut = new BufferedWaveProvider(Mono48) { DiscardOnBufferOverflow = true, BufferDuration = TimeSpan.FromSeconds(1), ReadFully = true };
         var mix = new MixingSampleProvider(new[] { _ownToOut.ToSampleProvider(), _otherToOut.ToSampleProvider() }) { ReadFully = true };
-        _out = new WasapiOut(dev, AudioClientShareMode.Shared, true, 40);
+        var output = _out = new WasapiOut(dev, AudioClientShareMode.Shared, true, 40);
+        output.PlaybackStopped += (_, _) => { if (ReferenceEquals(_out, output)) _deviceLost = true; };
         _out.Init(mix);
         _out.Play();
         _decoder = OpusCodecFactory.CreateDecoder(Rate, 1);
@@ -372,8 +390,7 @@ public sealed class AtcVoice : IDisposable
         }
 
         // Hold the ATC app's push-to-talk for the other pilot (released if they go quiet).
-        bool want;
-        lock (_lock) want = _otherTalking && Environment.TickCount64 - _otherLastFrame < 1500;
+        var want = OtherTalks();
         if (Environment.TickCount64 - _siCheck > 5000)
         {
             _siCheck = Environment.TickCount64;
@@ -403,6 +420,21 @@ public sealed class AtcVoice : IDisposable
         }
     }
 
+    private const long LongestPress = 60_000;
+    private long _otherSince;
+
+    // Longer than a minute is no call to ATC: the key is let go until they have been quiet.
+    private bool OtherTalks()
+    {
+        lock (_lock)
+        {
+            var now = Environment.TickCount64;
+            if (!_otherTalking || now - _otherLastFrame >= 1500) { _otherSince = 0; return false; }
+            if (_otherSince == 0) _otherSince = now;
+            return now - _otherSince < LongestPress;
+        }
+    }
+
     private void SiPress(bool down)
     {
         try { _sim.SetVar(SiPtt, "Number", down ? 1.0 : 0.0); }
@@ -422,8 +454,7 @@ public sealed class AtcVoice : IDisposable
             Buffer.BlockCopy(_pcm, 0, _bridgeMsg, 5, got * 2);
             try { _bridge!.Send(_bridgeMsg, 5 + got * 2); } catch { }
         }
-        bool want;
-        lock (_lock) want = _otherTalking && Environment.TickCount64 - _otherLastFrame < 1500;
+        var want = OtherTalks();
         var now = Environment.TickCount64;
         // Repeated while held: the bridge lets go by itself if FS Copilot goes quiet.
         if (want != _bridgePtt || (want && now - _pttSent > 500))
@@ -525,7 +556,7 @@ public sealed class AtcVoice : IDisposable
 }
 
 // 20 ms of a pilot's voice for the ATC app on the other PC.
-public record VoiceFrame(string From, uint Seq, byte[] Opus)
+public record VoiceFrame(string From, uint Seq, byte[] Opus) : INotForPassengers
 {
     public class Codec : IPacketCodec<VoiceFrame>
     {

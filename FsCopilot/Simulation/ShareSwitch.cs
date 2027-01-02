@@ -56,7 +56,7 @@ public sealed class ShareSwitch : IDisposable
         catch (Exception e) { Log.Error(e, "[Share] Could not ask to take over {Feature}", f); }
     }
 
-    public record ShareYield(string Peer, Feature Feature)
+    public record ShareYield(string Peer, Feature Feature) : IFromHost
     {
         public class Codec : IPacketCodec<ShareYield>
         {
@@ -101,6 +101,7 @@ public sealed class ShareSwitch : IDisposable
     /// </summary>
     public void Request(Feature f, bool on)
     {
+        if (on && _net.IsPassenger) return;
         var i = (int)f;
         lock (_lock)
         {
@@ -135,6 +136,8 @@ public sealed class ShareSwitch : IDisposable
     private void Apply(ShareHost p)
     {
         if (p.Peer == SelfId) return;
+        // No radio in the cabin, so the ATC card doesn't say it's shared either.
+        if (p.Feature == Feature.Atc && _net.IsPassenger) return;
         // The schema handshake means both peers run this build, so a feature we do not know is
         // not something that happens - but it arrives on the network thread and would index
         // past the end of the claim table, so it is refused rather than trusted.
@@ -209,7 +212,7 @@ public sealed class ShareSwitch : IDisposable
         catch (Exception e) { Log.Error(e, "[Share] Could not send {Feature} {Hosting}", p.Feature, p.Hosting); }
     }
 
-    public record ShareHost(string Peer, Feature Feature, bool Hosting)
+    public record ShareHost(string Peer, Feature Feature, bool Hosting) : IFromHost
     {
         public class Codec : IPacketCodec<ShareHost>
         {

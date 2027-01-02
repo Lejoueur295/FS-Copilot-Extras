@@ -1,0 +1,100 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:FsCopilot.ViewModels"
+        x:Class="FsCopilot.Views.OverlayWindow"
+        x:DataType="vm:MainViewModel"
+        Title="FS Copilot overlay"
+        Icon="/Assets/fscopilot.ico"
+        RequestedThemeVariant="Dark"
+        SystemDecorations="None"
+        SizeToContent="Manual"
+        CanResize="False"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        Focusable="False"
+        WindowStartupLocation="Manual"
+        TransparencyLevelHint="Transparent"
+        Background="Transparent">
+
+    <Border Background="#D9101418"
+            BorderBrush="#40FFFFFF"
+            BorderThickness="1"
+            CornerRadius="8">
+        <Panel>
+            <!-- The cells are set in code, see Arrange. -->
+            <Viewbox x:Name="Box" Margin="10,3" IsVisible="{Binding !SomeoneAsks}">
+                <Grid x:Name="Body"
+                      ColumnDefinitions="Auto,Auto,Auto,Auto"
+                      RowDefinitions="Auto,Auto,Auto">
+                    <Ellipse x:Name="Dot"
+                             Width="10" Height="10"
+                             Margin="0,0,8,0"
+                             VerticalAlignment="Center"
+                             Fill="{Binding OverlayBrush}" />
+                    <TextBlock x:Name="Who"
+                               Text="{Binding OverlayControl}"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               Foreground="White"
+                               VerticalAlignment="Center"
+                               MaxWidth="220"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="Link"
+                               Text="{Binding OverlayLink}"
+                               FontSize="11"
+                               MinWidth="100"
+                               VerticalAlignment="Center"
+                               Foreground="#94a3b8" />
+                    <Button x:Name="Take"
+                            Content="Take Control"
+                            Focusable="False"
+                            Background="#8ec6ff"
+                            Foreground="Black"
+                            CornerRadius="6"
+                            Padding="10,5"
+                            FontSize="12"
+                            VerticalAlignment="Center"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            IsVisible="{Binding OverlayCanTake}"
+                            Command="{Binding TakeControlCommand}" />
+                </Grid>
+            </Viewbox>
+            <!-- Somebody wants to join: instead of the rest, until it's answered. -->
+            <Viewbox x:Name="AskBox" Margin="10,3" IsVisible="{Binding SomeoneAsks}">
+                <Grid x:Name="AskBody"
+                      ColumnDefinitions="Auto,Auto"
+                      RowDefinitions="Auto,Auto">
+                    <TextBlock x:Name="AskText"
+                               Text="{Binding JoinQuestion}"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               Foreground="White"
+                               VerticalAlignment="Center" />
+                    <StackPanel x:Name="AskButtons"
+                                Orientation="Horizontal"
+                                Spacing="6"
+                                HorizontalAlignment="Center">
+                        <Button Content="Accept"
+                                Focusable="False"
+                                Background="#8ec6ff"
+                                Foreground="Black"
+                                CornerRadius="6"
+                                Padding="10,5"
+                                FontSize="12"
+                                Command="{Binding AcceptJoinCommand}" />
+                        <Button Content="Refuse"
+                                Focusable="False"
+                                Background="#40FFFFFF"
+                                Foreground="White"
+                                CornerRadius="6"
+                                Padding="10,5"
+                                FontSize="12"
+                                Command="{Binding RefuseJoinCommand}" />
+                    </StackPanel>
+                </Grid>
+            </Viewbox>
+        </Panel>
+    </Border>
+</Window>

@@ -1,5 +1,5 @@
-# Original author: https://discord.com/channels/1454265644416765974/1474855514402853097/1554818949429076048
-# Updated: 2026-10-01 11:29:52
+# Original author: https://discord.com/channels/1454265644416765974/1474855514402853097/1588656815896531004
+# Updated: 2027-01-01 20:35:23
 
 #How2
 #- 1. Spawn. Make sure the Electric master is off!! Double check that your weather settings are identical.
@@ -23,6 +23,8 @@ include:
   - modules/AS_G1000_NXi.yaml
 
 master:
+    - get: A:GENERAL ENG THROTTLE LEVER POSITION:1, Position 16k
+    - get: A:GENERAL ENG THROTTLE LEVER POSITION:2, Position 16k
     #Fuel and weight
     - get: A:FUEL TANK LEFT MAIN QUANTITY, gallons
     - get: A:FUEL TANK RIGHT MAIN QUANTITY, gallons

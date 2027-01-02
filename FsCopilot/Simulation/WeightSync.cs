@@ -43,18 +43,7 @@ public sealed class WeightSync : IDisposable
         net.RegisterPacket<HostWeights, HostWeights.Codec>();
         net.RegisterPacket<ClientWeights, ClientWeights.Codec>();
 
-        _d.Add(sim.Aircraft.Subscribe(aircraft =>
-        {
-            lock (_lock)
-            {
-                _handles = Handles(aircraft);
-                Array.Clear(_here); Array.Clear(_still); Array.Clear(_written); _balance.Clear();
-                _changedAt = _writtenAt = _firstChange = DateTime.MinValue;
-                _agreed = _host = null;
-                _boarded = false;
-                _send = true;
-            }
-        }));
+        _d.Add(sim.Aircraft.Subscribe(OnAircraft));
         for (var i = 1; i <= Stations; i++)
         {
             var station = i;
@@ -75,6 +64,20 @@ public sealed class WeightSync : IDisposable
         !string.IsNullOrEmpty(aircraft) && (FenixAirbusSupport.HasWeights(aircraft) || ExtraAircraft.For(aircraft)?.Weights == true);
 
     internal static bool IsWeight(string name) => name.StartsWith("A:PAYLOAD STATION WEIGHT", StringComparison.OrdinalIgnoreCase);
+
+    private void OnAircraft(string aircraft)
+    {
+        lock (_lock)
+        {
+            _handles = Handles(aircraft);
+            // A weight can come before the aircraft's name, and comes only once: cleared, it stayed unknown until it changed.
+            _here.CopyTo(_still, 0); Array.Clear(_written); _balance.Clear();
+            _changedAt = _writtenAt = _firstChange = DateTime.MinValue;
+            _agreed = _host = null;
+            _boarded = false;
+            _send = true;
+        }
+    }
 
     private void OnWeight(int station, double pounds)
     {
@@ -190,7 +193,7 @@ public sealed class WeightSync : IDisposable
 
     public void Dispose() => _d.Dispose();
 
-    private record HostWeights(double[] Pounds)
+    private record HostWeights(double[] Pounds) : IFromHost
     {
         public class Codec : IPacketCodec<HostWeights>
         {

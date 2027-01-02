@@ -11,9 +11,13 @@ using YamlDotNet.Core.Events;
 public sealed partial class ProfileFile
 {
     // Same words as in the app (a test compares them). One it doesn't know and the whole profile doesn't load.
-    public static readonly string[] TopWords = ["include", "shared", "master", "ignore", "pointer", "match", "notes"];
+    public static readonly string[] TopWords = ["include", "shared", "master", "passenger", "ignore", "pointer", "match", "notes"];
     public static readonly string[] LineWords = ["get", "set", "local", "only", "skp", "repair", "follow", "keys", "steps", "when", "wait", "then",
         "guard", "session", "fix", "pic", "flying", "watch", "entry", "exact", "retype"];
+    // What the original FS Copilot reads. Anything else and only ours can load it.
+    private static readonly string[] PlainWords = ["include", "shared", "master", "ignore", "get", "set", "skp"];
+    // Newer words. An older app would still download the profile and then not load it.
+    private static readonly Dictionary<string, System.Version> Since = new() { ["local"] = new(1, 5, 2), ["only"] = new(1, 5, 2), ["passenger"] = new(1, 5, 4) };
     private static readonly string[] OnlyWords = ["pic", "other", "host", "guest"];
 
     public required string Name { get; init; }
@@ -22,6 +26,10 @@ public sealed partial class ProfileFile
     public string? Problem { get; private set; }
     // known before reading it
     public string Unusable { init => Problem = value; }
+    // has words the original FS Copilot doesn't know
+    public bool OnlyOurs { get; private set; }
+    // the first app version that reads all of it, null when 1.5.1 does
+    public System.Version? Needs { get; private set; }
     public IReadOnlyList<string> Includes { get; private set; } = [];
     public IReadOnlyList<string> Aircraft { get; private set; } = [];
 
@@ -58,11 +66,13 @@ public sealed partial class ProfileFile
         {
             var word = key.Text ?? "";
             if (!TopWords.Contains(word)) { Problem = $"line {key.Line}: FS Copilot doesn't know '{word}:'"; return; }
+            OnlyOurs |= !PlainWords.Contains(word);
+            Ask(word);
             if (value.Text is "" or "~" or "null") continue;
             if (value.Items is null) { Problem = $"line {key.Line}: '{word}:' has to be a list"; return; }
             foreach (var item in value.Items)
             {
-                if (word is not ("shared" or "master"))
+                if (word is not ("shared" or "master" or "passenger"))
                 {
                     if (item.Text is null) { Problem = $"line {item.Line}: only a name can be in '{word}:'"; return; }
                     if (word == "include" && item.Text.Trim().Length > 0) includes.Add(item.Text.Trim());
@@ -72,6 +82,8 @@ public sealed partial class ProfileFile
                 foreach (var (k, v) in item.Pairs)
                 {
                     if (!LineWords.Contains(k.Text)) { Problem = $"line {k.Line}: FS Copilot doesn't know '{k.Text}:'"; return; }
+                    OnlyOurs |= !PlainWords.Contains(k.Text);
+                    Ask(k.Text!);
                     if (k.Text == "fix" ? v.Items is null : v.Text is null) { Problem = $"line {k.Line}: '{k.Text}:' can't be read"; return; }
                 }
                 if (item.Pairs.FirstOrDefault(p => p.Key.Text == "only") is { Key: { } only, Value.Text: { } who })
@@ -84,6 +96,11 @@ public sealed partial class ProfileFile
         }
         Includes = includes;
         if (lines + includes.Count == 0) Problem = "there's nothing to sync in it";
+    }
+
+    private void Ask(string word)
+    {
+        if (Since.TryGetValue(word, out var since) && (Needs is null || Needs < since)) Needs = since;
     }
 
     private sealed record Node(long Line, string? Text, List<Node>? Items, List<KeyValuePair<Node, Node>>? Pairs);
@@ -148,6 +165,18 @@ public sealed partial class ProfileFile
         }
         return $"# Original author: https://discord.com/channels/{server}/{channel}/{message}\n" +
                $"# Updated: {utc.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)}\n\n{kept}{text.TrimStart('\n', ' ')}";
+    }
+
+    [GeneratedRegex(@"^#[ \t]*extras:[ \t]*true[ \t]*$", RegexOptions.Multiline | RegexOptions.IgnoreCase)]
+    private static partial Regex MarkRegex();
+
+    // "# extras: true" tells the profile server this one needs FS Copilot Extras. A comment, so 1.5.3 still loads it.
+    public string Marked()
+    {
+        if (!OnlyOurs || MarkRegex().IsMatch(Text)) return Text;
+        var at = 0;
+        while (HeadRegex().Match(Text[at..]) is { Success: true } head) at += head.Length;
+        return $"{Text[..at]}{(at > 0 ? "\n" : "")}# extras: true\n{Text[at..].TrimStart('\n')}";
     }
 
     public static string WithoutHead(string text)

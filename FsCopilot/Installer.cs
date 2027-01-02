@@ -84,6 +84,8 @@ public class Installer
     internal static IReadOnlyDictionary<string, string> BridgeFiles(string source, string source2020, bool is2020)
     {
         var files = GetDirectoryFileMap(source);
+        // No walkaround there, and other characters.
+        if (is2020) foreach (var figure in files.Keys.Where(f => f.StartsWith(Simulation.AvatarSlots.Folder + "/", StringComparison.OrdinalIgnoreCase)).ToArray()) files.Remove(figure);
         if (is2020 && Directory.Exists(source2020))
             foreach (var (relativePath, path) in GetDirectoryFileMap(source2020)) files[relativePath] = path;
         return files;
@@ -124,6 +126,10 @@ public class Installer
                        extension.Equals(".yml", StringComparison.OrdinalIgnoreCase);
             });
     }
+
+    /// <summary>The blank figures of every MSFS 2024 here.</summary>
+    public static IReadOnlyList<string> FigureFolders => Sims.Where(s => !s.Is2020)
+        .Select(s => Path.Combine(s.Community, BridgeName, Simulation.AvatarSlots.Folder)).Where(Directory.Exists).ToArray();
 
     public static void DeployBridge()
     {
@@ -177,7 +183,8 @@ public class Installer
             if (new FileInfo(sourceFilePath).Length != new FileInfo(targetFilePath).Length)
                 return true;
 
-            if (!FilesHaveSameContent(sourceFilePath, targetFilePath))
+            // The blank figures get filled in with the crew's looks.
+            if (!Simulation.AvatarSlots.IsSlotFile(relativePath) && !FilesHaveSameContent(sourceFilePath, targetFilePath))
                 return true;
         }
 

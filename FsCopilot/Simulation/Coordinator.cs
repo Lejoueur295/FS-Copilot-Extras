@@ -122,8 +122,14 @@ public class Coordinator : IDisposable
         })));
 
         WatchDualInput();
+        WatchFenixStick();
         _d.Add(sim.Aircraft.Take(1).Subscribe(_ => AddLink((ref Surfaces surfaces) =>
         {
+            if (_fenixStick)
+            {
+                var (roll, pitch) = _captured.UseCapturedControl && _captured.Merged is { } sum ? sum : _ownStick.Now;
+                surfaces = Surfaces.FromStick(roll, pitch);
+            }
             surfaces.SessionId = sessionId;
             surfaces.TimeMs = (uint)sw.ElapsedMilliseconds;
         })));
@@ -359,12 +365,12 @@ public class Coordinator : IDisposable
 
         // live: a peer is connected. connecting: a join or handshake is in flight.
         // A dropped live link becomes degraded until the peer returns or the timeout ends it.
-        _d.Add(Observable.CombineLatest(net.Peers, net.Connecting,
+        _d.Add(Observable.CombineLatest(net.Peers.Do(p => { if (p.Any(x => x.Connected)) _pilotOn = p.Any(x => x is { Connected: true, Passenger: false }); }), net.Connecting,
                 (peers, joining) => peers.Any(p => p.Connected) ? Link.Live
                     : joining || peers.Count > 0 ? Link.Connecting
                     : Link.None)
             .Subscribe(OnLink));
-        _d.Add(net.PeerLeft.Subscribe(_ => { lock (_stateLock) _peerLeft = true; }));
+        _d.Add(net.PeerLeft.Where(id => !net.IsPassengerPeer(id)).Subscribe(_ => { lock (_stateLock) _peerLeft = true; }));
         _d.Add(masterSwitch.Master
             .DistinctUntilChanged()
             .Subscribe(_ => { lock (_stateLock) _panels.SetSync(_syncState, _masterSwitch.IsMaster); }));
@@ -502,11 +508,14 @@ public class Coordinator : IDisposable
             {
                 if (masterOwn.TryGetValue(item.Name, out var theirs))
                 {
+                    var ap = OwnAutopilot(link, master, masterOwn);
+                    if (ap == ApCheck.Leave) continue;
                     // Whoever changed this one last is right, on either side.
-                    if (link.Def.Shared && link.Def.Fix.Length == 0 && !link.Def.Pic && MaySend(link.Def, TrimsItself, false) && link.OwnAt > theirs)
+                    if (link.Def.Shared && link.Def.Fix.Length == 0 && (!link.Def.Pic || ap == ApCheck.Send) && MaySend(link.Def, TrimsItself, false) && link.OwnAt > theirs && !_net.IsPassenger)
                     {
                         _net.SendAll(new CheckTake(new Update(item.Name, current)));
                         link.LastLocal = now;
+                        link.Takes++;
                         Log.Information("[Coordinator] Check: {Name} here {Here} (changed {Mine} s ago), pilot in control {There} ({Theirs}): sent to them",
                             item.Name, Show(current), (int)(now - link.OwnAt).TotalSeconds, Show(item.Value),
                             theirs == DateTime.MinValue ? "never changed" : $"changed {(int)(now - theirs).TotalSeconds} s ago");
@@ -519,7 +528,7 @@ public class Coordinator : IDisposable
                         pulled++;
                     }
                 }
-                else if (link.Def.Shared && !link.Def.Repair && link.LastLocal > link.LastPeer)
+                else if (link.Def.Shared && !link.Def.Repair && link.LastLocal > link.LastPeer && (!_net.IsPassenger || link.Def.Passenger))
                 {
                     _net.SendAll(new Update(item.Name, current));
                     link.LastLocal = now;
@@ -640,7 +649,7 @@ public class Coordinator : IDisposable
         }
         try
         {
-            switch (FmsEntry.Decide(link.OwnAt, theirs))
+            switch (FmsEntry.Decide(OwnAt(link), theirs))
             {
                 case FmsEntry.Fix.Take:
                     WriteEntry(link, item.Value, here, now, "the pilot in control typed it last");
@@ -672,7 +681,7 @@ public class Coordinator : IDisposable
                 Log.Warning("[FMS check] {Name} does not stay fixed: left alone until it matches or is typed again", link.Def.Get);
             return false;
         }
-        var fix = FmsEntry.Decide(link.OwnAt, theirs);
+        var fix = FmsEntry.Decide(OwnAt(link), theirs);
         if (fix == FmsEntry.Fix.Leave) return false;
         link.LastPeer = now;
         link.Tries++;
@@ -765,7 +774,7 @@ public class Coordinator : IDisposable
     private void ApplyTake(CheckTake take)
     {
         var item = take.Item;
-        if (!_states.TryGetValue(item.Name, out var link) || !Checkable(link.Def) || Apart(link.Def) || !link.Def.Shared || link.Def.Pic || !MaySend(link.Def, TrimsItself, false)) return;
+        if (!_states.TryGetValue(item.Name, out var link) || !Checkable(link.Def) || Apart(link.Def) || !link.Def.Shared || link.Def.Pic && !(_apByState && AutopilotChange.Is(item.Name)) || !MaySend(link.Def, TrimsItself, false)) return;
         var now = DateTime.UtcNow;
         if (link.Def.Watch)
         {
@@ -791,6 +800,9 @@ public class Coordinator : IDisposable
         catch (Exception e) { Log.Error(e, "[Coordinator] Error taking {Name}", item.Name); }
     }
 
+    // What a passenger typed or moved never counts as the newer one.
+    private DateTime OwnAt(StateLink link) => _net.IsPassenger ? DateTime.MinValue : link.OwnAt;
+
     private static void Matched(StateLink link, DateTime now)
     {
         if (link.DiffLogged && link.DiffSince is { } since)
@@ -798,6 +810,116 @@ public class Coordinator : IDisposable
                 link.Def.Get, (int)(now - since).TotalSeconds);
         link.DiffSince = null;
         link.DiffLogged = false;
+        link.Takes = 0;
+    }
+
+    private enum ApCheck { Usual, Send, Leave }
+    private volatile object? _apOffType;
+    private long _apStickAt = long.MinValue / 2;   // the stick was last seen pushed over
+    private long _apBothAt = -120_000;
+    private volatile bool _apByState;    // this aircraft's autopilots travel as on/off, not as presses
+    private volatile bool _apPeerState;  // the other PC sends them like that too (a version after 1.5.3)
+
+    private bool ApByPilot(StateLink ap, bool on, DateTime at)
+    {
+        _states.TryGetValue(AutopilotChange.Button(ap.Def.Get), out var button);
+        var peer = button?.LastPeer ?? DateTime.MinValue;
+        // The other pilot's red button gives type 1 here too.
+        if (!on)
+            foreach (var name in AutopilotChange.RedButtons)
+                if (_states.TryGetValue(name, out var red) && red.LastPeer > peer) peer = red.LastPeer;
+        return AutopilotChange.ByPilot(on, _apOffType, at, button?.LastLocal ?? DateTime.MinValue, peer,
+            !on && (at - ap.ApPushed).Duration() < TimeSpan.FromSeconds(1));
+    }
+
+    // The button's flash can be over before the sim reports it, and the press never went out. The state always shows.
+    private void ApChanged(StateLink ap, bool on)
+    {
+        if (!_apByState || _net.IsPassenger || ap.ApAsked is var (want, asked) && want == on && Environment.TickCount64 - asked < 3000) return;
+        var at = DateTime.UtcNow;
+        var ticks = Environment.TickCount64;
+        var sent = false;
+        void Send()
+        {
+            try
+            {
+                if (sent || ap.Value is not { } now || (Number(now) is not 0) != on || !ApByPilot(ap, on, at)) return;
+                sent = true;
+                _net.SendAll(new Update(ap.Def.Get, on ? 1.0 : 0.0));
+                Log.Information("[Coordinator] {Name} switched {State} here: sent", ap.Def.Get, on ? "on" : "off");
+            }
+            catch (Exception e) { Log.Error(e, "[Coordinator] Error sending {Name}", ap.Def.Get); }
+        }
+        // The disconnect type comes as its own value, a moment later. The stick takes longer.
+        Observable.Timer(TimeSpan.FromMilliseconds(on ? 0 : 150)).Subscribe(_ => Send());
+        if (!on)
+            Observable.Timer(AutopilotChange.StickTime).Subscribe(_ =>
+            {
+                if (Interlocked.Read(ref _apStickAt) < ticks) return;
+                ap.ApPushed = at;
+                Send();
+            });
+    }
+
+    // The button only changes over: pressed when this side differs, and once more if the first one didn't take.
+    private void ApPeer(StateLink ap, bool want)
+    {
+        if (!_apByState) return;
+        _apPeerState = true;
+        var asked = (want, at: Environment.TickCount64);
+        ap.ApAsked = asked;
+        ap.LastPeer = DateTime.UtcNow;
+        // Off: the red button travels by itself and may be switching it off right now.
+        Press(want ? 0 : 300, 2);
+
+        void Press(int wait, int left) => Observable.Timer(TimeSpan.FromMilliseconds(wait)).Subscribe(_ =>
+        {
+            try
+            {
+                if (ap.ApAsked != asked || ap.Value is not { } now || (Number(now) is not 0) == want) return;
+                if (left == 0) { Log.Information("[Coordinator] {Name} stays {State} here", ap.Def.Get, want ? "off" : "on"); return; }
+                ap.ApAsked = asked = (want, Environment.TickCount64);
+                ap.LastPeer = DateTime.UtcNow;
+                Repair(ap, want ? 1.0 : 0.0, now);
+                Press(1500, left - 1);
+            }
+            catch (Exception e) { Log.Error(e, "[Coordinator] Error switching {Name}", ap.Def.Get); }
+        });
+    }
+
+    /// <summary>
+    /// The iniBuilds autopilots are pic: because they also drop by themselves, and that must not switch the other one off. A
+    /// change the pilot made here still counts as the newest one.
+    /// </summary>
+    private ApCheck OwnAutopilot(StateLink link, IReadOnlyDictionary<string, object> master, IReadOnlyDictionary<string, DateTime> masterOwn)
+    {
+        var name = link.Def.Get;
+        if (!_apByState || !AutopilotChange.Is(name)) return ApCheck.Usual;
+        bool? On(object? v) { try { return v == null ? null : Convert.ToDouble(v, CultureInfo.InvariantCulture) != 0; } catch { return null; } }
+        if (On(link.Current()) is not { } on) return ApCheck.Usual;
+
+        // AP1 here and AP2 there: one press swaps them, a second one would swap them back. Both lines follow the
+        // one that is on here.
+        var mine = link;
+        var swap = false;
+        if (_states.TryGetValue(AutopilotChange.Other(name), out var other) && On(other.Current()) is { } otherOn && otherOn != on &&
+            master.TryGetValue(other.Def.Get, out var v2) && On(v2) is { } otherThere && otherThere != otherOn)
+        {
+            swap = true;
+            if (!on) mine = other;
+        }
+        var wins = !_net.IsPassenger && mine.Takes < 2 && masterOwn.TryGetValue(mine.Def.Get, out var theirs) && mine.OwnAt > theirs &&
+            ApByPilot(mine, swap || on, mine.OwnAt);
+        if (swap && wins != on) return ApCheck.Leave;
+        if (wins) return ApCheck.Send;
+        // Both on there, one here. Without an approach the second one takes over from the first, and the check
+        // would go back and forth between them: one try, then a while later.
+        if (!on && !swap && other != null && On(other.Current()) == true)
+        {
+            if (Environment.TickCount64 - _apBothAt < 120_000) return ApCheck.Leave;
+            _apBothAt = Environment.TickCount64;
+        }
+        return ApCheck.Usual;
     }
 
     private static string Show(object value) => value switch
@@ -865,6 +987,15 @@ public class Coordinator : IDisposable
             return;
         }
         if (!Keep(link, want)) return;
+        // The press is a correction. The profile shares the button too: sent on, it would change the other PC's over.
+        if (link.Def.Repair && link.Def.Steps <= 0 && link.Def.Then == null)
+            foreach (var button in link.Def.Presses) if (_gets.Contains(button)) Skip.Next(button, 1.0, press: true);
+        // What comes of a correction isn't this pilot's switching either.
+        if (AutopilotChange.Is(link.Def.Get))
+        {
+            var to = Number(want) is not 0;
+            if (link.ApAsked is not var (asked, at) || asked != to || Environment.TickCount64 - at > 1000) link.ApAsked = (to, Environment.TickCount64);
+        }
         if (link.Chase is { } knob)
         {
             link.LastTarget = want;
@@ -1080,6 +1211,12 @@ public class Coordinator : IDisposable
         _cSubs.Dispose();
     }
 
+    // What a passenger sends counts only for the lines the profile opens to them. Their own app keeps to that too.
+    private IObservable<Update> Updates() => _net.Stream<Update>().Where(u => !u.ByPassenger || OpenToPassengers(_all, u.Name));
+
+    internal static bool OpenToPassengers(IEnumerable<Definition> lines, string name) =>
+        lines.Any(d => d.Passenger && d.Get.Equals(name, StringComparison.OrdinalIgnoreCase));
+
     public void Load(Definitions definitions)
     {
         if (!_cSubs.IsDisposed) _cSubs.Dispose();
@@ -1089,6 +1226,7 @@ public class Coordinator : IDisposable
         _replay.Clear("another profile was loaded");
         _cSubs = new();
         _profile = definitions.Name;
+        _apPeerState = false;
         _all = definitions.ToArray();
         lock (_extraGate)
         {
@@ -1181,7 +1319,7 @@ public class Coordinator : IDisposable
         _extraLinked = true;
         foreach (var name in ExtraAircraft.SharedValues.Where(n => !_gets.Contains(n)))
             AddLink(new Definition(true, name, null, null));
-        _cSubs.Add(_net.Stream<Update>().Where(u => u.Name.StartsWith("L:A350K_KEYS_", StringComparison.OrdinalIgnoreCase)).Subscribe(PressTyped));
+        _cSubs.Add(Updates().Where(u => u.Name.StartsWith("L:A350K_KEYS_", StringComparison.OrdinalIgnoreCase)).Subscribe(PressTyped));
     }
 
     private readonly Dictionary<string, int> _typedKeys = new(StringComparer.OrdinalIgnoreCase);
@@ -1357,6 +1495,7 @@ public class Coordinator : IDisposable
     }
 
     private enum Link { None, Connecting, Live }
+    private volatile bool _pilotOn;   // a pilot was among the last ones connected
 
     private void OnLink(Link link)
     {
@@ -1393,7 +1532,7 @@ public class Coordinator : IDisposable
                         _panels.SetSync(_syncState, _masterSwitch.IsMaster);
                         break;
                     }
-                    if (_peerLeft)
+                    if (_peerLeft || !_pilotOn)   // a passenger gone is no outage
                     {
                         Log.Information("[Pointer] Peer left; sync ended");
                         EndSync();
@@ -1541,6 +1680,7 @@ public class Coordinator : IDisposable
             }
         }));
         _d.Add(_sim.Aircraft.WithExtras().Subscribe(a => _isA350 = A350.A350Helper.HasSticks(a)));
+        _d.Add(_sim.Aircraft.WithExtras().Subscribe(a => _apByState = AutopilotChange.Fits(a)));
         _d.Add(Observable.Interval(TimeSpan.FromSeconds(2)).StartWith(0L).Subscribe(_ =>
         {
             bool on;
@@ -1552,17 +1692,60 @@ public class Coordinator : IDisposable
         }));
     }
 
+    private volatile bool _fenixStick;
+    private readonly FenixAirbusSupport.OwnStick _ownStick = new();
+    private int _stickSent, _stickTaken, _stickMost;   // most: the largest deflection, sent or taken
+
+    // The Fenix here is flown with the other pilot's stick while following, so its computers see why it turns.
+    private void WatchFenixStick()
+    {
+        _d.Add(_sim.Aircraft.Select(FenixAirbusSupport.IsSupportedAircraft).DistinctUntilChanged().Subscribe(on =>
+        {
+            _fenixStick = on;
+            _ownStick.Clear();
+            if (on) Log.Information("[Coordinator] Fenix: the flying pilot's stick goes to the co-pilot's aircraft");
+        }));
+        foreach (var name in FenixAirbusSupport.Sticks)
+            _d.Add(_sim.Aircraft.Select(FenixAirbusSupport.IsSupportedAircraft).DistinctUntilChanged()
+                .Select(on => on ? _sim.Stream(name, "Number") : Observable.Empty<object>()).Switch()
+                .Subscribe(v => _ownStick.Set(name, Convert.ToDouble(v))));
+        _d.Add(Observable.Interval(TimeSpan.FromMinutes(1)).Subscribe(_ =>
+        {
+            var (sent, taken) = (Interlocked.Exchange(ref _stickSent, 0), Interlocked.Exchange(ref _stickTaken, 0));
+            var most = Interlocked.Exchange(ref _stickMost, 0);
+            if (_fenixStick && sent + taken > 0)
+                Log.Information("[Coordinator] Fenix stick, last minute: {Sent} sent, {Taken} given to the aircraft here, largest {Most} of 16383", sent, taken, most);
+        }));
+    }
+
+    private void CountStick(ref int count, Surfaces s)
+    {
+        Interlocked.Increment(ref count);
+        _stickMost = Math.Max(_stickMost, Math.Max(Math.Abs(s.AilPos), Math.Abs(s.ElevPos)));
+    }
+
+    // With the sidestick page on, its summed stick comes by itself. This one fills in when only one PC has the page on.
+    internal static bool TakesSurfaces(bool fenix, bool isStick, bool dualInput, bool pageOn, bool summedStickComes) =>
+        fenix ? isStick && !(pageOn && summedStickComes) : !dualInput && !pageOn;
+
     private void AddLink<TPacket>(RefAction<TPacket> modify)
         where TPacket : unmanaged
     {
-        _d.Add(_sim.Stream<TPacket>()
-            .Sample(TimeSpan.FromMilliseconds(50), new EventLoopScheduler()) // 20 fps
+        var source = _sim.Stream<TPacket>().Sample(TimeSpan.FromMilliseconds(50), new EventLoopScheduler()); // 20 fps
+        // The sim only reports surfaces that move. A stick held still has to keep going out, or the other
+        // bridge takes it as gone after a second and centres it.
+        if (typeof(TPacket) == typeof(Surfaces))
+            source = source.Where(_ => !_fenixStick)
+                .Merge(Observable.Interval(TimeSpan.FromMilliseconds(50), new EventLoopScheduler())
+                    .Where(_ => _fenixStick).Select(_ => default(TPacket)));
+        _d.Add(source
             // Position and surfaces come from the PC that has the position, not the pilot in control.
             .Where(_ => _position.IsOwner && !_position.Loose)
-            .Where(_ => typeof(TPacket) != typeof(Surfaces) || !_captured.UseCapturedControl)
+            .Where(_ => typeof(TPacket) != typeof(Surfaces) || _fenixStick || !_captured.UseCapturedControl)
             .Subscribe(update =>
             {
                 modify(ref update);
+                if (update is Surfaces { RudPos: Surfaces.Stick } s) CountStick(ref _stickSent, s);
                 try { _net.SendAll(update, true); }
                 catch (Exception e) { Log.Error(e, "[Coordinator] Error while sending packet {Packet}", typeof(TPacket).Name); }
             }, ex => { Log.Fatal(ex, "[Coordinator] Error while processing a message from sim"); }));
@@ -1572,7 +1755,8 @@ public class Coordinator : IDisposable
             // A350 dual input: writing the other PC's surface positions here makes the sim fire stick events,
             // which A350Keys takes for this pilot's stick and adds to the sum again (a loop that drifts to full
             // deflection). Both aircraft get the same summed stick from A350Keys, so each moves its own surfaces.
-            .Where(_ => typeof(TPacket) != typeof(Surfaces) || !_dualInput && !_captured.UseCapturedControl)
+            .Where(p => p is not Surfaces s ||
+                TakesSurfaces(_fenixStick, s.RudPos == Surfaces.Stick, _dualInput, _captured.UseCapturedControl, _captured.Merged is not null))
             .Subscribe(update =>
             {
                 // Position packets travel unreliable and can overtake each other: an older one applied after a
@@ -1584,6 +1768,7 @@ public class Coordinator : IDisposable
                     _ => false
                 };
                 if (stale) return;
+                if (update is Surfaces { RudPos: Surfaces.Stick } t) CountStick(ref _stickTaken, t);
                 try { _sim.Set(update); }
                 catch (Exception e) { Log.Error(e, "[Coordinator] Error processing packet {Packet}", typeof(TPacket).Name); }
             }, ex => { Log.Fatal(ex, "[Coordinator] Error while processing a message from client"); }));
@@ -1638,11 +1823,11 @@ public class Coordinator : IDisposable
         }
         _cSubs.Add(_sim.Stream(def.Get, def.Units).ObserveOn(Paced).Subscribe(value =>
         {
-            if (Number(value) is not { } at || !lever.Moved(at, Live(), Environment.TickCount64, driven)) return;
+            if (Number(value) is not { } at || !lever.Moved(at, Live(), Environment.TickCount64, driven, _net.IsPassenger)) return;
             Log.Information("[Coordinator] {Name}: moved here, so this pilot has it", def.Get);
             Say();
         }));
-        _cSubs.Add(_net.Stream<Update>().Where(u => u.Name == turn || u.Name == def.Get).ObserveOn(Paced).Subscribe(u =>
+        _cSubs.Add(Updates().Where(u => u.Name == turn || u.Name == def.Get).ObserveOn(Paced).Subscribe(u =>
         {
             if (Number(u.Value) is not { } value || !Live()) return;
             if (u.Name == def.Get) { lever.Heard(value, Environment.TickCount64); return; }
@@ -1657,7 +1842,7 @@ public class Coordinator : IDisposable
                 if (!Live()) return;
                 var now = Environment.TickCount64;
                 if (lever.Orphan(_masterSwitch.IsMaster, now)) Say();
-                if (!lever.Mine || lever.Here is not { } value) return;
+                if (_net.IsPassenger || !lever.Mine || lever.Here is not { } value) return;
                 if (now - told > 1000) Say();
                 _net.SendAll(new Update(def.Get, value), unreliable: true);
             }
@@ -1701,7 +1886,8 @@ public class Coordinator : IDisposable
         var link = new StateLink(def);
 
         // H: events, K: events and keys are actions, not states, so they are not part of the load-in snapshot.
-        if (getVar.Length > 2 && getVar[1] == ':' && getVar[0] != 'H' && getVar[0] != 'K' && !def.LiveOnly && !ButtonEdge.Fits(def))
+        if (getVar.Length > 2 && getVar[1] == ':' && getVar[0] != 'H' && getVar[0] != 'K' && !def.LiveOnly && !ButtonEdge.Fits(def) &&
+            !FenixAirbusSupport.IsStick(getVar))
         {
             link.Order = _states.Count;
             _states[getVar] = link;
@@ -1721,6 +1907,10 @@ public class Coordinator : IDisposable
         if (def.Repair)
         {
             // Watched only: the snapshot and the 30-second check compare it and run its set: once.
+            if (AutopilotChange.Is(getVar)) _cSubs.Add(_sim.Stream(AutopilotChange.OffType, "number").Subscribe(v => _apOffType = v));
+            if (AutopilotChange.Is(getVar))
+                foreach (var axis in AutopilotChange.Stick)
+                    _cSubs.Add(_sim.Stream(axis, "position").Subscribe(v => { if (AutopilotChange.Pushed(Number(v) ?? 0)) Interlocked.Exchange(ref _apStickAt, Environment.TickCount64); }));
             _cSubs.Add(_sim.Stream(getVar, def.Units).Subscribe(value =>
             {
                 if (link.Value != null && !SameValue(link.Value, value))
@@ -1728,10 +1918,13 @@ public class Coordinator : IDisposable
                     link.LastLocal = DateTime.UtcNow;
                     if (link.LastLocal - link.LastPeer > OwnAfterPeer) link.OwnAt = link.LastLocal;
                     Log.Information("[Coordinator] {Name} is now {Value}", getVar, value);
+                    if (AutopilotChange.Is(getVar)) { link.Value = value; ApChanged(link, Number(value) is not 0); }
                 }
                 else if (link.Value == null) Log.Information("[Coordinator] {Name} starts at {Value}", getVar, value);
                 link.Value = value;
             }));
+            if (AutopilotChange.Is(getVar))
+                _cSubs.Add(Updates().Where(u => u.Name == getVar).Subscribe(u => ApPeer(link, Number(u.Value) is not 0)));
             return;
         }
 
@@ -1764,7 +1957,18 @@ public class Coordinator : IDisposable
 
         // Each pilot's own switch stops both directions, so the panels are shared only with both on.
         var audio = FenixAirbusSupport.IsAudioPanel(getVar);
+        var stick = FenixAirbusSupport.IsStick(getVar);
         var simRx = _sim.Stream(getVar, def.Units);
+        // A passenger only works what the profile lists under "passenger:". The first value is how their sim loaded, not a press.
+        var seen = false;
+        simRx = simRx.Where(value =>
+        {
+            var first = !seen;
+            seen = true;
+            if (!_net.IsPassenger || def.Passenger && !first) return true;
+            link.Value = value;
+            return false;
+        });
         if (master || def.FlyingPic) simRx = simRx.Sample(TimeSpan.FromMilliseconds(30), DefaultScheduler.Instance); // 33 fps
         // The sim's own rounding moves a station's weight by thousandths all the time: only real loading counts.
         if (getVar.StartsWith("A:PAYLOAD STATION WEIGHT", StringComparison.Ordinal))
@@ -1775,6 +1979,7 @@ public class Coordinator : IDisposable
             // button of the other cockpit when an aircraft loads in a running session.
             .Skip(def.LiveOnly && !master ? 1 : 0)
             .Where(_ => !audio || _settings.FenixAcpShare)
+            .Where(_ => !stick || !_captured.UseCapturedControl)
             .Where(_ => !Apart(def))
             .Where(_ => !master || _masterSwitch.IsMaster)
             .Where(_ => MaySend(def, TrimsItself, _masterSwitch.IsMaster));
@@ -1813,6 +2018,10 @@ public class Coordinator : IDisposable
         if (def.Follow) simRx = simRx.Where(value => !FromReplay(link, value));
         if (def.Keys is { } keys) _keyTurns.Watch(keys);
 
+        // Loaded in a running session, or after the sim restarted: what the aircraft starts with isn't the pilot's. Sent, a
+        // cold cockpit would switch off the other pilot's. The snapshot brings this one to where theirs is.
+        if (!master && _states.ContainsKey(getVar)) simRx = simRx.Where(_ => _masterSwitch.IsMaster || !_env.Loading);
+
         var sent = new Subject<object>();
         _cSubs.Add(sent);
         var follow = new Subject<Unit>();
@@ -1849,14 +2058,20 @@ public class Coordinator : IDisposable
 
         // A button's press and release that arrive together must not reach the aircraft in the same frame.
         var pace = !master && getVar.StartsWith("L:", StringComparison.Ordinal) ? new PressPace() : null;
-        _cSubs.Add(_net.Stream<Update>()
-            .Where(update => update.Name == getVar)
+        var presses = Updates().Where(update => update.Name == getVar);
+        // The autopilot's state comes instead. Until the first one did, the other PC may be on an older version
+        // that only sends the press.
+        if (AutopilotChange.IsButton(getVar))
+            presses = presses.SelectMany(update => !_apByState || _apPeerState ? Observable.Return(update) : Observable.Timer(TimeSpan.FromMilliseconds(800)).Select(_ => update))
+                .Where(_ => !_apByState || !_apPeerState);
+        _cSubs.Add(presses
             .Do(update => { if (getVar[0] == 'H') _acts.Peer(); })   // a key next to a display
             .Do(update => Log.Verbose("[PACKET] RECV {Name} {Value}", getVar, update.Value))
             .Where(_ => !master || !_masterSwitch.IsMaster)
             .Where(_ => MaySend(def, TrimsItself, !_masterSwitch.IsMaster))
             .Where(_ => !brake || !_pushActive || !_position.IsOwner)
             .Where(_ => !audio || _settings.FenixAcpShare)
+            .Where(_ => !stick || !_captured.UseCapturedControl)
             .Where(_ => !Apart(def))
             .Subscribe(update =>
             {
@@ -2012,6 +2227,9 @@ public class Coordinator : IDisposable
         public DateTime ChangedAt = DateTime.MinValue;   // entry: its last change, whoever made it
         public DateTime DiffSaid = DateTime.MinValue;    // watch: the difference was last logged
         public int Tries;                                // entry: written this often and still different
+        public DateTime ApPushed = DateTime.MinValue;    // autopilot: it let go here because the stick was pushed
+        public (bool Want, long At)? ApAsked;            // autopilot: what the other pilot switched it to
+        public int Takes;                                // check: sent to the pilot in control this often and still different
         public DateTime OwnAt = DateTime.MinValue;       // this pilot changed it, not the other pilot's value arriving
         public int Burst;                                // local changes since the last settle
         public string[] Moves { get; } = def.Moves.ToArray();   // then: the knob and the push behind this value
@@ -2027,7 +2245,7 @@ public class Coordinator : IDisposable
         public volatile object? Pending;                 // follow: the other pilot's value, not applied yet                        // the pilot in control's value at the last check, if it differed
     }
 
-    private record SnapshotRequest(byte Reserved)
+    private record SnapshotRequest(byte Reserved) : IFromPassenger
     {
         public class Codec : IPacketCodec<SnapshotRequest>
         {
@@ -2148,8 +2366,10 @@ public class Coordinator : IDisposable
         }
     }
 
-    internal record Update(string Name, object Value)
+    internal record Update(string Name, object Value) : IFromPassenger, IMarked
     {
+        public bool ByPassenger { get; set; }
+
         public class Codec : IPacketCodec<Update>
         {
             public void Encode(Update packet, BinaryWriter bw)
@@ -2183,7 +2403,8 @@ public class Coordinator : IDisposable
                 var t = (TypeCode)br.ReadByte();
                 object value = t switch
                 {
-                    TypeCode.String => br.ReadString(),
+                    // Only the tablet (T:) has text. Anywhere else it would end up in the command that runs in the simulator.
+                    TypeCode.String when name.StartsWith("T:", StringComparison.Ordinal) => br.ReadString(),
                     TypeCode.Int32 => br.ReadInt32(),
                     TypeCode.Int64 => br.ReadInt64(),
                     TypeCode.Double => br.ReadDouble(),
@@ -2196,7 +2417,6 @@ public class Coordinator : IDisposable
                     TypeCode.Decimal => br.ReadDecimal(),
                     TypeCode.SByte => br.ReadSByte(),
                     TypeCode.Byte => br.ReadByte(),
-                    TypeCode.DateTime => DateTime.FromBinary(br.ReadInt64()),
                     _ => throw new NotSupportedException($"Неизвестный TypeCode={t}")
                 };
 

@@ -77,7 +77,8 @@ sealed class Program
             .MinimumLevel.Debug()
             .WriteTo.Console()
             .WriteTo.File(
-                path: "log",
+                // Next to the exe, wherever it was started from: testers sent a log without the flight in it.
+                path: System.IO.Path.Combine(AppContext.BaseDirectory, "log"),
                 rollingInterval: RollingInterval.Infinite,
                 // At most about 90 MB in all: three files of 30 MB, the oldest deleted (log, log_001, ...).
                 rollOnFileSizeLimit: true,
@@ -88,6 +89,9 @@ sealed class Program
                 restrictedToMinimumLevel: isDev || isDebug ? LogEventLevel.Verbose : LogEventLevel.Debug
             )
             .CreateLogger();
+
+        // An error in a button's command would close the app, without putting the pilot's own options back.
+        ReactiveUI.RxApp.DefaultExceptionHandler = System.Reactive.Observer.Create<Exception>(e => Log.Error(e, "[Application] A command failed"));
 
         try
         {
@@ -160,7 +164,6 @@ sealed class Program
 
                     if (!isDev)
                     {
-                        services.AddSingleton<JoinGate>();
                         services.AddSingleton<INetwork>(sp =>
                         {
                             var cfg = ConnectionConfig.Load();
@@ -172,15 +175,16 @@ sealed class Program
                                 : relayNetwork || !direct ? ConnectionModes.Relay
                                 : ConnectionModes.Normalize(cfg.ConnectionMode);
                             Log.Information("[Application] Server {Host}, connection type {Mode}", host, mode);
-                            var joins = sp.GetRequiredService<JoinGate>();
-                            return mode switch
+                            var keys = new SessionKeys(peerId);
+                            var settings = sp.GetRequiredService<Settings>();
+                            return new CrewNetwork(mode switch
                             {
-                                ConnectionModes.Direct => new P2PNetwork(host, peerId, cfg.Username, joins: joins),
+                                ConnectionModes.Direct => new P2PNetwork(host, peerId, cfg.Username, keys: keys),
                                 ConnectionModes.IpDirect => new DirectNetwork(peerId, cfg.Username,
-                                    directPortOverride ?? cfg.DirectPort, "0.0.0.0", joins),
-                                ConnectionModes.Relay => new HybridNetwork(host, peerId, cfg.Username, direct: false, joins: joins),
-                                _ => new HybridNetwork(host, peerId, cfg.Username, joins: joins)
-                            };
+                                    directPortOverride ?? cfg.DirectPort, "0.0.0.0", keys),
+                                ConnectionModes.Relay => new HybridNetwork(host, peerId, cfg.Username, direct: false, keys: keys),
+                                _ => new HybridNetwork(host, peerId, cfg.Username, keys: keys)
+                            }, peerId, keys, cfg.Username, () => settings.AskToJoin);
                         });
                         services.AddSingleton(sp => new MasterSwitch(
                             sp.GetRequiredService<SimClient>(),
@@ -228,6 +232,8 @@ sealed class Program
                         services.AddSingleton<JetwaySync>();
                         services.AddSingleton(sp => new CrewCheck(sp.GetRequiredService<INetwork>(),
                             sp.GetRequiredService<Settings>(), peerIdOverride ?? ConnectionConfig.Load().PeerId));
+                        services.AddSingleton(sp => new Walkaround(sp.GetRequiredService<SimTraffic>(),
+                            sp.GetRequiredService<INetwork>(), peerIdOverride ?? ConnectionConfig.Load().PeerId));
                         services.AddSingleton<ShareViewModel>();
                         services.AddSingleton(sp =>
                         {
@@ -255,10 +261,10 @@ sealed class Program
                                 sp.GetRequiredService<WeatherSync>(),
                                 sp.GetRequiredService<AircraftStateSync>(),
                                 sp.GetRequiredService<WeightSync>(),
-                                sp.GetRequiredService<FenixViewModel>(),
-                                sp.GetRequiredService<JoinGate>()
+                                sp.GetRequiredService<FenixViewModel>()
                             );
                             sp.GetRequiredService<HoppieSync>();   // its packets after all others
+                            sp.GetRequiredService<Walkaround>();
                             // Not before: asked for earlier, it would register its packets out of order.
                             var environment = sp.GetRequiredService<EnvironmentSync>();
                             sp.GetRequiredService<GsxSync>().IsHost = () => environment.IsHost;

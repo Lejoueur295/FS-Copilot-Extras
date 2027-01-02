@@ -19,6 +19,12 @@ It still needs more flights by two pilots on two PCs. The A380 was checked the l
 
 ## Supported aircraft
 
+There are profiles for **more than 100 aircraft and variants**. They come in two groups.
+
+### With the extras
+
+These have a file in the [Extras](Extras) folder, so they share much more than switches:
+
 | | Flying together | Flight computers | Displays and tablets | One SimBrief ID for both |
 | --- | --- | --- | --- | --- |
 | Fenix A319 / A320 / A321 V3 | Sidesticks with dual input and priority | ✅ checked and corrected | ✅ tablets, also in a browser on the same PC | ✅ |
@@ -30,6 +36,25 @@ It still needs more flights by two pilots on two PCs. The A380 was checked the l
 | Microsoft C-17 | Sticks joined together | ✅ | ✅ by its buttons | |
 | Microsoft PC-12 NGX | Yokes joined together | ✅ checked and corrected | ✅ | |
 | Microsoft PC-24 | Yokes joined together | ✅ checked and corrected | ✅ | |
+
+### With a normal profile
+
+These share what their profile covers: usually switches, knobs, levers and lights. Most profiles come from the community.
+
+| Type | Aircraft |
+| --- | --- |
+| **Airbus** | FlyByWire A32NX and A380X, FSLabs A321neo, Headwind A330neo, Microsoft A320neo, A330 and Beluga XL |
+| **Boeing and McDonnell Douglas** | Blue Bird 757-200, FSS 727-100 and 727-200, Microsoft 707, TFDi MD-11 |
+| **Other airliners** | Aerosoft CRJ 550, 700, 900 and 1000, iniBuilds L-1011 TriStar, Just Flight RJ, Tu-154M, Yak-40 |
+| **Classic airliners** | PMDG DC-6, Microsoft DC-3 |
+| **Business jets** | FSReborn Phenom 300E, Cessna CJ3+ and CJ4, FlightFX Citation X, Contrail Falcon 50, Flysimware Learjet 35A, Vision Jet |
+| **Turboprops** | Black Square Caravan and TBM 850, SWS Kodiak 100 and PC-12, Carenado B200, FlightFX P180, iniBuilds F406, IRIS PC-21 |
+| **Twins** | COWS DA42, Black Square Baron, Flysimware 414AW, FSS Tecnam P2012 |
+| **Single-engine** | Cessna 152 and 172 (Asobo, WB-Sim), COWS DA40, Black Square Bonanza and Commander 114, Asobo Bonanza G36, Just Flight PA-28 Arrow, Microsoft PA-28 Dakota, A2A PA-24 Comanche, Yak-18T, Got Friends Mozzie |
+| **Helicopters and tiltrotors** | Miltech MH-60 and MV-22B Osprey, Mi-2 |
+| **Special and seaplanes** | CL-415, Grumman Albatross, Latécoère 631, An-2, Asobo ES-30 |
+
+The full list is in the [Definitions](Definitions) folder. Is your aircraft missing? You can [make a profile](#aircraft-profiles).
 
 ## What this version adds
 
@@ -45,6 +70,19 @@ It still needs more flights by two pilots on two PCs. The A380 was checked the l
 - **Hoppie CPDLC** for both pilots with one logon, on every aircraft (optional).
 - **Connection:** a test picks the best route, and a lost connection pauses the sim only in flight.
 
+### Coming in the next version
+
+In the source here, not in the 1.5.3 download:
+
+- **Who can join:** the host picks between anyone with the code, or only pilots they accept.
+- **Encrypted sessions:** everything between the pilots, direct or through the relay. Only what it takes to join (names, IDs, public keys) is sent in the clear.
+- **Passengers:** they join with a code of their own and ride along. No cockpit, no Take Control, no ATC.
+- **Seats:** pick one from the menu, also a passenger seat to take a break.
+- **Walkaround (MSFS 2024):** whoever is on foot is seen by the others as their own character.
+- **Overlay:** a small box on top of the sim with who has control, the ping and Take Control. Off by default, on the Main tab.
+
+Everyone in a session will need it: it can't connect to 1.5.3 or older.
+
 ## For profile creators
 
 What a normal profile can't do goes in one text file per aircraft in the `Extras` folder: joined controls, throttles, shared
@@ -52,6 +90,21 @@ displays (HTML or WASM), settings for the session, weights and more. It works fo
 [Extras/README.txt](Extras/README.txt) and [Extras/New aircraft.txt](Extras/New%20aircraft.txt).
 
 `FsCopilotExtras.exe` is a helper next to the app. FS Copilot starts it by itself.
+
+### `passenger:`
+
+Lines like in `shared:`, that passengers may work too: window blinds, cabin lights, the toilet. Pilots share them as usual.
+A line that's in `shared:` already only needs its `get:` here. Everything else a passenger touches stays on their own PC,
+and the 30 second check puts it back.
+
+```yaml
+passenger:
+  - get: L:CABIN_BLIND_1
+  - get: L:CABIN_READING_LIGHT
+    set: (>L:CABIN_READING_LIGHT)
+```
+
+Versions up to 1.5.3 don't know the word and won't load a profile that uses it.
 
 ### New in 1.5.2: `local:`, `only:`, `ignore:` and `T:`
 
@@ -126,7 +179,6 @@ Everyone in the session must run **the same release of this build**. Before two 
 ### Connecting: client code, direct links and the relay
 
 - Your **client code** is your peer ID (8 letters, shown at the top of the main window). To fly together, one pilot gives their code to the other. The other pilot types it into the **Code to join** box and chooses **Join**. With three or more pilots, everyone joins the same person; once linked, the app introduces the rest to each other.
-- When someone joins you, the main window asks you to **Accept** or **Refuse**. Nothing is shared with them until you accept, and after a minute without an answer they are refused. Pilots introduced by someone already in the session are not asked about. Someone you refused can ask again after a minute.
 - The code is only an address. It is not itself a direct connection. When you choose Join, the app first tries a **direct** link for about 4 seconds:
   - both apps ask the server to introduce them;
   - then they punch through each other's router (UDP hole punching), with UPnP or NAT-PMP port mapping where the router allows it.
@@ -406,7 +458,7 @@ So when one pilot turns right, the other pilot’s aircraft turns right as well.
 4. Enjoy shared flight 🛫
 
 ## ✈️ Which aircraft are supported?
-You can find the list of supported aircraft directly on https://fscopilot.com/.
+See [Supported aircraft](#supported-aircraft) above. The profiles of the original FS Copilot are listed on https://fscopilot.com/.
 
 The list is always up to date and updates automatically.
 

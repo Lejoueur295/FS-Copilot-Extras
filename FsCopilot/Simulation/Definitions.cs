@@ -80,7 +80,7 @@ public class Definitions : IReadOnlyCollection<Definition>
         }
         catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
         {
-            Log.Information("[Definitions] Failed to load {Module} configuration", path);
+            Log.Warning("[Definitions] {Module} doesn't exist, its controls are not shared", path);
             node = DefinitionNode.Empty;
             return false;
         }
@@ -97,6 +97,9 @@ public class Definitions : IReadOnlyCollection<Definition>
         var shared = (cfg.Shared ?? [])
             .Where(m => !string.IsNullOrWhiteSpace(m.Get))
             .Select(m => new Definition(true, m.Get, m.Local ?? m.Set, m.Skp, m.Repair) { Local = !string.IsNullOrWhiteSpace(m.Local), Only = m.Only?.Trim().ToLowerInvariant(), Follow = m.Follow, Keys = m.Follow && !string.IsNullOrWhiteSpace(m.Keys) ? m.Keys.Trim() : null, Steps = m.Steps, Wait = m.Wait, Then = m.Then, Guard = m.Guard, When = m.When, Session = m.Session, Fix = Inputs(m.Fix), Pic = m.Pic, FlyingPic = m.Flying?.Trim().Equals("pic", StringComparison.OrdinalIgnoreCase) == true, Watch = m.Watch || m.Entry, Entry = m.Entry, Exact = m.Exact, Retype = m.Retype }).ToArray();
+        var passenger = (cfg.Passenger ?? [])
+            .Where(m => !string.IsNullOrWhiteSpace(m.Get))
+            .Select(m => new Definition(true, m.Get, m.Set, m.Skp) { Passenger = true }).ToArray();
         var ignore = (cfg.Ignore ?? []).Where(i => !string.IsNullOrWhiteSpace(i)).Select(i => i.Trim()).ToArray();
         var pointer = (cfg.Pointer ?? []).Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p.Trim()).ToArray();
         var notes = (cfg.Notes ?? []).Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n.Trim()).ToArray();
@@ -110,7 +113,8 @@ public class Definitions : IReadOnlyCollection<Definition>
             .Select(def => def.child)
             .ToArray(), master, shared, ignore, pointer, notes)
         {
-            Match = (cfg.Match ?? []).Where(m => !string.IsNullOrWhiteSpace(m)).Select(m => m.Trim()).ToArray()
+            Match = (cfg.Match ?? []).Where(m => !string.IsNullOrWhiteSpace(m)).Select(m => m.Trim()).ToArray(),
+            Passenger = passenger
         };
         return true;
     }
@@ -130,6 +134,10 @@ public class Definitions : IReadOnlyCollection<Definition>
         var pointer = new List<string>();
         var notes = new List<string>();
         Collect(node, master, shared, ignore, pointer, notes);
+        // Already shared: the same line, now open to passengers too. Two lines would write it twice.
+        foreach (var p in Passengers(node))
+            if (shared.Find(s => !s.Local && s.Get.Equals(p.Get, StringComparison.OrdinalIgnoreCase)) is { } line) line.Passenger = true;
+            else shared.Add(p);
         var simVars = master.Concat(shared).ToArray();
         if (node.Match.Length > 0)
             foreach (var def in simVars) def.LiveOnly = !Listed(node.Match, def.Get);
@@ -173,6 +181,8 @@ public class Definitions : IReadOnlyCollection<Definition>
         pointer.AddRange(node.Pointer);
     }
 
+    private static IEnumerable<Definition> Passengers(DefinitionNode node) => node.Include.SelectMany(Passengers).Concat(node.Passenger);
+
     private static DateTime? TryReadUpdatedUtc(string cfgFile)
     {
         var m = UpdatedRx.Match(cfgFile);
@@ -191,18 +201,23 @@ public class Definitions : IReadOnlyCollection<Definition>
         return null;
     }
 
-    public static Definitions Save(string name, byte[] file)
+    /// <returns>Null when it can't be read or written: the profile that was there stays.</returns>
+    public static Definitions? Save(string name, byte[] file)
     {
         try
         {
+            if (ParseConfig(new StreamReader(new MemoryStream(file)).ReadToEnd()) == null) throw new InvalidDataException("The profile is empty");
             var definitionsPath = Path.Combine([AppContext.BaseDirectory, "Definitions"]);
             if (!Directory.Exists(definitionsPath))
                 Directory.CreateDirectory(definitionsPath);
-            File.WriteAllBytes(Path.Combine([AppContext.BaseDirectory, "Definitions", $"{name}.yaml"]), file);
+            var path = Path.Combine([definitionsPath, $"{name}.yaml"]);
+            File.WriteAllBytes(path + ".new", file);
+            File.Move(path + ".new", path, overwrite: true);
         }
         catch (Exception e)
         {
             Log.Error(e, "[Definitions] Failed to save {Module} configuration", name);
+            return null;
         }
         return Load(name);
     }
@@ -217,6 +232,9 @@ public class Definitions : IReadOnlyCollection<Definition>
         public Link[]? Shared { get; set; } = [];
         [YamlMember(Alias = "master")]
         public Link[]? Master { get; set; } = [];
+        // Like shared:, and passengers may work these too (window blinds, cabin lights). Nothing else of theirs is sent.
+        [YamlMember(Alias = "passenger")]
+        public Link[]? Passenger { get; set; } = [];
         [YamlMember(Alias = "ignore")]
         public string[]? Ignore { get; set; } = [];
         // An instrument identifier takes every panel carrying it; add the url query
@@ -337,6 +355,7 @@ public record DefinitionNode(
     string[] Notes)
 {
     public string[] Match { get; init; } = [];
+    public Definition[] Passenger { get; init; } = [];
     public static readonly DefinitionNode Empty = new(string.Empty, [], [], [], [], [], []);
 }
 
@@ -349,6 +368,8 @@ public partial class Definition
     // The set: text as written in the profile.
     public string? SetText => _set;
     public bool Shared { get; init; }
+    // From passenger:, or listed there as well.
+    public bool Passenger { get; internal set; }
     // Not shared: SetText runs on this PC, with this PC's own value.
     public bool Local { get; init; }
     // With Local: pic, other, host or guest. Null: every PC.
@@ -503,6 +524,11 @@ public partial class Definition
     private static partial Regex WrittenRegex();
     public IEnumerable<string> Moves => Then == null ? [] : WrittenRegex().Matches(SetText + " " + Then).Select(m => m.Groups[1].Value.Trim()).Distinct();
 
+    // The buttons its set: presses, "1 (>L:X)".
+    [GeneratedRegex(@"(?<![\d.\-])1\s+\(>\s*(L:[^,)\s]+)")]
+    private static partial Regex PressedRegex();
+    public IEnumerable<string> Presses => PressedRegex().Matches(SetText ?? "").Select(m => m.Groups[1].Value);
+
     // True for a press-style entry (its set writes only when the value is 1, or similar): such values are never
     // resent or repaired, or a press would be repeated.
     public bool Conditional => _set != null && _set.Contains('?');
@@ -533,6 +559,7 @@ public partial class Definition
         }
         else
         {
+            if (value is string) return;      // text must not become part of a command
             var expression = Set(value, current ?? value);
             if (string.IsNullOrWhiteSpace(expression)) return;
             if (expression.Contains(">K:#"))

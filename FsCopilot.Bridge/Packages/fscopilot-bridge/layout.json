@@ -37,7 +37,7 @@
     },
     {
       "path": "html_ui/FsCopilot/hook.js",
-      "size": 89880,
+      "size": 90082,
       "date": 134431400405682112
     },
     {
@@ -52,7 +52,7 @@
     },
     {
       "path": "html_ui/FsCopilot/pointer.js",
-      "size": 49797,
+      "size": 53040,
       "date": 134431365218456901
     },
     {
@@ -67,8 +67,528 @@
     },
     {
       "path": "modules/FsCopilot.wasm",
-      "size": 389581,
+      "size": 389925,
       "date": 134430593929014826
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/model.crew1/crew_1.xml",
+      "size": 32768,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/model.crew1/model.cfg",
+      "size": 27,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/model.crew10/crew_10.xml",
+      "size": 32768,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/model.crew10/model.cfg",
+      "size": 28,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/model.crew11/crew_11.xml",
+      "size": 32768,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/model.crew11/model.cfg",
+      "size": 28,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/model.crew12/crew_12.xml",
+      "size": 32768,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/model.crew12/model.cfg",
+      "size": 28,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/model.crew2/crew_2.xml",
+      "size": 32768,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/model.crew2/model.cfg",
+      "size": 27,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/model.crew3/crew_3.xml",
+      "size": 32768,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/model.crew3/model.cfg",
+      "size": 27,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/model.crew4/crew_4.xml",
+      "size": 32768,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/model.crew4/model.cfg",
+      "size": 27,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/model.crew5/crew_5.xml",
+      "size": 32768,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/model.crew5/model.cfg",
+      "size": 27,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/model.crew6/crew_6.xml",
+      "size": 32768,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/model.crew6/model.cfg",
+      "size": 27,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/model.crew7/crew_7.xml",
+      "size": 32768,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/model.crew7/model.cfg",
+      "size": 27,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/model.crew8/crew_8.xml",
+      "size": 32768,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/model.crew8/model.cfg",
+      "size": 27,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/model.crew9/crew_9.xml",
+      "size": 32768,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/model.crew9/model.cfg",
+      "size": 27,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/sim.cfg",
+      "size": 86525,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F01_africannorth/texture.cfg",
+      "size": 26845,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F01_asiannorth/texture.cfg",
+      "size": 26843,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F01_asiansouth/texture.cfg",
+      "size": 26843,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F01_austronesian/texture.cfg",
+      "size": 26845,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F01_brazilian/texture.cfg",
+      "size": 26842,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F01_caucasian/texture.cfg",
+      "size": 26842,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F01_caucasianeast/texture.cfg",
+      "size": 26846,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F01_grey/texture.cfg",
+      "size": 26836,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F01_japanese/texture.cfg",
+      "size": 26841,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F01_mongolian/texture.cfg",
+      "size": 26842,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F01_nordic/texture.cfg",
+      "size": 26839,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F01_oceanian/texture.cfg",
+      "size": 26841,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F02_africannorth/texture.cfg",
+      "size": 26845,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F02_asiannorth/texture.cfg",
+      "size": 26843,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F02_asiansouth/texture.cfg",
+      "size": 26843,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F02_austronesian/texture.cfg",
+      "size": 26845,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F02_caucasian/texture.cfg",
+      "size": 26842,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F02_hispanic/texture.cfg",
+      "size": 26841,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F02_indian/texture.cfg",
+      "size": 26839,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F02_japanese/texture.cfg",
+      "size": 26841,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F02_latinonative/texture.cfg",
+      "size": 26845,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F02_metis/texture.cfg",
+      "size": 26838,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F02_mongolian/texture.cfg",
+      "size": 26842,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F02_oceanian/texture.cfg",
+      "size": 26841,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F03_austronesian/texture.cfg",
+      "size": 26845,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F03_brazilian/texture.cfg",
+      "size": 26842,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F03_hispanic/texture.cfg",
+      "size": 26841,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F03_indian/texture.cfg",
+      "size": 26839,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F03_metis/texture.cfg",
+      "size": 26838,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F03_oceanian/texture.cfg",
+      "size": 26841,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F03_papouasian/texture.cfg",
+      "size": 26843,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F04_africaneast/texture.cfg",
+      "size": 26844,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F04_afroamerican/texture.cfg",
+      "size": 26845,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F04_brazilian/texture.cfg",
+      "size": 26842,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F04_papouasian/texture.cfg",
+      "size": 26843,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F05_africaneast/texture.cfg",
+      "size": 26844,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.F05_africanwest/texture.cfg",
+      "size": 26844,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M01_asiannorth/texture.cfg",
+      "size": 26843,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M01_austronesian/texture.cfg",
+      "size": 26845,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M01_caucasianeast/texture.cfg",
+      "size": 26846,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M01_grey/texture.cfg",
+      "size": 26836,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M01_japanese/texture.cfg",
+      "size": 26841,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M01_mongolian/texture.cfg",
+      "size": 26842,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M01_nordic/texture.cfg",
+      "size": 26839,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M01_oceanian/texture.cfg",
+      "size": 26841,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M02_africannorth/texture.cfg",
+      "size": 26845,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M02_asiannorth/texture.cfg",
+      "size": 26843,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M02_asiansouth/texture.cfg",
+      "size": 26843,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M02_austronesian/texture.cfg",
+      "size": 26845,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M02_brazilian/texture.cfg",
+      "size": 26842,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M02_caucasian/texture.cfg",
+      "size": 26842,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M02_caucasianeast/texture.cfg",
+      "size": 26846,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M02_hispanic/texture.cfg",
+      "size": 26841,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M02_indian/texture.cfg",
+      "size": 26839,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M02_latinonative/texture.cfg",
+      "size": 26845,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M02_mongolian/texture.cfg",
+      "size": 26842,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M02_nordic/texture.cfg",
+      "size": 26839,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M02_oceanian/texture.cfg",
+      "size": 26841,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M03_africannorth/texture.cfg",
+      "size": 26845,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M03_asiansouth/texture.cfg",
+      "size": 26843,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M03_austronesian/texture.cfg",
+      "size": 26845,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M03_brazilian/texture.cfg",
+      "size": 26842,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M03_hispanic/texture.cfg",
+      "size": 26841,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M03_indian/texture.cfg",
+      "size": 26839,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M03_japanese/texture.cfg",
+      "size": 26841,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M03_latinonative/texture.cfg",
+      "size": 26845,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M03_metis/texture.cfg",
+      "size": 26838,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M03_oceanian/texture.cfg",
+      "size": 26841,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M03_papouasian/texture.cfg",
+      "size": 26843,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M04_africaneast/texture.cfg",
+      "size": 26844,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M04_africanwest/texture.cfg",
+      "size": 26844,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M04_brazilian/texture.cfg",
+      "size": 26842,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M04_indian/texture.cfg",
+      "size": 26839,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M04_oceanian/texture.cfg",
+      "size": 26841,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M04_papouasian/texture.cfg",
+      "size": 26843,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M05_africaneast/texture.cfg",
+      "size": 26844,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M05_africanwest/texture.cfg",
+      "size": 26844,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M05_afroamerican/texture.cfg",
+      "size": 26845,
+      "date": 134426076075472078
+    },
+    {
+      "path": "SimObjects/Humans/FSC_Crew/texture.M05_indian/texture.cfg",
+      "size": 26839,
+      "date": 134426076075472078
     }
   ]
 }

@@ -9,8 +9,8 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <RootNamespace>FsCopilot</RootNamespace>
         <ApplicationIcon>Assets/fscopilot.ico</ApplicationIcon>
-        <!-- apps read the 1st match on main as "min version for these profiles", so the old one has to stay first, on the same line -->
-        <!-- <Version>1.5.1</Version> --><Version>1.5.3</Version>
+        <!-- apps and the profile bot read this on main: older apps get no profiles from here. Raise it on main only with the release -->
+        <Version>1.5.3</Version>
 
         <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
         <Platforms>x64;AnyCPU</Platforms>
@@ -37,6 +37,8 @@
 
     <ItemGroup>
         <EmbeddedResource Include="Assets\connect.wav" />
+        <EmbeddedResource Include="Assets\avatar-parts.txt.gz" />
+        <EmbeddedResource Include="Assets\avatar-colors.txt" />
         <EmbeddedResource Include="Assets\disconnect.wav" />
     </ItemGroup>
 
