@@ -524,6 +524,10 @@ public sealed class CrewNetwork : INetwork, IDisposable
         ? _inner.Stream<TPacket>().Where(_ => !IsGuest)
         : _inner.Stream<TPacket>();
 
+    public IObservable<TPacket> Stream<TPacket>(Func<TPacket, bool> mine) => typeof(INotForPassengers).IsAssignableFrom(typeof(TPacket))
+        ? _inner.Stream(mine).Where(_ => !IsGuest)
+        : _inner.Stream(mine);
+
     public void ResetPacketLoss() => _inner.ResetPacketLoss();
 
     public void Dispose()

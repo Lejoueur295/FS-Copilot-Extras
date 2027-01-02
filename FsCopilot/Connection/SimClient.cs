@@ -641,9 +641,8 @@ public class SimClient : IDisposable
             var reqId = (REQ)Interlocked.Increment(ref _requestId);
 
             var consumer = _consumers[(Interlocked.Increment(ref _rrIndex) & int.MaxValue) % _consumers.Length];
-            var sub = consumer.SimObjectData.ObserveOn(TaskPoolScheduler.Default).Subscribe(e =>
+            var sub = consumer.SimObjectData.OnPool(e => (DEF)e.dwDefineID == defId).Subscribe(e =>
                 {
-                    if ((DEF)e.dwDefineID != defId) return;
                     if (e.dwData is { Length: > 0 }) observer.OnNext(e.dwData[0]);
                 },
                 observer.OnError,
@@ -722,9 +721,9 @@ public class SimClient : IDisposable
             var areaId = Area(area);
             var defId = (DEF)Interlocked.Increment(ref _defId);
             var reqId = (REQ)Interlocked.Increment(ref _requestId);
-            var sub = _consumer.SimClientData.ObserveOn(TaskPoolScheduler.Default).Subscribe(e =>
+            var sub = _consumer.SimClientData.OnPool(e => (DEF)e.dwDefineID == defId).Subscribe(e =>
                 {
-                    if ((DEF)e.dwDefineID != defId || e.dwData is not { Length: > 0 }) return;
+                    if (e.dwData is not { Length: > 0 }) return;
                     observer.OnNext(e.dwData[0] switch
                     {
                         AsDouble x => x.V, AsFloat x => (double)x.V, AsInt x => (double)x.V, AsByte x => x.V == 0 ? 0.0 : 1.0,
@@ -773,10 +772,9 @@ public class SimClient : IDisposable
         (IObservable<object>)_streams.GetOrAdd($"ClientVar_{datumName}", key => Observable.Create<object>(observer =>
         {
             var sub = _consumer.SimClientData
-                .ObserveOn(TaskPoolScheduler.Default)
                 .Where(e => (DEF)e.dwDefineID == _varWatchDefId && e.dwData is { Length: > 0 })
                 .Select(e => (VarMsg)e.dwData[0])
-                .Where(e => e.Name.Equals(datumName, StringComparison.InvariantCultureIgnoreCase))
+                .OnPool(e => e.Name.Equals(datumName, StringComparison.OrdinalIgnoreCase))
                 .Subscribe(e => { _watches.Answered(datumName); observer.OnNext(e.Value); },
                     observer.OnError,
                     observer.OnCompleted);
@@ -821,12 +819,8 @@ public class SimClient : IDisposable
             var groupId = (DEF)0;
 
             var consumer = _consumers[(Interlocked.Increment(ref _rrIndex) & int.MaxValue) % _consumers.Length];
-            var sub = consumer.SimEventData.ObserveOn(TaskPoolScheduler.Default).Subscribe(e =>
-                {
-                    if ((DEF)e.uGroupID != groupId) return;
-                    if ((DEF)e.uEventID != defId) return;
-                    observer.OnNext(e.dwData);
-                },
+            var sub = consumer.SimEventData.OnPool(e => (DEF)e.uGroupID == groupId && (DEF)e.uEventID == defId).Subscribe(
+                e => observer.OnNext(e.dwData),
                 observer.OnError,
                 observer.OnCompleted);
 

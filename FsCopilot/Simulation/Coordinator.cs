@@ -1212,7 +1212,7 @@ public class Coordinator : IDisposable
     }
 
     // What a passenger sends counts only for the lines the profile opens to them. Their own app keeps to that too.
-    private IObservable<Update> Updates() => _net.Stream<Update>().Where(u => !u.ByPassenger || OpenToPassengers(_all, u.Name));
+    private IObservable<Update> Updates(Func<Update, bool> mine) => _net.Stream<Update>(u => mine(u) && (!u.ByPassenger || OpenToPassengers(_all, u.Name)));
 
     internal static bool OpenToPassengers(IEnumerable<Definition> lines, string name) =>
         lines.Any(d => d.Passenger && d.Get.Equals(name, StringComparison.OrdinalIgnoreCase));
@@ -1319,7 +1319,7 @@ public class Coordinator : IDisposable
         _extraLinked = true;
         foreach (var name in ExtraAircraft.SharedValues.Where(n => !_gets.Contains(n)))
             AddLink(new Definition(true, name, null, null));
-        _cSubs.Add(Updates().Where(u => u.Name.StartsWith("L:A350K_KEYS_", StringComparison.OrdinalIgnoreCase)).Subscribe(PressTyped));
+        _cSubs.Add(Updates(u => u.Name.StartsWith("L:A350K_KEYS_", StringComparison.OrdinalIgnoreCase)).Subscribe(PressTyped));
     }
 
     private readonly Dictionary<string, int> _typedKeys = new(StringComparer.OrdinalIgnoreCase);
@@ -1827,7 +1827,7 @@ public class Coordinator : IDisposable
             Log.Information("[Coordinator] {Name}: moved here, so this pilot has it", def.Get);
             Say();
         }));
-        _cSubs.Add(Updates().Where(u => u.Name == turn || u.Name == def.Get).ObserveOn(Paced).Subscribe(u =>
+        _cSubs.Add(Updates(u => u.Name == turn || u.Name == def.Get).ObserveOn(Paced).Subscribe(u =>
         {
             if (Number(u.Value) is not { } value || !Live()) return;
             if (u.Name == def.Get) { lever.Heard(value, Environment.TickCount64); return; }
@@ -1924,7 +1924,7 @@ public class Coordinator : IDisposable
                 link.Value = value;
             }));
             if (AutopilotChange.Is(getVar))
-                _cSubs.Add(Updates().Where(u => u.Name == getVar).Subscribe(u => ApPeer(link, Number(u.Value) is not 0)));
+                _cSubs.Add(Updates(u => u.Name == getVar).Subscribe(u => ApPeer(link, Number(u.Value) is not 0)));
             return;
         }
 
@@ -2058,7 +2058,7 @@ public class Coordinator : IDisposable
 
         // A button's press and release that arrive together must not reach the aircraft in the same frame.
         var pace = !master && getVar.StartsWith("L:", StringComparison.Ordinal) ? new PressPace() : null;
-        var presses = Updates().Where(update => update.Name == getVar);
+        var presses = Updates(update => update.Name == getVar);
         // The autopilot's state comes instead. Until the first one did, the other PC may be on an older version
         // that only sends the press.
         if (AutopilotChange.IsButton(getVar))

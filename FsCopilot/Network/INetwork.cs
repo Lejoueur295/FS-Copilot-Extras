@@ -30,6 +30,9 @@ public interface INetwork
         where TCodec : IPacketCodec<TPacket>, new();
 
     IObservable<TPacket> Stream<TPacket>();
+
+    /// <summary>Only the packets <paramref name="mine"/> picks out. For many subscriptions to one kind of packet.</summary>
+    IObservable<TPacket> Stream<TPacket>(Func<TPacket, bool> mine) => Stream<TPacket>().Where(mine);
     
     void ResetPacketLoss();
 
