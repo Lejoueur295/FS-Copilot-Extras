@@ -11,7 +11,7 @@
             </DockPanel>
             <TextBlock Classes="Note"
                        TextWrapping="Wrap"
-                       Text="Talk to everybody in the session. ATC doesn't hear it. Wear a headset, or the others hear themselves." />
+                       Text="Talk to everybody in the session. ATC doesn't hear it. A headset sounds best." />
             <ComboBox x:Name="ModeBox"
                       HorizontalAlignment="Stretch"
                       AutomationProperties.Name="Intercom">
@@ -30,6 +30,22 @@
                            TextWrapping="Wrap"
                            VerticalAlignment="Center" />
             </DockPanel>
+            <StackPanel x:Name="DeviceRow"
+                        Spacing="4">
+                <TextBlock Classes="Note"
+                           Text="Microphone" />
+                <ComboBox x:Name="MicBox"
+                          HorizontalAlignment="Stretch"
+                          AutomationProperties.Name="Intercom microphone" />
+                <TextBlock Classes="Note"
+                           Text="Headphones or loudspeakers" />
+                <ComboBox x:Name="OutBox"
+                          HorizontalAlignment="Stretch"
+                          AutomationProperties.Name="Intercom headphones or loudspeakers" />
+                <CheckBox x:Name="EchoBox"
+                          Content="Take my loudspeakers out of my microphone"
+                          AutomationProperties.Name="Take my loudspeakers out of my microphone" />
+            </StackPanel>
             <StackPanel x:Name="LevelRow">
                 <TextBlock Classes="Note"
                            Text="Microphone opens: at a whisper … only when loud" />

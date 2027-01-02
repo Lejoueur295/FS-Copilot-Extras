@@ -174,9 +174,12 @@ public class IntercomTests
         public readonly Queue<float[]> Mic = new();
         public readonly List<float> Heard = [];
         private int _wants;
-        public void Open() { if (NoDevice) throw new InvalidOperationException("no device"); IsOpen = true; Opened++; Other = false; }
+        public string? Mic1, Out1, Was1, Was2;
+        public readonly Queue<float[]> Speaker = new();
+        public int ReadPlayed(float[] into) { if (!Speaker.TryDequeue(out var f)) return 0; f.CopyTo(into, 0); return f.Length; }
+        public void Open(string? mic, string? output) { (Was1, Was2) = (Mic1, Out1) = (mic, output); if (NoDevice) throw new InvalidOperationException("no device"); IsOpen = true; Opened++; Other = false; }
         public void Close() => IsOpen = false;
-        public bool Moved() => Other;
+        public bool Moved(string? mic, string? output) => Other || mic != Was1 || output != Was2;
         public int Read(float[] into) { _wants = 1; if (!Mic.TryDequeue(out var f)) return 0; f.CopyTo(into, 0); return f.Length; }
         public bool Hungry => _wants > 0;
         public void Play(float[] frame) { _wants--; Heard.AddRange(frame); }
@@ -216,6 +219,51 @@ public class IntercomTests
         Assert.True(Hears(a, 1000) > 0.15 && Hears(a, 400) < 0.03);
         Assert.True(Hears(b, 400) > 0.15 && Hears(b, 1000) < 0.03);
         Assert.Equal([("A", true), ("B", true)], c.Intercom.Crew);
+    }
+
+    [Fact]
+    public void TheChosenDevicesAreOpenedAndAnotherChoiceCountsAtOnce()
+    {
+        var t = new Table();
+        Person a = new(t, "a"), b = new(t, "b");
+        a.Intercom.Mic = "headset";
+        Run(3, a, b);
+        Assert.Equal(("headset", null), (a.Sound.Mic1, a.Sound.Out1));
+        Assert.Equal((null, null), (b.Sound.Mic1, b.Sound.Out1));
+        a.Intercom.Output = "speakers"; Run(3, a, b);
+        Assert.Equal(("headset", "speakers"), (a.Sound.Mic1, a.Sound.Out1));
+        Assert.Equal(2, a.Sound.Opened); Assert.Equal(1, b.Sound.Opened);
+    }
+
+    [Fact]
+    public void AChosenDeviceThatIsGoneStaysInTheListAndSaysSo()
+    {
+        (string, string)[] there = [("1", "Headset"), ("2", "Webcam")];
+        Assert.Equal([null, "1", "2"], FsCopilot.Views.IntercomPanel.Choices(there, "2").Select(c => c.Id));
+        var gone = FsCopilot.Views.IntercomPanel.Choices(there, "3");
+        Assert.Equal("3", gone[^1].Id); Assert.Contains("isn't connected", gone[^1].Name);
+    }
+
+    [Theory]
+    [InlineData(true)] [InlineData(false)]
+    public void WhatTheLoudspeakersPlayDoesntGoBackToTheOthers(bool noEcho)
+    {
+        var t = new Table();
+        Person a = new(t, "a"), b = new(t, "b");
+        a.Intercom.NoEcho = noEcho;
+        Run(2, a, b);
+        // 6 s of something loud out of a's loudspeakers, 60 ms later in a's microphone.
+        var random = new Random(3);
+        var played = Enumerable.Range(0, 300).Select(_ => Enumerable.Range(0, Frame).Select(_ => (float)(random.NextDouble() - 0.5) * 0.5f).ToArray()).ToArray();
+        for (var i = 0; i < played.Length; i++)
+        {
+            a.Sound.Speaker.Enqueue(played[i]);
+            a.Sound.Mic.Enqueue(i < 3 ? new float[Frame] : played[i - 3].Select(x => x * 0.5f).ToArray());
+            Run(1, a, b);
+        }
+        var late = b.Sound.Heard.Skip(200 * Frame).Take(80 * Frame).ToArray();
+        var loud = Math.Sqrt(late.Sum(x => (double)x * x) / Math.Max(1, late.Length));
+        Assert.True(noEcho ? loud < 0.005 : loud > 0.03, $"{loud:0.0000}");
     }
 
     [Fact]

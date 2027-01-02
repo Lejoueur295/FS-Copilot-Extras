@@ -14,5 +14,9 @@
   `IntercomOn` says who has it on, again for whoever joins. It is as private as everything else the session sends.
 - **Each person has their own buffer and decoder** (60 ms; more than 300 ms behind, the oldest goes). Two at once are both heard.
 - **Output is filled as fast as the device empties it**, not by our own clock: the two drift apart in a long flight.
-- **Devices:** Windows' default communications microphone and default output, and it follows when those change. There is no
-  choice of devices in the app and no echo cancelling: with loudspeakers the others hear themselves.
+- **Devices:** the ones chosen in the tab, or Windows' default communications microphone and default output, and it follows when
+  those change. A chosen one that is unplugged: Windows' own until it is back.
+- **Echo (`EchoCanceller`):** the whole output is listened to (loopback), not only the intercom, so the simulator and ATC out of
+  the loudspeakers go too. A filter of 300 ms learns the room. A second one always keeps learning and takes over only when it has
+  proved better, so somebody who talks at the same time doesn't spoil it. It costs 20 ms, and nothing while nothing is played.
+  ATC's own microphone (AtcVoice) is another one and doesn't have this.

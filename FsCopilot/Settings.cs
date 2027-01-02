@@ -60,6 +60,11 @@ public sealed class Settings : IDisposable
     // Intercom: push-to-talk, written like ATC's. Empty: none chosen yet.
     public string? IntercomPtt { get; set; }
     public double IntercomVolume { get; set; } = 1.0;
+    // Intercom: the chosen devices. Empty: Windows' own.
+    public string? IntercomMic { get; set; }
+    public string? IntercomOutput { get; set; }
+    // Intercom: what the loudspeakers play is taken out of the microphone.
+    public bool IntercomNoEcho { get; set; } = true;
     // Intercom, open microphone: the loudness that opens it, in dB below full.
     public double IntercomOpensAt { get; set; } = -42;
     // CPDLC: the other pilot's aircraft gets BeyondATC's CPDLC messages too.

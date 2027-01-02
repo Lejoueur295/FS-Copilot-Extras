@@ -22,6 +22,8 @@ public sealed class Intercom : IDisposable
     private readonly Func<AtcVoice.Ptt, bool> _held;
     private readonly IntercomLine _line = new();
     private readonly VoiceGate _gate = new();
+    private readonly EchoCanceller _echo = new();
+    private volatile bool _another;
     private readonly CompositeDisposable _d = new();
     private readonly Lock _lock = new();
     private readonly Thread? _thread;
@@ -99,6 +101,13 @@ public sealed class Intercom : IDisposable
         set { if (_settings.Intercom == value) return; _settings.Intercom = value; _settings.Save(); Changed?.Invoke(); }
     }
 
+    /// <summary>The id of the chosen microphone and output. None: Windows' own.</summary>
+    public string? Mic { get => _settings.IntercomMic; set { _settings.IntercomMic = value; Chosen(); } }
+    public string? Output { get => _settings.IntercomOutput; set { _settings.IntercomOutput = value; Chosen(); } }
+    private void Chosen() { _settings.Save(); _another = true; Changed?.Invoke(); }
+
+    public bool NoEcho { get => _settings.IntercomNoEcho; set { _settings.IntercomNoEcho = value; _settings.Save(); } }
+
     public AtcVoice.Ptt Key => AtcVoice.Ptt.Parse(_settings.IntercomPtt, 0);
     private AtcVoice.Ptt AtcKey => AtcVoice.Ptt.Parse(_settings.AtcMyPtt, _settings.AtcPttKey);
 
@@ -138,7 +147,7 @@ public sealed class Intercom : IDisposable
             lock (_lock) { alone = _aboard.Count == 0; nobody = _on.Count == 0; }
             if (alone) return "Nobody else is in the session.";
             if (nobody) return "Nobody else has their intercom on.";
-            if (_failed) return "No microphone or no output. Check Windows' sound settings.";
+            if (_failed) return "No microphone or no output. Choose others, or check Windows' sound settings.";
             if (_talking) return "Talking to the crew…";
             return Mode == IntercomMode.PushToTalk ? $"Hold {Key.Name} to talk to the crew." : "Just talk: the microphone opens by itself.";
         }
@@ -169,24 +178,31 @@ public sealed class Intercom : IDisposable
         if (!_open)
         {
             if (now < _tryAt) return;
-            try { _sound.Open(); _open = true; _failed = false; _lookAt = now + Look; }
+            try { _another = false; _sound.Open(Mic, Output); _open = true; _failed = false; _lookAt = now + Look; }
             catch (Exception e)
             {
                 if (!_failed) Log.Warning("[Intercom] Could not open the sound: {Error}", e.Message);
                 Fail(); Show(); return;
             }
         }
-        else if (now >= _lookAt)
+        else if (_another || now >= _lookAt)
         {
-            _lookAt = now + Look;
-            if (_sound.Moved()) { Log.Information("[Intercom] Windows uses another sound device now"); Close(); return; }
+            _lookAt = now + Look; _another = false;
+            if (_sound.Moved(Mic, Output)) { Log.Information("[Intercom] Another sound device now"); Close(); return; }
         }
 
+        for (int n; (n = _sound.ReadPlayed(_read)) > 0;) _echo.Played(_read.AsSpan(0, n));
         for (int n; (n = _sound.Read(_read)) > 0;)
             for (var i = 0; i < n; i++)
             {
                 _frame[_fill++] = _read[i];
-                if (_fill == _frame.Length) { _fill = 0; Spoken(_frame); _frame = new float[IntercomLine.Frame]; }
+                if (_fill == _frame.Length) 
+                {
+                    _fill = 0;
+                    if (NoEcho) foreach (var clean in _echo.Clean(_frame)) Spoken(clean);
+                    else Spoken(_frame);
+                    _frame = new float[IntercomLine.Frame];
+                }
             }
 
         while (_sound.Hungry)
@@ -213,7 +229,7 @@ public sealed class Intercom : IDisposable
                 catch (Exception e) { Log.Debug(e, "[Intercom] Could not send a frame"); }
     }
 
-    private void Close() { _sound.Close(); _open = false; _talking = false; _fill = 0; _gate.Close(); }
+    private void Close() { _sound.Close(); _open = false; _talking = false; _fill = 0; _gate.Close(); _echo.Clear(); }
     private void Fail() { try { Close(); } catch { _open = false; } _failed = true; _tryAt = Environment.TickCount64 + Retry; }
 
     private void Tell(bool on)
