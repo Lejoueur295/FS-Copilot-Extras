@@ -2,18 +2,26 @@ namespace FsCopilot;
 
 using System.IO.Compression;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
 /// <summary>A newer version on GitHub. Zip is null when there's nothing we can install, only the page.</summary>
-public sealed record AppRelease(string Version, string Page, string? Zip = null, string? Sha256 = null, long Size = 0);
+public sealed record AppRelease(string Version, string Page, string? Zip = null, string? Sha256 = null, long Size = 0, string? Signature = null);
 
 /// <summary>
 /// New versions of the app come from our GitHub releases. Windows doesn't let a running program be replaced, so the new
 /// version, unpacked next to this one, copies itself over it once this one has closed (Finish).
 /// </summary>
-public sealed class AppUpdate(HttpClient http, string folder, string version)
+public sealed class AppUpdate(HttpClient http, string folder, string version, string signingKey = AppUpdate.SigningKey)
 {
+    /// <summary>
+    /// The public half of the key our releases are signed with, made by .github/sign-release.sh. With a key here, only a
+    /// release signed with the other half is installed, so GitHub alone can't bring in a program. Empty: no signature is
+    /// asked for.
+    /// </summary>
+    public const string SigningKey = "";
+
     public const string FinishArg = "--finish-update";
     private const string Exe = "FsCopilot.exe";
     private const string Backup = "Before the update";
@@ -76,14 +84,23 @@ public sealed class AppUpdate(HttpClient http, string folder, string version)
             if (newest.Number is null) return null;
 
             var found = new AppRelease(newest.Number.ToString(), newest.Json.GetProperty("html_url").GetString()!);
-            foreach (var asset in newest.Json.GetProperty("assets").EnumerateArray())
+            var assets = newest.Json.GetProperty("assets").EnumerateArray().ToList();
+            foreach (var asset in assets)
             {
                 // the app itself, not a test bridge or something else next to it
-                if (!Regex.IsMatch(asset.GetProperty("name").GetString() ?? "", @"^FS-Copilot-\d+(\.\d+)+\.zip$")) continue;
+                var name = asset.GetProperty("name").GetString() ?? "";
+                if (!Regex.IsMatch(name, @"^FS-Copilot-\d+(\.\d+)+\.zip$")) continue;
                 var url = asset.GetProperty("browser_download_url").GetString() ?? "";
                 var digest = asset.TryGetProperty("digest", out var d) ? d.GetString() ?? "" : "";
                 if (!url.StartsWith(Downloads, StringComparison.OrdinalIgnoreCase) || !digest.StartsWith("sha256:")) continue;
-                return found with { Zip = url, Sha256 = digest["sha256:".Length..], Size = asset.GetProperty("size").GetInt64() };
+                var signature = assets.Where(a => a.GetProperty("name").GetString() == name + ".sig")
+                    .Select(a => a.GetProperty("browser_download_url").GetString()).FirstOrDefault();
+                if (signingKey.Length > 0 && signature?.StartsWith(Downloads, StringComparison.OrdinalIgnoreCase) != true)
+                {
+                    Log.Warning("[Update] {File} isn't signed, so it isn't installed from here", name);
+                    continue;
+                }
+                return found with { Zip = url, Sha256 = digest["sha256:".Length..], Size = asset.GetProperty("size").GetInt64(), Signature = signature };
             }
             return found;
         }
@@ -124,6 +141,13 @@ public sealed class AppUpdate(HttpClient http, string folder, string version)
                 if (!Convert.ToHexString(hash.GetHashAndReset()).Equals(release.Sha256, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidDataException("The download isn't the file GitHub has");
             }
+            if (signingKey.Length > 0)
+            {
+                using var response = await http.GetAsync(release.Signature, ct);
+                response.EnsureSuccessStatusCode();
+                if (!Signed(signingKey, release.Version, release.Sha256!, await response.Content.ReadAsStringAsync(ct)))
+                    throw new InvalidDataException("The download isn't signed by us");
+            }
 
             // ExtractToDirectory refuses names that lead out of the folder
             var unpacked = Path.Combine(Staging, "new");
@@ -142,6 +166,19 @@ public sealed class AppUpdate(HttpClient http, string folder, string version)
             try { if (Directory.Exists(Staging)) Directory.Delete(Staging, true); } catch { }
             return false;
         }
+    }
+
+    /// <summary>The version is signed too: an old release can't be passed off as a new one.</summary>
+    internal static bool Signed(string key, string version, string sha256, string signature)
+    {
+        try
+        {
+            using var ecdsa = ECDsa.Create();
+            ecdsa.ImportSubjectPublicKeyInfo(Convert.FromBase64String(key), out _);
+            return ecdsa.VerifyData(Encoding.UTF8.GetBytes($"FS Copilot {version} {sha256.ToLowerInvariant()}"),
+                Convert.FromBase64String(signature.Trim()), HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence);
+        }
+        catch (Exception e) when (e is FormatException or CryptographicException) { return false; }
     }
 
     /// <summary>Last thing before the app goes: the new version waits for it to close and does the rest.</summary>

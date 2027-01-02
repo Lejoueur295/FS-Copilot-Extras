@@ -444,6 +444,8 @@ The project folder must not have a comma in its path.
 
 The GitHub Actions workflow (from ragerin) runs the tests, builds the app and the helper, and checks the bridge and the `Extras` files. The built bridge is in `FsCopilot.Bridge/Packages`, because its WASM module needs the MSFS SDK (source in `FsCopilot.Bridge.Wasm`). After changing a script in `PackageSources`, copy it to `Packages` and correct its size in `layout.json`. A `v*` tag publishes a release.
 
+`.github/sign-release.sh` makes a signing key and signs a release with it. Once its public half is in `AppUpdate.SigningKey`, the app only installs signed releases; for an unsigned one it only links to this page.
+
 
 ## 💡 How It Works
 
