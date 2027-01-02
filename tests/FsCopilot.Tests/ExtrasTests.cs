@@ -519,4 +519,29 @@ public class ExtrasTests
         }
         finally { Directory.Delete(folder, true); }
     }
+
+    [Fact]
+    public void ATabletCanKeepItsOptionsInTheSimulatorsStorage()
+    {
+        var a = Read("""
+            aircraft: xjet
+            screens: {private: [/settings], tabs: {screen: TAB, router: react, while: nav}}
+            session:
+              simbrief: {screens: TAB, stored: SB_ID, prefix: X_, event: SAID}
+              page_values:
+                screens: TAB
+                prefix: X_
+                event: SAID
+                stored: {UNIT: "true", ALIGN: REAL}
+            """);
+        Assert.Empty(a.Problems);
+        Assert.True(a.Screens!.Compares("TAB"));
+        Assert.Equal([new ExtraTabs("TAB", "", "nav", "react")], a.Screens.Tabs);
+        Assert.Equal(["stored:X_SB_ID"], a.Simbrief);
+        Assert.Equal([new ExtraField("TAB", "stored:X_SB_ID", "SAID", null, "X_"), new ExtraField("TAB", "stored:X_UNIT", "SAID", "true", "X_"),
+            new ExtraField("TAB", "stored:X_ALIGN", "SAID", "REAL", "X_")], a.Screens.Fields);
+        Assert.Single(Read("aircraft: xjet\nsession:\n  page_values:\n    screens: A\n    stored: {\"a b\": 1}").Problems);
+        Assert.Single(Read("aircraft: xjet\nsession:\n  page_values:\n    screens: A\n    stored: {A: }").Problems);
+        Assert.Single(Read("aircraft: xjet\nsession:\n  simbrief: {screens: A, stored: \"a;b\"}").Problems);
+    }
 }

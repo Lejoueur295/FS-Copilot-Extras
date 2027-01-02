@@ -104,7 +104,9 @@ sealed class Program
         }
         finally
         {
+            Quit.Within(TimeSpan.FromSeconds(3));
             Log.CloseAndFlush();
+            Quit.Now();
         }
     }
 
@@ -158,7 +160,7 @@ sealed class Program
                     services.AddSingleton(new SimTraffic(!isDev ? "FS Copilot (Traffic)" : "FS Copilot DEV (Traffic)"));
                     services.AddSingleton<SetupViewModel>();
                     services.AddSingleton<LoginViewModel>();
-                    services.AddSingleton(new Updater("http://p2p.fscopilot.com:2320"));
+                    services.AddSingleton(new Updater("https://p2p.fscopilot.com"));
                     services.AddSingleton(new AppUpdate(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, AppContext.BaseDirectory, App.Version));
                     services.AddSingleton(new GitHubProfiles(new HttpClient { Timeout = TimeSpan.FromSeconds(15) }, AppContext.BaseDirectory, App.Version));
 

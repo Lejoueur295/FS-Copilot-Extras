@@ -15,7 +15,7 @@
 
 namespace
 {
-constexpr auto k_version = "1.4.3";
+constexpr auto k_version = "1.4.4";
 
 enum : DWORD // NOLINT(performance-enum-size)
 {
@@ -689,9 +689,10 @@ void interpolate(const double now)
     // The buffer runs first: it also takes in a sample that was waiting to be added.
     if (phys_buf.interpolate(render_t, p, fsc::interp::physics))
     {
-        if (phys_buf.last_two(a, b) && render_t > b->t_local && render_t - b->t_local <= k_max_extrap_sec &&
-            b->t_local - a->t_local > 1e-3)
-            extrapolate_physics(a->value, b->value, b->t_local - a->t_local, render_t - b->t_local, p);
+        // After that long it waits where it got to. Back at the newest sample, it would jump backwards first.
+        if (phys_buf.last_two(a, b, k_min_rate_span_sec) && render_t > b->t_local && b->t_local - a->t_local > 1e-3)
+            extrapolate_physics(a->value, b->value, b->t_local - a->t_local,
+                                render_t - b->t_local < k_max_extrap_sec ? render_t - b->t_local : k_max_extrap_sec, p);
         apply_physics(p);
     }
 
@@ -710,13 +711,13 @@ void release_if_app_gone(const double now)
                             "0 (>K:FREEZE_ALTITUDE_SET) "
                             "0 (>K:FREEZE_ATTITUDE_SET)",
                             nullptr, nullptr, nullptr);
-    if (g_is_fenix)
-    {
-        if (frz_by_me)
-            centre_fenix_controls();
-        frz_by_me       = false;
-        has_latest_ctrl = false;
-    }
+    if (g_is_fenix && frz_by_me)
+        centre_fenix_controls();
+    // For every aircraft: left on, interpolate() kept putting it back at the last position every frame.
+    frz_by_me       = false;
+    has_latest_ctrl = false;
+    phys_buf.clear();
+    ctrl_buf.clear();
     g_active_control_state = 0;
     watcher.clear();
 }

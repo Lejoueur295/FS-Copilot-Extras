@@ -156,17 +156,9 @@ public sealed partial class Publisher(Discord discord, GitHubPage page, Func<Set
                 if (why is null) files.Add(file);
                 else log($"{file.Name} left alone: {why}");
             }
+            // Nothing is posted in that forum: what happened is in bot.log.
             if (files.Count > 0)
-            {
-                string? mine = null;
-                await Put(set, files, channel, (string)post["author"]!["id"]!, async text =>
-                {
-                    var body = Message(text);
-                    if (mine is null) body["message_reference"] = new JsonObject { ["message_id"] = id, ["fail_if_not_exists"] = false };
-                    var said = await discord.Send(mine is null ? HttpMethod.Post : HttpMethod.Patch, $"/channels/{channel}/messages" + (mine is null ? "" : "/" + mine), body);
-                    return mine = (string)said!["id"]!;
-                }, id, quiet: true, look: look);
-            }
+                await Put(set, files, channel, (string)post["author"]!["id"]!, text => { log($"Post {id}: {text}"); return Task.FromResult(id); }, id, quiet: true, look: look);
             Remember(id);
         }
         catch (Exception e) { log($"Post {id}: {e.Message}"); }

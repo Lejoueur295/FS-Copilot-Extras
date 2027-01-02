@@ -264,9 +264,21 @@ class Pointer {
     // choice.
     onPrivate(fn) { this._onPrivate = fn; }
 
+    // A tablet made with React Router: its pages can be private too (/settings), and a click says which was open.
+    useRoute(route) { this._route = route; }
+
+    static ownPage(own, path) { return own.some((p) => p.charAt(0) === '/' && (path === p || String(path).indexOf(p + '/') === 0)); }
+
     isPrivate(el) {
+        if (this._route && !this._route.on()) return true;    // switched off: everyone wakes their own
         const own = this._private || [];    // an id, or ".class"
         if (!own.length) return false;
+        if (this._route) {
+            if (Pointer.ownPage(own, this._route.get())) return true;
+            // The button that opens one counts as well, or the other tablet would go there too.
+            const a = el && el.closest && el.closest('a[href]');
+            if (a && Pointer.ownPage(own, a.getAttribute('href'))) return true;
+        }
         for (; el && el.nodeType === 1; el = el.parentElement) {
             if (el.id && own.indexOf(el.id) >= 0) return true;
             if (own.some((p) => p.charAt(0) === '.' && el.classList && el.classList.contains(p.slice(1)))) return true;
@@ -717,10 +729,12 @@ class Pointer {
 
     _withLine(x, line) {
         const open = this._kept ? this._kept.marks() : '';
-        if (!line && !open) return x;
+        const page = this._route ? this._route.get() : '';
+        if (!line && !open && !page) return x;
         let o = {};
         try { if (x) o = JSON.parse(x); } catch (e) { /* no description */ }
         if (open) o.g = open;
+        if (page) o.r = page;
         if (!line) {
             const s = JSON.stringify(o);
             return s.length <= Pointer.MAX_EXTRA ? s : x;
@@ -869,10 +883,28 @@ class Pointer {
         return true;
     }
 
+    // Made on another page of the tablet: that one is opened first. False: this pilot has a page of their own open, or
+    // the tablet off: the click isn't for it.
+    _onRoute(msg) {
+        let page = '';
+        try { page = JSON.parse(msg.x).r; } catch (e) { /* it doesn't say */ }
+        const here = this._route.get(), on = this._route.on();
+        if (on && (typeof page !== 'string' || !page || !here || page === here)) return true;
+        if (!on || Pointer.ownPage(this._private || [], here) || Pointer.ownPage(this._private || [], page)) {
+            this._stats.pageSkipped = (this._stats.pageSkipped || 0) + 1;
+            this._lastReplayEnd = Date.now();
+            this._report(msg, 'page');
+            return false;
+        }
+        this._route.open(page);
+        return true;
+    }
+
     // An MFD click made on another page: this MFD gets PAGE_WAIT_MS to go there by itself (the click before it may
     // just have changed the page), then it's put on that page. If it still doesn't show it, the click is skipped:
     // on another page it would press something else.
     _runWhenReady(msg) {
+        if (this._route && !this._onRoute(msg)) return;
         if (this._otherPages(msg)) return;
         if (this._pagesMatch(msg)) { this._run(msg); return; }
         this._busy = true;

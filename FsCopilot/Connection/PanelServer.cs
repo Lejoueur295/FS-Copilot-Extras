@@ -170,10 +170,12 @@ public sealed class PanelServer : IDisposable
     }));
 
     private readonly Subject<Unit> _touched = new();
+    private readonly Subject<(string Name, double Value)> _orders = new();
 
     // This pilot clicked a part of a display that isn't shared (Extras, private:), or sent it a route from the
     // tablet.
     public IObservable<Unit> Touched => _touched.AsObservable();
+    public IObservable<(string Name, double Value)> Orders => _orders.AsObservable();
 
     private readonly Subject<(string Key, string Json)> _displays = new();
 
@@ -487,6 +489,13 @@ public sealed class PanelServer : IDisposable
                 _fields.OnNext((field, value));
                 break;
 
+            case "order":
+                var order = json.String("name");
+                var amount = json.Double("value");
+                if (amount == 0 || !double.IsFinite(amount) || _extra?.Orders.Contains(order) != true) return;
+                _orders.OnNext((order, amount));
+                break;
+
             case "touched":
                 _touched.OnNext(Unit.Default);
                 break;
@@ -609,6 +618,9 @@ public sealed class PanelServer : IDisposable
         w.WriteStartArray("private");
         foreach (var id in x.Private) w.WriteStringValue(id);
         w.WriteEndArray();
+        w.WriteStartArray("orders");
+        foreach (var name in x.Orders) w.WriteStringValue(name);
+        w.WriteEndArray();
         w.WriteStartArray("fields");
         foreach (var f in x.Fields)
         {
@@ -616,6 +628,8 @@ public sealed class PanelServer : IDisposable
             w.WriteString("screen", f.Screen);
             w.WriteString("field", f.Field);
             if (f.Event != null) w.WriteString("event", f.Event);
+            if (f.None != null) w.WriteString("none", f.None);
+            if (f.Prefix != null) w.WriteString("prefix", f.Prefix);
             w.WriteEndObject();
         }
         w.WriteEndArray();

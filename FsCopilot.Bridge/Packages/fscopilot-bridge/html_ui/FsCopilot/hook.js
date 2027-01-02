@@ -407,6 +407,7 @@ class StorePages {
     constructor(pages) {
         this._pages = pages;
         this._sent = {};
+        this._shared = {};      // during a session: the last value of either pilot
         this._count = null;
         this._tries = 0;
         this._timer = setInterval(() => this._look(), 100);
@@ -466,8 +467,17 @@ class StorePages {
         this._pages.forEach((page) => {
             const v = this._value(page);
             const n = typeof v === 'number' ? v : -1;
-            if (this._sent[page.name] === n) return;
+            const was = this._sent[page.name], shared = this._shared[page.name];
+            if (was === n) return;
             this._sent[page.name] = n;
+            const live = window.__fscSync === 'live';
+            // Just there again (a tablet switched on starts with empty checklists): it takes what both had, or the
+            // other pilot's would be emptied too.
+            if (live && n >= 0 && was === -1 && shared >= 0 && shared !== n) {
+                try { this._put(page, shared); } catch (e) { console.warn('[FsCopilot] [Pages] ' + page.read + ': ' + e); }
+                if (this._sent[page.name] !== n) return;    // said by the change itself
+            }
+            if (live && n >= 0) this._shared[page.name] = n;
             SimVar.SetSimVarValue(page.name, 'number', n);
         });
     }
@@ -499,6 +509,7 @@ class StorePages {
             const to = Math.round(SimVar.GetSimVarValue(page.name + '_TO', 'number')) - 1;
             if (!(to >= 0)) return;
             SimVar.SetSimVarValue(page.name + '_TO', 'number', 0);
+            this._shared[page.name] = to;
             try { this._put(page, to); } catch (e) { console.warn('[FsCopilot] [Pages] ' + page.read + ': ' + e); }
         });
     }
@@ -521,6 +532,33 @@ class StorePages {
             if (this._value(page) === before) return;   // it goes no further
         }
     }
+}
+
+// The page a tablet made with React Router has open (/ground/fuel). Its history is found once, from the page's own parts.
+class ReactRoute {
+    static _history() {
+        if (ReactRoute._found) return ReactRoute._found;
+        if (Date.now() - (ReactRoute._at || 0) < 2000) return null;
+        ReactRoute._at = Date.now();
+        const root = [].find.call(document.querySelectorAll('*'), (el) => Object.keys(el).some((k) => k.indexOf('__reactContainer$') === 0));
+        if (!root) return null;
+        const wait = [root[Object.keys(root).find((k) => k.indexOf('__reactContainer$') === 0)]];
+        for (let n = 0; wait.length && n < 20000; n++) {
+            const f = wait.shift();
+            if (!f) continue;
+            const p = f.memoizedProps, h = p && (p.history || (p.value && p.value.history));
+            if (h && h.location && typeof h.location.pathname === 'string' && typeof h.push === 'function') return ReactRoute._found = h;
+            wait.push(f.child, f.sibling);
+        }
+        return null;
+    }
+
+    static get() { const h = ReactRoute._history(); return h ? h.location.pathname : ''; }
+
+    // while: what the page only has with the tablet switched on.
+    static on() { return !ReactRoute.shown || !!document.querySelector(ReactRoute.shown); }
+
+    static open(path) { const h = ReactRoute._history(); if (h && h.location.pathname !== path) h.push(path); }
 }
 
 // A display that takes the real keyboard itself and passes the typed line on to the other displays with an event.
@@ -754,6 +792,43 @@ class PageValue {
 PageValue.PATH = /^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)+$/;
 PageValue.EMPTY = ['NONE', 'NULL', 'none', 'null', 'undefined'];
 
+// Variables a page orders something with (L:B747_SETUP_GO). The aircraft clears them in the same frame, so nobody outside
+// sees them: taken where the page writes them.
+class TabletOrders {
+    static watch(names, tell) {
+        TabletOrders._names = names;
+        TabletOrders._tell = tell;
+        if (TabletOrders._on || !names.length || typeof SimVar === 'undefined' || !SimVar.SetSimVarValue) return;
+        TabletOrders._on = true;
+        const set = SimVar.SetSimVarValue;
+        SimVar.SetSimVarValue = function (name, unit, value) {
+            const done = set.apply(this, arguments);
+            try { if (TabletOrders._names.indexOf(name) >= 0 && Number(value)) TabletOrders._tell(name, Number(value)); } catch (e) { /* the aircraft's own call goes first */ }
+            return done;
+        };
+    }
+}
+
+// An option a tablet keeps in the simulator's own storage (GetStoredData). Never set there: the default from the Extras
+// file counts. The aircraft's displays hear of a change on the event they use among themselves.
+class StoredValue {
+    constructor(field, setup) { this._key = field.slice(7); this._setup = setup || {}; }
+
+    get raw() { try { return String(GetStoredData(this._key) || ''); } catch (e) { return ''; } }
+
+    get value() { return this.raw || this._setup.none || ''; }
+
+    // say: tell the aircraft either way. At the end another screen may have put the value back already, without the event.
+    put(value, say) {
+        if (this.raw === value && !say) return;
+        try { SetStoredData(this._key, value); } catch (e) { return; }
+        const event = this._setup.event, before = this._setup.prefix || '';
+        if (!event) return;
+        StoredValue._bus = StoredValue._bus || RegisterViewListener('JS_LISTENER_SIMVARS', null, true);
+        StoredValue._bus.triggerToAllSubscribers(event, this._key.indexOf(before) === 0 ? this._key.slice(before.length) : this._key, value || this._setup.none || '');
+    }
+}
+
 // Text fields that hold the pilot in control's text on both PCs during a session (the SimBrief ID). The own text
 // is kept in the simulator's own storage before the other one goes in, and put back when the session ends, or the
 // next time the aircraft loads if the simulator closed first. The text is never logged.
@@ -769,10 +844,11 @@ class SessionFields {
         this._timer = setInterval(() => this._look(), 1000);
     }
 
-    configure(fields, events) { this._fields = fields; this._events = events || {}; }
+    configure(fields, events, setups) { this._fields = fields; this._events = events || {}; this._setups = setups || {}; }
 
     // The box, or the place in the page's script, null while the page has none.
     _box_(name) {
+        if (name.indexOf('stored:') === 0) return new StoredValue(name, (this._setups || {})[name]);
         if (PageValue.is(name)) { const v = new PageValue(name, (this._events || {})[name]); return v.here ? v : null; }
         if (name.indexOf('label:') === 0) return SessionFields._labelled(name.slice(6));
         return Pointer.textField(document.getElementById(name));
@@ -795,7 +871,7 @@ class SessionFields {
     static _keep(all) { try { SetStoredData(SessionFields.KEY, JSON.stringify(all)); } catch (e) { /* no storage here */ } }
 
     static _put(el, value) {
-        if (el instanceof PageValue) { el.put(value); return; }
+        if (el instanceof PageValue || el instanceof StoredValue) { el.put(value); return; }
         if (el.value === value) return;
         const d = Object.getOwnPropertyDescriptor(el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, 'value');
         if (d && d.set) d.set.call(el, value); else el.value = value;
@@ -824,7 +900,7 @@ class SessionFields {
             if (el instanceof PageValue) this._own[name] = el.raw;   // the page saves nothing, so nothing to keep for later
             else {
                 const kept = SessionFields._kept();
-                if (!Object.prototype.hasOwnProperty.call(kept, name)) { kept[name] = el.value; SessionFields._keep(kept); }
+                if (!Object.prototype.hasOwnProperty.call(kept, name)) { kept[name] = el instanceof StoredValue ? el.raw : el.value; SessionFields._keep(kept); }
                 this._own[name] = kept[name];
             }
         }
@@ -851,7 +927,7 @@ class SessionFields {
         Object.keys(all).forEach((name) => {
             const el = this._box_(name);
             if (!el) { left = !PageValue.is(name) || left; return; }
-            SessionFields._put(el, all[name]);
+            if (el instanceof StoredValue) el.put(all[name], true); else SessionFields._put(el, all[name]);
             delete kept[name];
         });
         this._own = {};
@@ -1621,12 +1697,16 @@ class Hook {
         const here = (screen) => screen === this.key || screen === this.key.split('|')[0];
         if (this._pointer) this._pointer.setPrivate(msg.private || []);
         if (this._pointer) this._pointer.openFields(!!msg.avionics);
+        const route = (msg.tabs || []).filter((t) => here(t.screen) && t.router === 'react')[0];
+        if (route) ReactRoute.shown = route.on || '';
+        if (this._pointer) this._pointer.useRoute(route ? ReactRoute : null);
         this._clicksKnowPages();
 
         const lines = msg.keyboard && this._pointer && (msg.keyboard.fields || []).some(here) ? msg.keyboard : null;
         if (this._line && (!lines || this._line._pointer !== this._pointer)) { this._line.stop(); this._line = null; }
         if (lines && !this._line) this._line = new OwnLine(lines, this._pointer);
 
+        TabletOrders.watch(msg.orders || [], (name, value) => { if (this._sync === 'live') channel.send({t: 'order', name: name, value: value}); });
         const typed = msg.keyboard && msg.keyboard.screen && here(msg.keyboard.screen) ? msg.keyboard : null;
         const text = JSON.stringify(typed);
         if (text !== this._typedText) {
@@ -1637,7 +1717,8 @@ class Hook {
 
         const same = {
             tabs: (msg.tabs || []).filter((t) => here(t.screen)),
-            avionics: msg.avionics && here(msg.avionics.screen) ? msg.avionics : null
+            avionics: msg.avionics && here(msg.avionics.screen) ? msg.avionics : null,
+            own: msg.private || []
         };
         const sameText = same.tabs.length || same.avionics ? JSON.stringify(same) : '';
         if (sameText !== (this._sameText || '')) {
@@ -1653,9 +1734,10 @@ class Hook {
         const mine = (msg.fields || []).filter((f) => here(f.screen));
         const fields = mine.map((f) => f.field);
         const events = {};
-        mine.forEach((f) => { if (f.event) events[f.field] = f.event; });
+        const setups = {};
+        mine.forEach((f) => { if (f.event) events[f.field] = f.event; setups[f.field] = f; });
         if (fields.length && !this._fields) this._fields = new SessionFields((f, v) => channel.send({t: 'field', field: f, value: v}));
-        if (this._fields) this._fields.configure(fields, events);
+        if (this._fields) this._fields.configure(fields, events, setups);
     }
 
     // A tablet without the helper's keyboard: what is typed into its text fields goes across key by key.

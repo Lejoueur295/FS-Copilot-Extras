@@ -48,6 +48,7 @@ public sealed class HoppieSync : IDisposable
     private readonly Dictionary<string, Box> _boxes = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<TcpListener> _listeners = [];
     private X509Certificate2? _cert;
+    internal static Func<X509Certificate2> Trusted = HoppieRedirect.Certificate;   // tests must not touch Windows' store
     private IPAddress _address = KnownAddress;
     private readonly ConcurrentDictionary<string, byte> _callsigns = new(StringComparer.OrdinalIgnoreCase);   // this PC's aircraft used them
     private volatile string _logon = "";
@@ -112,7 +113,8 @@ public sealed class HoppieSync : IDisposable
             _refused = _used = false;
             Volatile.Write(ref _refusals, 0);
         }));
-        _d.Add(Observable.Interval(TimeSpan.FromSeconds(2)).StartWith(0L).Subscribe(_ => Check()));
+        // The first one too on a pool thread: Start waits for DNS and for Windows' questions, and this is the window's thread.
+        _d.Add(Observable.Timer(TimeSpan.Zero, TimeSpan.FromSeconds(2)).Subscribe(_ => Check()));
     }
 
     // The box was ticked again: Windows' question may come again too.
@@ -171,7 +173,7 @@ public sealed class HoppieSync : IDisposable
         try
         {
             _ = RealAddress(CancellationToken.None).GetAwaiter().GetResult();   // before the redirect
-            _cert ??= HoppieRedirect.Certificate();
+            _cert ??= Trusted();
             StartServers();
             if (!_redirect.StartHelper()) { _declined = true; StopServers(); return; }
             _redirect.Set(true);
@@ -198,7 +200,7 @@ public sealed class HoppieSync : IDisposable
     {
         try
         {
-            var found = (await Dns.GetHostAddressesAsync(HoppieRedirect.Host, AddressFamily.InterNetwork, ct)).FirstOrDefault(a => !IPAddress.IsLoopback(a));
+            var found = (await Dns.GetHostAddressesAsync(HoppieRedirect.Host, AddressFamily.InterNetwork, ct).ConfigureAwait(false)).FirstOrDefault(a => !IPAddress.IsLoopback(a));
             if (found != null) _address = found;
         }
         catch { /* the last known one */ }

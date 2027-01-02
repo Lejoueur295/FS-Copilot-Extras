@@ -43,46 +43,8 @@ public class App : Application
             A350.A350Helper.Start();
             desktop.Exit += (_, _) =>
             {
-                // First, while everything still runs: this pilot's own aircraft options go back before the app
-                // does.
-                Locator.Current.GetService<Coordinator>()?.RestoreAtExit();
-                // The helper puts this pilot's own Fenix settings back once the app is gone.
-                Locator.Current.GetService<FenixSidestickCoordinator>()?.Dispose();
-                Locator.Current.GetService<FenixSyncHelper>()?.Dispose();
-                _appCts.Cancel();
-                A350.A350Helper.Stop();
-
-                // Before the sockets drop, so panels can tell a quit from a crash.
-                Locator.Current.GetService<PanelServer>()?.Shutdown();
-
-                Locator.Current.GetService<ShareSwitch>()?.StopAll();
-                Locator.Current.GetService<ViewModels.ShareViewModel>()?.Dispose();
-                Locator.Current.GetService<Audio.AtcHost>()?.Dispose();
-                Locator.Current.GetService<Audio.AtcReceiver>()?.Dispose();
-                Locator.Current.GetService<GsxSync>()?.Dispose();
-                Locator.Current.GetService<Audio.AtcVoice>()?.Dispose();
-                Locator.Current.GetService<CpdlcSync>()?.Dispose();
-                Locator.Current.GetService<HoppieSync>()?.Dispose();
-                Locator.Current.GetService<JetwaySync>()?.Dispose();
-
-                var net = Locator.Current.GetService<INetwork>();
-                net?.Disconnect();
-                net?.DrainDisconnect(DisconnectGrace);
-
-                Locator.Current.GetService<MasterSwitch>()?.TakeControl();
-                // Closing the traffic connection removes every AI object it created.
-                Locator.Current.GetService<SimTraffic>()?.Dispose();
-                Locator.Current.GetService<Settings>()?.Dispose();
-
-                if (Locator.Current.GetService<AppUpdate>() is { } update && update.InstallNow(RestartRequested, AppUpdate.SimRunning))
-                {
-                    update.StartAgain |= RestartRequested;
-                    try { update.Launch(StartArgs(desktop.Args ?? [])); return; }
-                    catch (Exception e) { Log.Error(e, "[Update] The new version didn't start"); }
-                    if (!update.StartAgain) return;
-                    RestartRequested = true;
-                }
-                if (RestartRequested) Restart(desktop.Args ?? []);
+                Quit.Within(TimeSpan.FromSeconds(15));   // longer than all steps together can take
+                Leave(desktop.Args ?? []);
             };
 
             Accessibility.TextEcho.Install();
@@ -162,8 +124,61 @@ public class App : Application
     private static IEnumerable<string> StartArgs(string[] args) =>
         args.Where(a => !a.Equals(SkipSettingsArg, StringComparison.OrdinalIgnoreCase)).Append(SkipSettingsArg);
 
-    private static void CreateWindow(IClassicDesktopStyleApplicationLifetime desktop, bool dev)
+    // True once the main window was asked for. Before that (login or setup window closed) the session's parts don't exist.
+    internal bool _session;
+
+    internal void Leave(string[] args)
     {
+        var quit = new Quit(TimeSpan.FromSeconds(7));
+        var limit = TimeSpan.FromSeconds(1.5);
+        // Asked for here, a part that isn't there would be made first: a whole session, connected to the sim, for an app
+        // that is closing.
+        void Part<T>(string name, Action<T> work) where T : class
+        {
+            if (_session) quit.Step(name, limit, () => { if (Locator.Current.GetService<T>() is { } part) work(part); });
+        }
+
+        // First, while everything still runs: this pilot's own aircraft options go back before the app does.
+        if (_session) quit.Step("Own options", TimeSpan.FromSeconds(3.5), () => Locator.Current.GetService<Coordinator>()?.RestoreAtExit());
+        // The helper puts this pilot's own Fenix settings back once the app is gone.
+        Part<FenixSidestickCoordinator>("Sidestick", x => x.Dispose());
+        Part<FenixSyncHelper>("Fenix helper", x => x.Dispose());
+        quit.Step("Updates", limit, _appCts.Cancel);
+        quit.Step("A350 helper", limit, A350.A350Helper.Stop);
+
+        // Before the sockets drop, so panels can tell a quit from a crash.
+        quit.Step("Panels", limit, () => Locator.Current.GetService<PanelServer>()?.Shutdown());
+
+        Part<ShareSwitch>("Sharing", x => x.StopAll());
+        Part<ShareViewModel>("Sharing card", x => x.Dispose());
+        Part<Audio.AtcHost>("ATC capture", x => x.Dispose());
+        Part<Audio.AtcReceiver>("ATC playback", x => x.Dispose());
+        Part<GsxSync>("GSX", x => x.Dispose());
+        Part<Audio.AtcVoice>("ATC voice", x => x.Dispose());
+        Part<CpdlcSync>("CPDLC", x => x.Dispose());
+        Part<HoppieSync>("Hoppie", x => x.Dispose());   // its helper restores the hosts file, also when this process was ended
+        Part<JetwaySync>("Jetways", x => x.Dispose());
+        Part<INetwork>("Network", x => { x.Disconnect(); x.DrainDisconnect(DisconnectGrace); });
+        Part<MasterSwitch>("Control", x => x.TakeControl());
+
+        // Closing the traffic connection removes every AI object it created.
+        quit.Step("Traffic", TimeSpan.FromSeconds(2.5), () => Locator.Current.GetService<SimTraffic>()?.Dispose());
+        quit.Step("Settings", limit, () => Locator.Current.GetService<Settings>()?.Dispose());
+
+        if (Locator.Current.GetService<AppUpdate>() is { } update && update.InstallNow(RestartRequested, AppUpdate.SimRunning))
+        {
+            update.StartAgain |= RestartRequested;
+            try { update.Launch(StartArgs(args)); return; }
+            catch (Exception e) { Log.Error(e, "[Update] The new version didn't start"); }
+            if (!update.StartAgain) return;
+            RestartRequested = true;
+        }
+        if (RestartRequested) Restart(args);
+    }
+
+    private void CreateWindow(IClassicDesktopStyleApplicationLifetime desktop, bool dev)
+    {
+        _session = true;
         var window = desktop.MainWindow = !dev 
             ? new MainWindow { DataContext = Locator.Current.GetService<MainViewModel>() }
             : new DevelopWindow { DataContext = Locator.Current.GetService<DevelopViewModel>() };

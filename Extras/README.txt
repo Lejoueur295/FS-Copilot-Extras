@@ -115,6 +115,9 @@ WHAT YOU CAN PUT IN IT (leave out what the aircraft doesn't have)
     private:         Parts of a tablet each pilot keeps to themselves, by their id in the page, or by a class with a dot:
                      [settings, .plan-list]. Clicks and typing there are not shared; what they change on a display
                      that is compared (avionics:) still goes to the other pilot.
+                     With router: react under tabs:, a page of the tablet too: [/settings]
+    orders:          L: variables a tablet orders something with and the aircraft clears at once (the other pilot never
+                     gets them): [L:B747_SETUP_GO]. Each one needs its line in the profile too.
     keyboard:        For an aircraft whose displays tell each other the typed line with an event.
       text:          That event's name.
       enter:         The cockpit's own ENTER key: H:NAME. More than one: [H:NAME_1, H:NAME_2]
@@ -129,6 +132,8 @@ WHAT YOU CAN PUT IN IT (leave out what the aircraft doesn't have)
       lit:           The class the lit one has.
       router:        Instead of those two, for an FMC made with the simulator's avionics framework: where its element keeps
                      the pages (fsInstrument.router). The same page is then open on both PCs, the keys stay in the profile.
+                     react for a tablet made with React Router. while: then is something the page only has when
+                     the tablet is on (nav): switched off, it takes no clicks and sends none.
     avionics:        For displays made with the simulator's own avionics framework (the Garmin and Honeywell displays of
                      many aircraft; their scripts talk of "msfs-sdk" or "wt.eb.evt"). They tell each other everything, so
                      what they hold is compared on both PCs, whatever page is open: a second after somebody touched them,
@@ -162,6 +167,10 @@ WHAT YOU CAN PUT IN IT (leave out what the aircraft doesn't have)
     - screens:       The tablets.
       values:        Where they stand: [Settings.weight_unit]
       event:         What the page tells its own parts when an option has changed, so they show it at once. May be left out.
+      stored:        Instead of values:, for options kept in the simulator's own storage (SetStoredData). A line each:
+                     NAME: what it is when the pilot never set it. All in the FlyByWire A320. It works for the SimBrief ID
+                     too, with only the name.
+      prefix:        What the names start with in the storage, but not in the event: A32NX_
     settings:        The aircraft's options (kg or lb, alignment time, ...): a list of their variables, L:NAME.
                      Leave out what is personal: volumes, brightness, seat, accounts.
                      Some values must not go to the other pilot? Write that one in two lines:

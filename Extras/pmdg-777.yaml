@@ -32,8 +32,13 @@ controls:
 levers: ["A:GENERAL ENG THROTTLE LEVER POSITION:1", "A:GENERAL ENG THROTTLE LEVER POSITION:2"]
 levers_driven: L:switch_2071_a  # A/T light, so we know when the A/T moves the levers
 
-# just the 2 tablets, you can't click the other screens
+# The tablets, and the displays with the pink cursor (checklist, COMM). No variable for that one, so it's the mouse.
+# The lights are the ones under LWR CTR and INBD next to the touchpads
 screens:
+  wasm:
+    - {gauge: DU_Lower, follow: yes, captain: L:switch_487_a, first_officer: L:switch_492_a}
+    - {gauge: DU_LeftInboard, follow: yes, captain: L:switch_486_a}
+    - {gauge: DU_RightInboard, follow: yes, first_officer: L:switch_493_a}
   mouse:
     - PMDGTablet|ca
     - PMDGTablet|fo

@@ -191,8 +191,8 @@ public partial class MainWindow : Window
             HoppieBox.IsChecked = hs.HoppieShare;
             HoppieBox.IsCheckedChanged += (_, _) => { hs.HoppieShare = HoppieBox.IsChecked == true; hs.Save(); hoppie.Switched(); };
             void ShowHoppie(string t) => Avalonia.Threading.Dispatcher.UIThread.Post(() => HoppieStatus.Text = t);
-            ShowHoppie(hoppie.LastStatus);
             hoppie.Status += ShowHoppie;
+            ShowHoppie(hoppie.LastStatus);
         }
 
         // iniBuilds jetways (in the GSX card).

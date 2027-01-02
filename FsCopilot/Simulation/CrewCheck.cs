@@ -9,7 +9,7 @@ using Network;
 public sealed class CrewCheck : IDisposable
 {
     // Raised by one for every build handed to the co-pilot.
-    public const int Build = 52;
+    public const int Build = 54;
 
     private readonly CompositeDisposable _d = new();
     private readonly INetwork _net;

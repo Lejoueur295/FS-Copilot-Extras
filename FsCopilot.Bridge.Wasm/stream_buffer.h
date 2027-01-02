@@ -11,7 +11,7 @@ template <typename T> class stream_buffer
 {
   public:
     /// Another aircraft: its own sample spacing, and nothing left of the last one.
-    /// keep_playing: a frame that takes in a waiting sample still plays a position (Fenix bridge 1.2).
+    /// keep_playing: a sample that was waiting is dropped when a newer one comes (Fenix bridge 1.2).
     void reset(const double min_interval, const bool keep_playing)
     {
         keep_playing_ = keep_playing;
@@ -51,9 +51,9 @@ template <typename T> class stream_buffer
         {
             if (pending_.t_local >= buf_[n - 1].t_local)
             {
+                // Taken in once, and this frame still plays a position. It used to be added again every frame, with
+                // nothing played until the next one came: the aircraft stopped and jumped at every short gap.
                 buf_.push_back(pending_);
-                if (!keep_playing_)
-                    return false;
                 prune(pending_.t_local);
                 last_time_ = pending_.t_local;
                 n = buf_.size();
@@ -96,12 +96,16 @@ template <typename T> class stream_buffer
         return true;
     }
 
-    /// The two newest samples, for carrying motion on past the newest one.
-    bool last_two(const timed_sample<T>*& a, const timed_sample<T>*& b) const
+    /// The two newest samples, for carrying motion on past the newest one. min_span: the first one is at least this much
+    /// older if there is one, because a turn rate measured over a few milliseconds is mostly noise.
+    bool last_two(const timed_sample<T>*& a, const timed_sample<T>*& b, const double min_span = 0) const
     {
         const auto n = buf_.size();
         if (n < 2) return false;
-        a = &buf_[n - 2];
+        auto i = n - 2;
+        while (i > 0 && buf_[n - 1].t_local - buf_[i].t_local < min_span)
+            --i;
+        a = &buf_[i];
         b = &buf_[n - 1];
         return true;
     }

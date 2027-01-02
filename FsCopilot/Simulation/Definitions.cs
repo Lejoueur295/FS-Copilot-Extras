@@ -536,6 +536,9 @@ public partial class Definition
     // A knob that only takes clicks: shared by value and clicked on the other PC until it matches.
     public bool Chased => Shared && !Repair && !Watch && !Follow && Steps > 0;
 
+    // "${-value}": the line carries the time of a press, not a state.
+    internal bool TimeOfPress => SetText?.Contains("${-value}") == true;
+
     // The set: doesn't look at the value and runs an event: every run changes the control over.
     internal bool AlwaysThePress => !IsEvent && SetText is { } set && !set.Contains("value") && !Conditional
         && AnyPress().IsMatch(set);

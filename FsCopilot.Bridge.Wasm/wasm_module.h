@@ -12,6 +12,7 @@ constexpr double k_delay_sec        = 0.4;
 // moving along its last speed, climb and turn rates for this long, instead of stopping in mid-air.
 constexpr double k_max_extrap_sec   = 0.8;
 constexpr double k_min_interval_sec = 0.2;
+constexpr double k_min_rate_span_sec = 0.1;
 // Fenix A320: tuned in flight with these.
 constexpr double k_fenix_physics_delay_sec    = 0.12;
 constexpr double k_fenix_max_extrap_sec       = 0.3;

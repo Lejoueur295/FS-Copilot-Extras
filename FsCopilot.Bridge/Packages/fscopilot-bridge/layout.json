@@ -7,7 +7,7 @@
     },
     {
       "path": "html_ui/FsCopilot/avionics.js",
-      "size": 28513,
+      "size": 28911,
       "date": 134431365218456896
     },
     {
@@ -37,7 +37,7 @@
     },
     {
       "path": "html_ui/FsCopilot/hook.js",
-      "size": 90082,
+      "size": 94960,
       "date": 134431400405682112
     },
     {
@@ -52,7 +52,7 @@
     },
     {
       "path": "html_ui/FsCopilot/pointer.js",
-      "size": 53040,
+      "size": 54787,
       "date": 134431365218456901
     },
     {
@@ -67,8 +67,8 @@
     },
     {
       "path": "modules/FsCopilot.wasm",
-      "size": 389925,
-      "date": 134430593929014826
+      "size": 390541,
+      "date": 134433641808240544
     },
     {
       "path": "SimObjects/Humans/FSC_Crew/model.crew1/crew_1.xml",

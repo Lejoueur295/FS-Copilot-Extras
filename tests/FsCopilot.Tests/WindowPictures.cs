@@ -12,6 +12,7 @@ using Xunit;
 
 // Pictures of every tab of the main window, for a look without the app: FSC_PICTURES=folder. Nothing is started:
 // no sim, no network, no bridge.
+[Collection("Splat's locator")]
 public class WindowPictures
 {
     private static readonly List<OverlayWindow> Open = [];

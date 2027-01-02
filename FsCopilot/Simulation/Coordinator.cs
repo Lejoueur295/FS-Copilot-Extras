@@ -58,7 +58,7 @@ public class Coordinator : IDisposable
     private volatile bool _pushActive;
     private int _gsxDeparture, _gsxPush, _simPush = 3;
     private static bool IsParkingBrake(string name) =>
-        name.Contains("PARK_BRK", StringComparison.OrdinalIgnoreCase) || name.Contains("PARKBRAKE", StringComparison.OrdinalIgnoreCase) || name.Contains("BRAKE PARKING", StringComparison.OrdinalIgnoreCase);
+        name.Contains("PARK_BRK", StringComparison.OrdinalIgnoreCase) || name.Contains("PARK_EMER_BRK", StringComparison.OrdinalIgnoreCase) || name.Contains("PARKBRAKE", StringComparison.OrdinalIgnoreCase) || name.Contains("BRAKE PARKING", StringComparison.OrdinalIgnoreCase);
 
     public Coordinator(SimClient sim, INetwork net, MasterSwitch masterSwitch, PanelServer panels, EnvironmentSync env, PositionAuthority position, Settings settings, BehaviorControlOverrideState captured)
     {
@@ -343,6 +343,14 @@ public class Coordinator : IDisposable
             }));
         _d.Add(_acts.Changed.Subscribe(panels.SetMine));
         _d.Add(panels.Touched.Subscribe(_ => _acts.Own()));
+        // What a tablet orders, for variables the simulator never reports. The profile's line runs it on the other PC.
+        _d.Add(panels.Orders
+            .Where(o => _link == Link.Live && !_net.IsPassenger && _states.TryGetValue(o.Name, out var link) && !Apart(link.Def))
+            .Subscribe(o =>
+            {
+                try { _net.SendAll(new Update(o.Name, o.Value)); Log.Information("[Coordinator] Tablet order {Name} {Value} sent", o.Name, o.Value); }
+                catch (Exception e) { Log.Error(e, "[Coordinator] Failed to send an order"); }
+            }));
         // The SimBrief box of FS Copilot: the one of the pilot who made the session counts, on both PCs.
         _d.Add(_net.Stream<SessionField>()
             .Where(f => f.Field == SimbriefBox && f.Value.Length <= 64 && _crew.Role == "guest" && _link == Link.Live)
@@ -1131,6 +1139,7 @@ public class Coordinator : IDisposable
     {
         var items = _states
             .Where(kv => !kv.Value.Def.IsEvent && !Apart(kv.Value.Def))   // an event of before would happen again
+            .OrderBy(kv => kv.Value.Order)                                // as in the profile: a cover before its switch
             .Select(kv => (Name: kv.Key, Value: kv.Value.Current()))
             .Where(x => x.Value != null)
             .Select(x => new Update(x.Name, x.Value!))
@@ -1981,6 +1990,7 @@ public class Coordinator : IDisposable
             .Where(_ => !audio || _settings.FenixAcpShare)
             .Where(_ => !stick || !_captured.UseCapturedControl)
             .Where(_ => !Apart(def))
+            .Where(_ => _extra?.Screens?.Orders.Contains(getVar) != true)   // sent from the page already
             .Where(_ => !master || _masterSwitch.IsMaster)
             .Where(_ => MaySend(def, TrimsItself, _masterSwitch.IsMaster));
         if (getVar[0] == 'H') simRx = simRx.Delay(TimeSpan.FromMilliseconds(500));
@@ -2057,7 +2067,7 @@ public class Coordinator : IDisposable
                 }));
 
         // A button's press and release that arrive together must not reach the aircraft in the same frame.
-        var pace = !master && getVar.StartsWith("L:", StringComparison.Ordinal) ? new PressPace() : null;
+        var pace = !master && getVar.StartsWith("L:", StringComparison.Ordinal) ? new PressPace(def.TimeOfPress) : null;
         var presses = Updates().Where(update => update.Name == getVar);
         // The autopilot's state comes instead. Until the first one did, the other PC may be on an older version
         // that only sends the press.

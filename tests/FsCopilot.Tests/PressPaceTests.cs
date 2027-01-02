@@ -85,4 +85,23 @@ public class PressPaceTests
         k.Want(220, 210, 1000);
         Assert.True(k.Moved(205));
     }
+
+    [Fact]
+    public void Keys_that_write_the_time_never_share_a_frame()
+    {
+        var p = new PressPace(true);
+        Assert.Equal(0, p.Wait(101.25, 1000));
+        Assert.Equal(PressPace.Apart, p.Wait(101.35, 1000));
+        Assert.Equal(0, p.Wait(102.0, 2000));
+    }
+
+    [Fact]
+    public void A_word_typed_at_once_keeps_its_order()
+    {
+        var line = new PressPace.Line();
+        PressPace e = new(true), g = new(true), l = new(true);
+        int[] waits = [e.Wait(1.0, 1000, line), g.Wait(1.1, 1000, line), l.Wait(1.2, 1000, line), l.Wait(1.3, 1000, line)];
+        for (var i = 1; i < waits.Length; i++) Assert.True(waits[i] >= waits[i - 1] + PressPace.KeysApart, string.Join(" ", waits));
+        Assert.Equal(0, e.Wait(9.0, 9000, line));
+    }
 }

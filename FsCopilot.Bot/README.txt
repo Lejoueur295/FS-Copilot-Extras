@@ -12,6 +12,7 @@ In the command forum
 
 Posts with a yaml and a rocket, in the other forum
   Same thing, but never for an aircraft that has an Extras file, or that is under "keep:" in settings.yaml.
+  The bot posts nothing there. What it did is in bot.log.
   An older post never replaces a newer one. If the bot was off, it catches up with the last two weeks.
   Rockets from before its very first start are left alone.
 

@@ -1,13 +1,20 @@
-# Original author: https://discord.com/channels/1454265644416765974/1588179183866220684/1588179488955437217
-# Updated: 2026-12-31 12:58:26
-
+# extras: true
 # Synaptic Simulations A220-300.
 # Authors: AlexdAviator, xip
+# Version: 0.0.1 + our changes (aircraft 1.0.14):
+#   - releasing a button pressed it again on the other PC (FD, chrono, nav source, reversion...)
+#   - baro, heading, speed, altitude, V/S and FPA go by value now: the other PC turns its knob
+#     until it matches. Sharing clicks didn't work, the A220 skips some if you turn fast
+#   - throttles use the real angle, so your calibration doesn't matter and reverse works
+#   - added tuning knobs, DSK knobs, standby instrument, pedal disconnect, both tablets, receive buttons
+#   - sticks, pedals, tiller, brakes and weights are in Extras/synaptic-a220.yaml
+# Needs our FS Copilot, and the same file on both PCs.
 # Updated: 2026-12-29
 
 include:
   - modules/payload.yaml
   - modules/fuel.yaml
+  # GSX is done by the app, don't add its module here
 
 pointer:
   - DisplayUnits

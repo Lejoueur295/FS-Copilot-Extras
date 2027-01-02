@@ -113,6 +113,8 @@ public sealed class ExtraScreens
     public IReadOnlyList<ExtraPage> Pages { get; internal set; } = [];
     // Parts of a page (element ids) each pilot keeps to themselves: clicks and typing there aren't shared.
     public IReadOnlyList<string> Private { get; internal set; } = [];
+    // Variables a tablet orders something with and the aircraft clears again in the same frame: taken from the page.
+    public IReadOnlyList<string> Orders { get; internal set; } = [];
     // Text fields that hold the pilot in control's text on both PCs during a session, then the own one again.
     public IReadOnlyList<ExtraField> Fields { get; internal set; } = [];
     // The display that takes the real keyboard, the event it passes the typed line on with, and the cockpit's
@@ -142,7 +144,9 @@ public sealed class ExtraScreens
 /// <param name="Read">Where it stands in the store: dus.2.1.mfw</param>
 /// <param name="How">set (the action takes the value), toggle, or up / down (one step at a time)</param>
 /// <param name="With">What goes with the action, as JSON. "value" in it is the value.</param>
-public sealed record ExtraField(string Screen, string Field, string? Event = null);
+/// <param name="None">For an option in the simulator's storage (stored:): what counts while the pilot never set it.</param>
+/// <param name="Prefix">What its name starts with there, and not in the event.</param>
+public sealed record ExtraField(string Screen, string Field, string? Event = null, string? None = null, string? Prefix = null);
 
 /// <summary>Buttons of a display of which one is lit.</summary>
 /// <param name="Buttons">Which ones, as a CSS selector. Those next to each other are a group.</param>
@@ -392,9 +396,10 @@ public sealed class ExtraAircraft
         else fields = ReadFields(r, n, "simbrief");
         Simbrief = fields.Select(f => f.Field).Distinct().ToArray();
         SimbriefNames = r.Items(n, "simbrief").OfType<YamlMappingNode>().Any(x => r.Text(x, "takes") == "name");
-        foreach (var p in r.Each(n, "page_values", "values"))
+        foreach (var p in r.Each(n, "page_values", "screens"))
         {
-            r.Words(p, "page_values", "screens", "values", "event");
+            r.Words(p, "page_values", "screens", "values", "event", "stored", "prefix");
+            if (r.Has(p, "stored")) { fields.AddRange(ReadStored(r, p)); continue; }
             string[] on = r.List(p, "screens").ToArray(), values = r.List(p, "values").ToArray();
             if (on.Length == 0 || values.Length == 0) { r.Say(p, "values", "it needs 'screens:' and 'values:'"); continue; }
             foreach (var bad in values.Where(v => !PagePath.IsMatch(v))) r.Say(p, "values", $"'{bad}' is not a place in the page's script, like Settings.weight_unit");
@@ -423,15 +428,38 @@ public sealed class ExtraAircraft
     // A place in a page's script: Settings.weight_unit
     private static readonly System.Text.RegularExpressions.Regex PagePath = new(@"^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)+\z");
 
+    // Options in the simulator's own storage: their names there, each with what counts while it was never set.
+    private static IEnumerable<ExtraField> ReadStored(Reader r, YamlMappingNode p)
+    {
+        string? prefix = r.Text(p, "prefix"), say = r.Text(p, "event");
+        var on = r.List(p, "screens");
+        if (on.Length == 0 || r.Part(p, "stored") is not { } all) { r.Say(p, "stored", "it needs 'screens:', and under 'stored:' a line for each: NAME: what it is when never set"); yield break; }
+        foreach (var (key, value) in all.Children)
+        {
+            var name = (key as YamlScalarNode)?.Value ?? "";
+            if (!Stored.IsMatch(prefix + name) || value is not YamlScalarNode { Value: { Length: > 0 and <= 200 } none }) { r.Say(all, name, $"'{name}' needs a name of letters, digits and _, and what it is when never set"); continue; }
+            foreach (var x in on) yield return new ExtraField(x, "stored:" + prefix + name, say, none, prefix);
+        }
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex Stored = new(@"^\w{1,80}\z");
+
     // Text fields of a tablet: one, or a list of them.
     private static List<ExtraField> ReadFields(Reader r, YamlMappingNode n, string key)
     {
         var fields = new List<ExtraField>();
         foreach (var f in r.Each(n, key, "field"))
         {
-            r.Words(f, key, "screens", "field", "label", "takes");
+            r.Words(f, key, "screens", "field", "label", "takes", "stored", "prefix", "event");
             if (r.Text(f, "takes") is { } takes && takes is not ("name" or "id")) r.Say(f, "takes", "'takes:' is name or id");
             var on = r.List(f, "screens");
+            if (r.Text(f, "stored") is { } stored)
+            {
+                var prefix = r.Text(f, "prefix");
+                if (on.Length == 0 || !Stored.IsMatch(prefix + stored)) r.Say(f, "stored", "it needs 'screens:' and a name of letters, digits and _");
+                else fields.AddRange(on.Select(x => new ExtraField(x, "stored:" + prefix + stored, r.Text(f, "event"), null, prefix)));
+                continue;
+            }
             // A box without an id is known by the words beside it.
             string? field = r.Text(f, "field"), label = r.Text(f, "label");
             if (field is null == label is null || on.Length == 0) { r.Say(f, "field", "each one needs 'screens:' and either 'field:' or 'label:'"); continue; }
@@ -441,9 +469,16 @@ public sealed class ExtraAircraft
         return fields;
     }
 
+    private static string[] ReadOrders(Reader r, YamlMappingNode n)
+    {
+        var all = r.List(n, "orders");
+        foreach (var bad in all.Where(x => !x.StartsWith("L:", StringComparison.Ordinal))) r.Say(n, "orders", $"'{bad}' has to be an L: variable");
+        return all.Where(x => x.StartsWith("L:", StringComparison.Ordinal)).ToArray();
+    }
+
     private static ExtraScreens ReadScreens(Reader r, YamlMappingNode n)
     {
-        r.Words(n, "screens", "mouse", "pages", "private", "session_fields", "keyboard", "tabs", "avionics", "wasm");
+        r.Words(n, "screens", "mouse", "pages", "private", "orders", "session_fields", "keyboard", "tabs", "avionics", "wasm");
         var fields = ReadFields(r, n, "session_fields");   // files made before "session: simbrief:"
         ExtraTyped? typed = null;
         if (r.Part(n, "keyboard") is { } k)
@@ -478,7 +513,7 @@ public sealed class ExtraAircraft
         return new ExtraScreens
         {
             Mouse = r.List(n, "mouse"), Pages = pages.DistinctBy(x => x.Variable).ToArray(),
-            Private = r.List(n, "private"), Fields = fields, Typed = typed, Tabs = ReadTabs(r, n), Avionics = ReadAvionics(r, n),
+            Private = r.List(n, "private"), Orders = ReadOrders(r, n), Fields = fields, Typed = typed, Tabs = ReadTabs(r, n), Avionics = ReadAvionics(r, n),
             Wasm = ReadWasm(r, n)
         };
 
@@ -508,9 +543,9 @@ public sealed class ExtraAircraft
         var tabs = new List<ExtraTabs>();
         foreach (var t in r.Each(n, "tabs", "screen"))
         {
-            r.Words(t, "tabs", "screen", "buttons", "lit", "router");
+            r.Words(t, "tabs", "screen", "buttons", "lit", "router", "while");
             string? screen = r.Text(t, "screen"), buttons = r.Text(t, "buttons"), lit = r.Text(t, "lit");
-            if (screen is not null && buttons is null && lit is null && r.Text(t, "router") is { } router) { tabs.Add(new ExtraTabs(screen, "", "", router)); continue; }
+            if (screen is not null && buttons is null && lit is null && r.Text(t, "router") is { } router) { tabs.Add(new ExtraTabs(screen, "", r.Text(t, "while") ?? "", router)); continue; }
             if (screen is null || buttons is null || lit is null) { r.Say(t, "screen", "each one needs 'screen:', 'buttons:' and 'lit:' (or 'screen:' and 'router:')"); continue; }
             tabs.Add(new ExtraTabs(screen, buttons, lit.TrimStart('.')));
         }

@@ -274,8 +274,9 @@ public sealed class BotTests : IDisposable
     {
         await RocketOn("1000", _there.File("SD_Yak40_MSFS.yaml", "include:\n  - modules/fuel.yaml\n  - modules/none.yaml\n" + Mine));
         await RocketOn("1001", _there.File("wbsim_c152_fairing.yaml", Newer));
-        Assert.Equal("✅ Profile SD_Yak40_MSFS published by <@55>\nNew on GitHub: SD_Yak40_MSFS\nNot on GitHub, so that part won't work: modules/none.yaml", _there.Said[0]);
-        Assert.Equal("✅ Profile wbsim_c152_Fairing published by <@55>", _there.Said[1]);
+        Assert.Empty(_there.Said);      // nothing in the forum, only in the log
+        Assert.Contains("Post 1000: ✅ Profile SD_Yak40_MSFS published by <@55>\nNew on GitHub: SD_Yak40_MSFS\nNot on GitHub, so that part won't work: modules/none.yaml", _log);
+        Assert.Contains("Post 1001: ✅ Profile wbsim_c152_Fairing published by <@55>", _log);
         Assert.StartsWith("# Original author: https://discord.com/channels/10/31/1001\n", _there.Repo["Definitions/wbsim_c152_Fairing.yaml"]);
         Assert.DoesNotContain("Definitions/wbsim_c152_fairing.yaml", _there.Repo.Keys);
     }
@@ -320,6 +321,39 @@ public sealed class BotTests : IDisposable
         Assert.Contains("ours has more options", Assert.Single(_log));
     }
 
+    // stored:, prefix:, while: with router:, and a display's follow: with its two lights
+    [Fact]
+    public async Task Extras_can_use_everything_the_app_knows_now()
+    {
+        const string text = """
+            aircraft: xjet
+            screens:
+              wasm: {gauge: DU, follow: yes, captain: L:LEFT, first_officer: L:RIGHT}
+              tabs: {screen: TAB, router: react, while: nav}
+            session:
+              simbrief: {screens: TAB, stored: SB_ID, prefix: X_, event: SAID}
+              page_values:
+                screens: TAB
+                prefix: X_
+                event: SAID
+                stored: {UNIT: "true"}
+            """;
+        await Command(_there.File("xjet.yaml", text), name: "publish-extras");
+        Assert.Equal("✅ Extras file xjet published by <@7>\nNew on GitHub: xjet", Assert.Single(_there.Said));
+        Assert.Contains("Extras/xjet.yaml", _there.Repo.Keys);
+    }
+
+    [Fact]
+    public void All_our_own_files_can_be_published()
+    {
+        var root = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..");
+        // gsx and screens are lists for the app itself, no profiles
+        var bad = new[] { "Extras", "Definitions" }.SelectMany(f => Directory.GetFiles(Path.Combine(root, f), "*.yaml"))
+            .Where(f => Path.GetFileName(f) is not ("gsx.yaml" or "screens.yaml"))
+            .Select(f => ProfileFile.Read(Path.GetFileNameWithoutExtension(f), System.IO.File.ReadAllBytes(f))).Where(f => f.Problem is not null);
+        Assert.Empty(bad.Select(f => $"{f.Name}: {f.Problem}"));
+    }
+
     [Fact]
     public async Task Other_rockets_channels_and_emojis_do_nothing()
     {
@@ -340,7 +374,7 @@ public sealed class BotTests : IDisposable
         await RocketOn("1005", _there.File("yak.yaml", Newer));
         await RocketOn("1005", _there.File("yak.yaml", Newer + "  - get: L:C\n"));
         await RocketOn("1001", _there.File("yak.yaml", Mine));
-        Assert.Single(_there.Said);
+        Assert.Empty(_there.Said);
         Assert.Single(_there.Commits);
         Assert.EndsWith(Newer, _there.Repo["Definitions/yak.yaml"]);
     }

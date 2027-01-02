@@ -316,6 +316,13 @@ class SameDisplays {
             this._note(g.name, g.buttons.length + '/' + lit[0], false);
         });
         this._setup.tabs.forEach((t, n) => {
+            if (t.router === 'react') {
+                const page = ReactRoute.get();
+                if (!page || !ReactRoute.on() || Pointer.ownPage(this._setup.own || [], page)) return;
+                seen['t:' + n + ':page'] = true;
+                this._note('t:' + n + ':page', page, false);
+                return;
+            }
             const r = t.router && this._router(t.router);
             // A page opened with something of its own (one waypoint, one message) can't be opened from here.
             if (!r || Object.keys(r.params || {}).length) return;
@@ -457,7 +464,7 @@ class SameDisplays {
     }
 
     _click(name, their) {
-        if (/:page$/.test(name)) { const t = this._setup.tabs[Number(name.split(':')[1])]; if (t && t.router) this._openPage(this._router(t.router), their); return; }
+        if (/:page$/.test(name)) { const t = this._setup.tabs[Number(name.split(':')[1])]; if (t && t.router === 'react') ReactRoute.open(their); else if (t && t.router) this._openPage(this._router(t.router), their); return; }
         const g = this._groups().filter((x) => x.name === name)[0], p = their.split('/').map(Number);
         if (!g || g.buttons.length !== p[0] || !g.buttons[p[1]]) return;
         const el = g.buttons[p[1]], r = el.getBoundingClientRect();

@@ -1,11 +1,10 @@
-# Original author: https://discord.com/channels/1454265644416765974/1588203050521202760/1588204140733931651
-# Updated: 2026-12-31 14:36:21
-
+# extras: true
 # Updated: 2026-12-22
 
 # iniBuilds A350 v2.0.0 (MSFS 2024) - version 2
 # Made by Lejoueur295, from the A350 profile by xiprox (İhsan Işık) in FS Copilot 1.5.0.
-
+# Won't work with the normal FS Copilot, it needs our version.
+# You both need the same A350 version and the same file.
 pointer:
   - iniEfbA350
   - iniEfbA350V2_1

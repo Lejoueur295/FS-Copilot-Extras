@@ -7,7 +7,7 @@ internal sealed class KnobChase(double step, bool circle, double wait = 0, int g
 {
     // The first click waits a moment: the button that belongs to the same change (STD) may be on its way.
     private readonly int _settle = Math.Max(Settle, (int)(wait * 1000));
-    internal const int Settle = 150, Gap = 100, Quick = 25, Lost = 400, MaxLost = 6, MaxWait = 5000, Rest = 120;
+    internal const int Settle = 150, OffLater = 500, Gap = 100, Quick = 25, Lost = 400, MaxLost = 6, MaxWait = 5000, Rest = 120;
 
     private readonly object _gate = new();
     private double _target, _distance, _here;
@@ -86,7 +86,8 @@ internal sealed class KnobChase(double step, bool circle, double wait = 0, int g
         lock (_gate)
         {
             if (!_active) return Do.Nothing;
-            if (now - _began < _settle) return Do.Nothing;
+            // A light going out: the button that replaces it (CSTR to WPT, AP1 to AP2) does that by itself, pressing both undoes it.
+            if (now - _began < _settle + (step == 1 && _target == 0 && _here == 1 ? OffLater : 0)) return Do.Nothing;
             if (!allowed)
             {
                 if (now - _began < _settle + MaxWait) return Do.Nothing;
