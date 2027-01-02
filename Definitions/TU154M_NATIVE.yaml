@@ -149,15 +149,18 @@ master:
 #  - get: L:T154_gauges_misc_diss_wind_spd_10 
 #  - get: L:T154_gauges_misc_diss_wind_spd_100 
 
+# Who has the engines sends these: the pilot in control, or the flight engineer who took them.
+engine:
+  - get: L:T154_SYNC_THR_1
+  - get: L:T154_SYNC_THR_2
+  - get: L:T154_SYNC_THR_3
+  - get: L:T154_SYNC_REVERSE
+
 
 
 shared:
   - get: K:FLAPS_DECR
   - get: K:FLAPS_INCR
-  - get: L:T154_SYNC_THR_1
-  - get: L:T154_SYNC_THR_2
-  - get: L:T154_SYNC_THR_3
-  - get: L:T154_SYNC_REVERSE
   - get: L:T154_SYNC_BRAKE_L
   - get: L:T154_SYNC_BRAKE_R
 #  - get: A:GENERAL ENG THROTTLE LEVER POSITION:1, Position 16k

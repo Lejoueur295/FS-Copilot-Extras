@@ -199,6 +199,9 @@ sealed class Program
                             sp.GetRequiredService<BehaviorControlOverrideState>(),
                             sp.GetRequiredService<GsxTug>()));
                         services.AddSingleton<GsxTug>();
+                        services.AddSingleton<Crew>();
+                        services.AddSingleton<Checklist>();
+                        services.AddSingleton<ReadyCheck>();
                         services.AddSingleton<Coordinator>();
                         services.AddSingleton<BehaviorControlOverrideState>();
                         services.AddSingleton<CrewSideState>();
@@ -239,6 +242,8 @@ sealed class Program
                         {
                             sp.GetRequiredService<ShareSwitch>();
                             sp.GetRequiredService<TrafficHost>();
+                            sp.GetRequiredService<Checklist>();
+                            sp.GetRequiredService<ReadyCheck>();
                             sp.GetRequiredService<GsxSync>();   // registers its packets: same order on every PC
                             sp.GetRequiredService<AtcVoice>();
                             sp.GetRequiredService<CpdlcSync>();
@@ -261,7 +266,8 @@ sealed class Program
                                 sp.GetRequiredService<WeatherSync>(),
                                 sp.GetRequiredService<AircraftStateSync>(),
                                 sp.GetRequiredService<WeightSync>(),
-                                sp.GetRequiredService<FenixViewModel>()
+                                sp.GetRequiredService<FenixViewModel>(),
+                                sp.GetRequiredService<Crew>()
                             );
                             sp.GetRequiredService<HoppieSync>();   // its packets after all others
                             sp.GetRequiredService<Walkaround>();

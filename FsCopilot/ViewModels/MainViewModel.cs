@@ -21,6 +21,7 @@ public class MainViewModel : ReactiveObject, IDisposable
     private bool _isBusy;
     private bool _connected;
     private bool _showTakeControl;
+    private readonly Crew _roles;
     private bool _newProfileAvailable;
     private string _selfId = string.Empty;
     private string? _holder;
@@ -179,8 +180,10 @@ public class MainViewModel : ReactiveObject, IDisposable
         if (on == _crew.Riding) return true;
         if (on)
         {
-            if (Connections.FirstOrDefault(c => !c.IsPassenger) is not { } pilot) return false;
+            // To somebody who may fly, if there is one.
+            if (Connections.Where(c => !c.IsPassenger).MaxBy(c => _roles.Has(c.PeerId, CrewArea.Yoke)) is not { } pilot) return false;
             _control?.GiveTo(pilot.PeerId);
+            _roles.StandUp();
         }
         _crew.Riding = on;
         IsPassenger = _crew.IsPassenger;
@@ -436,8 +439,10 @@ public class MainViewModel : ReactiveObject, IDisposable
         WeatherSync weatherSync,
         AircraftStateSync aircraftStateSync,
         WeightSync weightSync,   // only has to be made
-        FenixViewModel fenix)
+        FenixViewModel fenix,
+        Crew roles)
     {
+        _roles = roles;
         Fenix = fenix;
         fenix.Sync.Settled += coordinator.SetSimbrief;
         coordinator.SetSimbrief(fenix.Sync.SettledId, fenix.Sync.Role);
@@ -652,6 +657,7 @@ public class MainViewModel : ReactiveObject, IDisposable
         void Follow()
         {
             _joined = true;
+            roles.Join();
             masterSwitch.Join();
             environmentSync.Join();
             weatherSync.Reset();
@@ -729,6 +735,7 @@ public class MainViewModel : ReactiveObject, IDisposable
             if (result != ConnectionResult.Success && !Connected)
             {
                 _joined = false;
+                roles.Leave();
                 masterSwitch.TakeControl();
                 environmentSync.Leave();
                 weatherSync.Reset();
@@ -763,11 +770,24 @@ public class MainViewModel : ReactiveObject, IDisposable
             weatherSync.Reset();
             SyncRole = "Host";
             net.Disconnect();
+            roles.Leave();
             IsPassenger = false;
             masterSwitch.TakeControl();
             // Leaving is not an outage: unlock panels instead of holding for a return.
             coordinator.EndSync();
         });
+
+        TakeControlCommand = ReactiveCommand.Create(roles.TakeAll);
+
+        // Who is what and who has what: on the rows of the Onboard list.
+        Observable.FromEvent(h => roles.Changed += h, h => roles.Changed -= h)
+            .Sample(TimeSpan.FromMilliseconds(100))
+            .ObserveOn(RxApp.MainThreadScheduler)
+            .Subscribe(_ => { foreach (var item in Connections) item.Crew(roles); })
+            .DisposeWith(_d);
+        Observable.FromEvent<string>(h => roles.Said += h, h => roles.Said -= h)
+            .Subscribe(text => environmentSync.Write(EnvironmentSync.SyncLevel.Info, text, announce: true))
+            .DisposeWith(_d);
 
         crew?.Refused
             .ObserveOn(RxApp.MainThreadScheduler)
@@ -796,8 +816,6 @@ public class MainViewModel : ReactiveObject, IDisposable
             if (CopyRequested is { } copy) await copy(PassengerJoinCode);
             Announcer.Say("Passenger code copied.");
         });
-
-        TakeControlCommand = ReactiveCommand.Create(masterSwitch.TakeControl);
 
         ResetPacketLossCommand = ReactiveCommand.Create(() =>
         {
@@ -921,6 +939,7 @@ public class MainViewModel : ReactiveObject, IDisposable
                 Connections.Add(item);
             }
             item.Update(name, peer.Ping, peer.PacketLoss, isDirect, peer.Passenger, showCode: !IsGuest);
+            item.Crew(_roles);
 
             // A peer's name arrives a moment after its link; announce once it is known, or
             // after a few seconds by code, rather than "Unknown joined".

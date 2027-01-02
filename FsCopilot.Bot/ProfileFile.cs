@@ -11,13 +11,13 @@ using YamlDotNet.Core.Events;
 public sealed partial class ProfileFile
 {
     // Same words as in the app (a test compares them). One it doesn't know and the whole profile doesn't load.
-    public static readonly string[] TopWords = ["include", "shared", "master", "passenger", "ignore", "pointer", "match", "notes"];
+    public static readonly string[] TopWords = ["include", "shared", "master", "engine", "passenger", "ignore", "pointer", "match", "notes"];
     public static readonly string[] LineWords = ["get", "set", "local", "only", "skp", "repair", "follow", "keys", "steps", "when", "wait", "then",
-        "guard", "session", "fix", "pic", "flying", "watch", "entry", "exact", "retype"];
+        "guard", "session", "fix", "pic", "flying", "watch", "entry", "exact", "retype", "area"];
     // What the original FS Copilot reads. Anything else and only ours can load it.
     private static readonly string[] PlainWords = ["include", "shared", "master", "ignore", "get", "set", "skp"];
     // Newer words. An older app would still download the profile and then not load it.
-    private static readonly Dictionary<string, System.Version> Since = new() { ["local"] = new(1, 5, 2), ["only"] = new(1, 5, 2), ["passenger"] = new(1, 5, 4) };
+    private static readonly Dictionary<string, System.Version> Since = new() { ["local"] = new(1, 5, 2), ["only"] = new(1, 5, 2), ["passenger"] = new(1, 5, 4), ["engine"] = new(1, 5, 4), ["area"] = new(1, 5, 4) };
     private static readonly string[] OnlyWords = ["pic", "other", "host", "guest"];
 
     public required string Name { get; init; }
@@ -72,7 +72,7 @@ public sealed partial class ProfileFile
             if (value.Items is null) { Problem = $"line {key.Line}: '{word}:' has to be a list"; return; }
             foreach (var item in value.Items)
             {
-                if (word is not ("shared" or "master" or "passenger"))
+                if (word is not ("shared" or "master" or "passenger" or "engine"))
                 {
                     if (item.Text is null) { Problem = $"line {item.Line}: only a name can be in '{word}:'"; return; }
                     if (word == "include" && item.Text.Trim().Length > 0) includes.Add(item.Text.Trim());

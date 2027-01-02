@@ -1,0 +1,42 @@
+// For aircraft with an engineer's panel, for the simulator only. Copy it and change what differs in yours.
+# Before start
+Parking brake ; SET ; Captain
+Fuel quantity ; CHECKED ; Engineer
+Fuel pumps ; ON ; Engineer
+Hydraulic pumps ; SET ; Engineer
+Altimeters ; SET ; Pilots
+Navigation ; SET ; Navigator
+Clearance ; RECEIVED ; Radio
+Doors ; CLOSED ; Engineer
+Beacon ; ON ; Captain
+# After start
+Generators ; ON AND CHECKED ; Engineer
+Bleed and packs ; SET ; Engineer
+Engine instruments ; NORMAL ; Engineer
+Anti-ice ; AS NEEDED ; Engineer
+Flaps ; SET FOR TAKE-OFF ; First Officer
+Flight controls ; CHECKED ; Pilots
+# Before take-off
+Flaps and trim ; SET ; Pilots
+Fuel feed ; TANK TO ENGINE ; Engineer
+Transponder ; ON ; Radio
+Engineer's panel ; SET ; Engineer
+# After take-off
+Gear ; UP ; First Officer
+Flaps ; UP ; First Officer
+Climb power ; SET ; Engineer
+Pressurization ; CHECKED ; Engineer
+# Approach
+Altimeters ; SET ; Pilots
+Approach aids ; SET AND CHECKED ; Navigator
+Fuel feed ; SET FOR LANDING ; Engineer
+Pressurization ; SET ; Engineer
+# Landing
+Gear ; DOWN ; First Officer
+Flaps ; SET ; First Officer
+Hydraulics ; CHECKED ; Engineer
+# Parking
+Parking brake ; SET ; Captain
+Engines ; OFF ; Engineer
+Fuel pumps ; OFF ; Engineer
+Beacon ; OFF ; Captain

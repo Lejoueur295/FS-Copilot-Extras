@@ -29,16 +29,19 @@ master:
     set: (>K:ELEVATOR_TRIM_SET)
   - get: L:HANDLING_RudderTrim, Position 16k
     set: (>K:RUDDER_TRIM_SET_EX1)
+  - get: A:BRAKE LEFT POSITION EX1, Position 32k
+    set: "`${value - 16384} (>K:AXIS_LEFT_BRAKE_SET)`"
+  - get: A:BRAKE RIGHT POSITION EX1, Position 32k
+    set: "`${value - 16384} (>K:AXIS_RIGHT_BRAKE_SET)`"
+
+# Who has the engines sends these: the pilot in control, or the flight engineer who took them.
+engine:
   - get: A:GENERAL ENG THROTTLE LEVER POSITION:1, position 16k # Throttle 1 LEVER
   - get: A:GENERAL ENG THROTTLE LEVER POSITION:2, position 16k # Throttle 2 LEVER
   - get: A:GENERAL ENG THROTTLE LEVER POSITION:3, position 16k # Throttle 3 LEVER
   - get: A:GENERAL ENG THROTTLE LEVER POSITION:4, position 16k # Throttle 4 LEVER
   - get: A:GENERAL ENG THROTTLE LEVER POSITION:5, position 16k # Throttle 5 LEVER   
   - get: A:GENERAL ENG THROTTLE LEVER POSITION:6, position 16k # Throttle 6 LEVER 
-  - get: A:BRAKE LEFT POSITION EX1, Position 32k
-    set: "`${value - 16384} (>K:AXIS_LEFT_BRAKE_SET)`"
-  - get: A:BRAKE RIGHT POSITION EX1, Position 32k
-    set: "`${value - 16384} (>K:AXIS_RIGHT_BRAKE_SET)`"
 shared:
   - get: A:KOHLSMAN SETTING MB:0, Millibars # BARO
     set: "`0 ${value * 16} (>K:2:KOHLSMAN_SET)`"

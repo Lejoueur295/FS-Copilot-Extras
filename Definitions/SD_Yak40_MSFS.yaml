@@ -36,6 +36,11 @@ master:
     set: "11 (>K:TOGGLE_AIRCRAFT_EXIT)"
   - get: L:y40_ap_pitch_increment
   
+engine:
+  - get: A:GENERAL ENG THROTTLE LEVER POSITION:1, Position 16k
+  - get: A:GENERAL ENG THROTTLE LEVER POSITION:2, Position 16k
+  - get: A:GENERAL ENG THROTTLE LEVER POSITION:3, Position 16k
+
 shared:
   - get: L:y40_cb_8_10_row
   - get: L:y40_cb_8_10_single
@@ -577,9 +582,6 @@ shared:
     
   - get: A:FLAPS HANDLE INDEX, Enum # FLAPS
   
-  - get: A:GENERAL ENG THROTTLE LEVER POSITION:1, Position 16k
-  - get: A:GENERAL ENG THROTTLE LEVER POSITION:2, Position 16k
-  - get: A:GENERAL ENG THROTTLE LEVER POSITION:3, Position 16k
   
 #  - get: A:GEAR HANDLE POSITION, Bool
 #  - set: (>K:GEAR_TOGGLE)

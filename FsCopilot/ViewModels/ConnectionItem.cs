@@ -1,6 +1,7 @@
 namespace FsCopilot.ViewModels;
 
 using ReactiveUI;
+using Simulation;
 
 /// <summary>One pilot in the Onboard list.</summary>
 public sealed class ConnectionItem(string peerId) : ReactiveObject
@@ -9,7 +10,9 @@ public sealed class ConnectionItem(string peerId) : ReactiveObject
     private int _ping;
     private float _packetLoss;
     private bool _isDirect;
-    private bool _hasSeparatorAfter;
+    private bool _hasSeparatorAfter, _mayGiveFlight, _mayGiveEngine;
+    private string _role = string.Empty;
+    private Crew? _crew;
     private bool _isPassenger;
     private bool _showCode = true;
 
@@ -26,6 +29,31 @@ public sealed class ConnectionItem(string peerId) : ReactiveObject
     /// <summary>Off for a passenger: the pilots' codes are what would let them join as a pilot.</summary>
     public bool ShowCode { get => _showCode; private set => this.RaiseAndSetIfChanged(ref _showCode, value); }
     public bool HasSeparatorAfter { get => _hasSeparatorAfter; set => this.RaiseAndSetIfChanged(ref _hasSeparatorAfter, value); }
+
+    /// <summary>"Flight Engineer · engines". Empty for a pilot who has nothing.</summary>
+    public string Role { get => _role; private set => this.RaiseAndSetIfChanged(ref _role, value); }
+    public bool MayGiveFlight { get => _mayGiveFlight; private set => this.RaiseAndSetIfChanged(ref _mayGiveFlight, value); }
+    public bool MayGiveEngine { get => _mayGiveEngine; private set => this.RaiseAndSetIfChanged(ref _mayGiveEngine, value); }
+    public string GiveFlightName => $"Give the flight controls to {Name}";
+    public string GiveEngineName => $"Give the engines to {Name}";
+
+    public void Crew(Crew crew)
+    {
+        _crew = crew;
+        var role = crew.RoleOf(PeerId);
+        Role = string.Join(" · ", new[]
+        {
+            role == CrewPost.Pilot || IsPassenger ? "" : CrewAreas.Name(role),
+            crew.FlightHolder == PeerId ? crew.Split ? "flight" : "has control" : "",
+            crew.Split && crew.EngineHolder == PeerId ? "engines" : ""
+        }.Where(t => t.Length > 0));
+        MayGiveFlight = crew.MayGiveFlight(PeerId);
+        MayGiveEngine = crew.MayGiveEngine(PeerId);
+        this.RaisePropertyChanged(nameof(Description));
+    }
+
+    public void GiveFlight() => _crew?.GiveFlight(PeerId);
+    public void GiveEngine() => _crew?.GiveEngine(PeerId);
 
     public void Update(string name, int ping, float packetLoss, bool isDirect, bool isPassenger = false, bool showCode = true)
     {
@@ -55,7 +83,7 @@ public sealed class ConnectionItem(string peerId) : ReactiveObject
     /// quarter second, and a changing name is re-read while the row has focus.
     /// </summary>
     public string Description =>
-        $"{Name}, {(IsPassenger ? "passenger, " : "")}{(ShowCode ? MainViewModel.Spell(PeerId) + ", " : "")}{(IsDirect ? "direct" : "relay")}, {Quality}";
+        $"{Name}, {(IsPassenger ? "passenger, " : "")}{(Role.Length > 0 ? Role + ", " : "")}{(ShowCode ? MainViewModel.Spell(PeerId) + ", " : "")}{(IsDirect ? "direct" : "relay")}, {Quality}";
 
     /// <summary>The figures, read as the row's description.</summary>
     public string Details => $"Ping {Ping} ms, loss {PacketLoss:F1}%";

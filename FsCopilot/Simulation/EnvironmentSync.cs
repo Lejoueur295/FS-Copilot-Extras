@@ -436,6 +436,7 @@ public class EnvironmentSync : IDisposable
             Serilog.Log.Information("[EnvSync] Not syncing pause change during aircraft load ({Reason})", reason);
             return;
         }
+        if (_settings.Role == CrewPost.Observer) { Write(SyncLevel.Info, "Your pause is only yours: you are an observer"); return; }
         Write(SyncLevel.Info, reason switch
         {
             PauseReason.Menu => "You opened the menu, pausing other pilots",
