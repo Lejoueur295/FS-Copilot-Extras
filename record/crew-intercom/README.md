@@ -1,0 +1,18 @@
+# Crew intercom
+
+    Purpose:  Everybody in a session talks to each other without Discord.
+    Scope:    Intercom.cs, IntercomLine.cs, IntercomSound.cs, the Intercom tab.
+    Status:   Tested without sound devices (IntercomTests). Not tried with real microphones yet.
+
+- **Off until switched on**, for each person. The microphone is open only while somebody else is on the intercom too.
+- **Push-to-talk or open microphone.** Open: it opens at a loudness, closes half a second after the last word, and sends the
+  60 ms before it opened as well, or first syllables would be missing.
+- **ATC doesn't get it.** It is played to the default output only. The ATC audio that is shared is recorded from the ATC app
+  alone, and the voice for the ATC app goes through its own way (`AtcVoice`). While this pilot holds ATC's push-to-talk,
+  nothing goes to the intercom. One key can't be both.
+- **On the wire:** Opus, 24 kbit/s, 20 ms a packet, unreliable, straight to everybody (`IntercomFrame`), only while somebody talks.
+  `IntercomOn` says who has it on, again for whoever joins. It is as private as everything else the session sends.
+- **Each person has their own buffer and decoder** (60 ms; more than 300 ms behind, the oldest goes). Two at once are both heard.
+- **Output is filled as fast as the device empties it**, not by our own clock: the two drift apart in a long flight.
+- **Devices:** Windows' default communications microphone and default output, and it follows when those change. There is no
+  choice of devices in the app and no echo cancelling: with loudspeakers the others hear themselves.
