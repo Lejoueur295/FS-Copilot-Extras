@@ -234,6 +234,30 @@ public class JoinTests
     }
 
     [Fact]
+    public async Task By_address_only_the_host_is_asked_about_a_third_pilot()
+    {
+        using Pc a = new(A), b = new(B), c = new(C);
+        a.Ask = b.Ask = c.Ask = true;
+        int askedA = 0, askedB = 0;
+        using var d = a.Net.Requests.Subscribe(r => { if (r.Count > 0) Interlocked.Increment(ref askedA); });
+        using var e = b.Net.Requests.Subscribe(r => { if (r.Count > 0) Interlocked.Increment(ref askedB); });
+        var join = b.Join(a);
+        await Until(() => a.Asking.Count == 1);
+        a.Net.Answer(B, true);
+        Assert.Equal(ConnectionResult.Success, await join);
+        await Until(() => a.OnBoard == B && b.OnBoard == A);
+
+        join = c.Join(a);
+        await Until(() => a.Asking.Count == 1);
+        await Task.Delay(1500);
+        Assert.Equal((B, A, false), (a.OnBoard, b.OnBoard, join.IsCompleted));
+        a.Net.Answer(C, true);
+        Assert.Equal(ConnectionResult.Success, await join);
+        await Until(() => a.OnBoard == $"{B} {C}" && b.OnBoard == $"{A} {C}" && c.OnBoard == $"{A} {B}");
+        Assert.Equal((2, 0), (askedA, askedB));
+    }
+
+    [Fact]
     public async Task Only_the_hosts_choice_counts()
     {
         using Pc a = new(A), b = new(B), c = new(C);
