@@ -346,6 +346,9 @@ public sealed class RelayNetwork : INetwork, IDisposable
         ((IObservable<TPacket>)_streams.GetOrAdd(typeof(TPacket), _ => new Subject<TPacket>()))
         .ObserveOn(TaskPoolScheduler.Default);
 
+    public IObservable<TPacket> Stream<TPacket>(Func<TPacket, bool> mine) =>
+        ((IObservable<TPacket>)_streams.GetOrAdd(typeof(TPacket), _ => new Subject<TPacket>())).OnPool(mine);
+
     private async Task EnsureRelayConnected(CancellationToken ct)
     {
         var rp = _relayPeer;
