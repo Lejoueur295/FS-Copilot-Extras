@@ -29,7 +29,7 @@ public sealed class ReadyCheck : IDisposable
         net.RegisterPacket<ReadySay, ReadySay.Codec>();
         _d.Add(net.Stream<ReadyAsk>().Subscribe(p =>
         {
-            if (_crew.RoleOf(p.By) == CrewRole.Observer || p.What.Length > 60) return;
+            if (_crew.RoleOf(p.By) == CrewPost.Observer || p.What.Length > 60) return;
             lock (_gate)
             {
                 if (!_ask.Take(p.Turn, p.By, p.What)) return;
@@ -77,7 +77,7 @@ public sealed class ReadyCheck : IDisposable
 
     public void Dispose() { _crew.Changed -= Look; _d.Dispose(); }
 
-    public bool MayAnswer => _crew.Role != CrewRole.Observer;
+    public bool MayAnswer => _crew.Role != CrewPost.Observer && !_net.IsPassenger;
     /// <summary>What for. Empty: nobody asked.</summary>
     public string What { get { lock (_gate) return _ask.Value; } }
     public bool? Mine { get { lock (_gate) return _said.TryGetValue(_self, out var yes) ? yes : null; } }
@@ -87,7 +87,7 @@ public sealed class ReadyCheck : IDisposable
     {
         get
         {
-            var others = _crew.Others.Where(o => o.Role != CrewRole.Observer).ToArray();
+            var others = _crew.Others.Where(o => o.Role != CrewPost.Observer).ToArray();
             lock (_gate) return others.Select(o => (o.Name, _said.TryGetValue(o.Id, out var yes) ? yes : (bool?)null)).ToArray();
         }
     }
@@ -147,7 +147,7 @@ public sealed class ReadyCheck : IDisposable
 }
 
 // What: "pushback". Empty: never mind.
-public record ReadyAsk(int Turn, string By, string What)
+public record ReadyAsk(int Turn, string By, string What) : INotForPassengers
 {
     public class Codec : IPacketCodec<ReadyAsk>
     {
@@ -156,7 +156,7 @@ public record ReadyAsk(int Turn, string By, string What)
     }
 }
 
-public record ReadySay(int Turn, string By, string From, bool Yes)
+public record ReadySay(int Turn, string By, string From, bool Yes) : INotForPassengers
 {
     public class Codec : IPacketCodec<ReadySay>
     {

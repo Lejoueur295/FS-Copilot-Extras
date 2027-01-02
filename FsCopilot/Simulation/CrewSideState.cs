@@ -14,7 +14,7 @@ public sealed class CrewSideState(Settings settings, Crew? roles = null) : React
     public CrewSide SelectedSide => settings.Seat == "fo" ? CrewSide.FirstOfficer : CrewSide.Captain;
 
     // A flight engineer, navigator or radio operator has no stick.
-    public bool HasStick => settings.Role == CrewRole.Pilot && roles?.May(CrewArea.Yoke) != false;
+    public bool HasStick => settings.Role == CrewPost.Pilot && roles?.May(CrewArea.Yoke) != false;
 
     // Call after the seat setting changed.
     public void SeatChanged() => this.RaisePropertyChanged(nameof(SelectedSide));

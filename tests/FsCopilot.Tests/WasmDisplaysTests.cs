@@ -86,6 +86,29 @@ public class WasmDisplaysTests
         Assert.Equal("ISI (1)", WasmDisplays.List(Screens.Ordered([Seen(2, "ISI"), Seen(3, "data") with { W = 1, H = 1 }])));
     }
 
+    // follow: the display's own cursor goes along with the other pilot's mouse. Off unless asked for.
+    [Fact]
+    public void TheCursorFollows()
+    {
+        var a = Read("  wasm:\n    - {gauge: DU_Lower, follow: yes}\n    - gauge: DU_Upper\n    - {gauge: HUD, follow: no}\n");
+        Assert.Empty(a.Problems);
+        Assert.True(a.Screens!.Draws("DU_Lower#1"));
+        var got = WasmDisplays.Pick(a.Screens.Wasm, Screens.Ordered([Seen(1, "DU_Lower"), Seen(2, "DU_Upper"), Seen(3, "HUD")]));
+        Assert.Equal([true, false, false], got.Values.Select(x => x.Follow));
+        Assert.DoesNotContain(Read("  wasm: yes\n").Screens!.Wasm, x => x.Follow);
+    }
+
+    // The light under LWR CTR or INBD says whose cursor it is. An inboard display has only one side's.
+    [Fact]
+    public void TheLightSaysWhose()
+    {
+        var a = Read("  wasm:\n    - {gauge: DU_Lower, captain: L:A, first_officer: L:B}\n    - {gauge: DU_LeftInboard, captain: L:C}\n");
+        Assert.Empty(a.Problems);
+        var got = WasmDisplays.Pick(a.Screens!.Wasm, Screens.Ordered([Seen(1, "DU_Lower"), Seen(2, "DU_LeftInboard")]));
+        Assert.Equal([("L:A", "L:B"), ("L:C", null)], got.Values.Select(x => (x.Captain!, x.FirstOfficer)));
+        Assert.Contains("light", Assert.Single(Read("  wasm:\n    - {gauge: DU, captain: LIGHT}\n").Problems));
+    }
+
     // The PMDG 777 has its three CDUs on one page: the bridge calls the second ...:CDUScreen~2.
     [Fact]
     public void SameNameOnOnePage()

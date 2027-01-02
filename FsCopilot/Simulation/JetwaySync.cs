@@ -124,7 +124,7 @@ public sealed class JetwaySync : IDisposable
         {
             var what = m.Connect ? $"Jetway {m.Index} to door {m.Door}" : $"Jetway {m.Index} back";
             if (!_settings.JetwayShare) { Say(what + " (sharing is off)"); continue; }
-            if (_settings.Role == CrewRole.Observer) { Say(what + " (only here: you are an observer)"); continue; }
+            if (_settings.Role == CrewPost.Observer) { Say(what + " (only here: you are an observer)"); continue; }
             if (_peers == 0) { Say(what + " (no other pilot connected)"); continue; }
             try { _net.SendAll(m); Say(what + ": sent to the other pilot"); }
             catch (Exception e) { Log.Warning(e, "[Jetways] Send failed"); }

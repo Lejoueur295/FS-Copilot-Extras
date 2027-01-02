@@ -96,7 +96,7 @@ public sealed class FlightControlsLink : IDisposable
 
     private string MySeat => !_fenix && _settings.Seat == "fo" ? "fo" : "cpt";
     // A flight engineer, navigator or radio operator sends no stick and sees both pilots'.
-    private bool HasStick => _settings.Role == CrewRole.Pilot && _roles?.May(CrewArea.Yoke) != false;
+    private bool HasStick => _settings.Role == CrewPost.Pilot && _roles?.May(CrewArea.Yoke) != false;
 
     // All other pilots' controls as one: moves add up, the hardest brake wins, the newest heartbeat counts.
     internal static double[] AsOne(IReadOnlyList<double[]> others, double[] newest)

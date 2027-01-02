@@ -16,7 +16,7 @@ public sealed class CrewToolsTests : IDisposable
         public readonly Checklist List;
         public readonly ReadyCheck Ready;
         public readonly List<string> Said = [];
-        public One(string id, CrewRole role)
+        public One(string id, CrewPost role)
         {
             Id = id; Net = CrewNet.Make(id);
             typeof(Settings).GetField("_pending", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(Settings, new Timer(_ => { }));
@@ -35,7 +35,7 @@ public sealed class CrewToolsTests : IDisposable
     private readonly List<One> _all = [];
     public void Dispose() { foreach (var o in _all) o.Dispose(); }
 
-    private One Join(string id, CrewRole role = CrewRole.Pilot)
+    private One Join(string id, CrewPost role = CrewPost.Pilot)
     {
         var one = new One(id, role);
         foreach (var o in _all) CrewNet.Join(one.Net, o.Net);
@@ -77,7 +77,7 @@ public sealed class CrewToolsTests : IDisposable
     [Fact]
     public void WhoeverTicksItIsTickedForEverybody()
     {
-        One cpt = Join("cpt"), fo = Join("fo"), eng = Join("eng", CrewRole.Engineer);
+        One cpt = Join("cpt"), fo = Join("fo"), eng = Join("eng", CrewPost.Engineer);
         Assert.True(cpt.List.Choose("Test", Text));
         Wait(() => _all.All(o => o.List.Sections.Count == 2));
         eng.List.Tick(0, true); fo.List.Tick(1, true);       // at the same moment
@@ -96,7 +96,7 @@ public sealed class CrewToolsTests : IDisposable
         One cpt = Join("cpt"), fo = Join("fo");
         cpt.List.Choose("Test", Text); Wait(() => fo.List.Sections.Count == 2);
         fo.List.Tick(0, true); Wait(() => cpt.List.TickedBy(0) == "fo");
-        var late = Join("nav", CrewRole.Navigator);
+        var late = Join("nav", CrewPost.Navigator);
         Wait(() => late.List.Name == "Test" && late.List.TickedBy(0) == "fo");
         // Who ticked it leaves: it stays ticked.
         fo.Net.Disconnect();
@@ -109,7 +109,7 @@ public sealed class CrewToolsTests : IDisposable
         for (var round = 0; round < 10; round++)
         {
             foreach (var o in _all) o.Dispose(); _all.Clear();
-            One cpt = Join("cpt"), fo = Join("fo"), eng = Join("eng", CrewRole.Engineer);
+            One cpt = Join("cpt"), fo = Join("fo"), eng = Join("eng", CrewPost.Engineer);
             Parallel.Invoke(() => cpt.List.Choose("A", "# A\na"), () => fo.List.Choose("B", "# B\nb"));
             Wait(() => _all.All(o => o.List.Name.Length > 0) && _all.Select(o => o.List.Name).Distinct().Count() == 1);
             eng.List.Tick(0, true);
@@ -120,7 +120,7 @@ public sealed class CrewToolsTests : IDisposable
     [Fact]
     public void EverybodyHearsWhenTheLastOneIsReady()
     {
-        One cpt = Join("cpt"), fo = Join("fo"), eng = Join("eng", CrewRole.Engineer);
+        One cpt = Join("cpt"), fo = Join("fo"), eng = Join("eng", CrewPost.Engineer);
         cpt.Ready.Ask("pushback");
         Wait(() => fo.Heard("CPT asks: ready for pushback?") && eng.Heard("CPT asks"));
         fo.Ready.Answer(true);
@@ -137,7 +137,7 @@ public sealed class CrewToolsTests : IDisposable
     [Fact]
     public void AnObserverIsntWaitedForAndSomebodyWhoLeavesNeither()
     {
-        One cpt = Join("cpt"), fo = Join("fo"), eng = Join("eng", CrewRole.Engineer), obs = Join("obs", CrewRole.Observer);
+        One cpt = Join("cpt"), fo = Join("fo"), eng = Join("eng", CrewPost.Engineer), obs = Join("obs", CrewPost.Observer);
         cpt.Ready.Ask("taxi"); Wait(() => obs.Ready.What == "taxi");
         obs.Ready.Answer(true); obs.Ready.Stop(); obs.Ready.Ask("nonsense");
         fo.Ready.Answer(true);
@@ -152,7 +152,7 @@ public sealed class CrewToolsTests : IDisposable
     {
         One cpt = Join("cpt"), fo = Join("fo");
         cpt.Ready.Ask("pushback"); Wait(() => fo.Ready.What == "pushback");
-        var nav = Join("nav", CrewRole.Navigator);
+        var nav = Join("nav", CrewPost.Navigator);
         Wait(() => nav.Ready.What == "pushback" && nav.Ready.Others.Any(o => o is ("CPT", true)));
         fo.Ready.Answer(true);
         Wait(() => cpt.Ready.Others.Any(o => o is ("FO", true)));
@@ -164,7 +164,7 @@ public sealed class CrewToolsTests : IDisposable
     [Fact]
     public void AnObserverMayNothing()
     {
-        One cpt = Join("cpt"), obs = Join("obs", CrewRole.Observer);
+        One cpt = Join("cpt"), obs = Join("obs", CrewPost.Observer);
         foreach (var (area, _, _) in CrewAreas.Listed)
         {
             Assert.False(obs.Crew.May(area), area.ToString());

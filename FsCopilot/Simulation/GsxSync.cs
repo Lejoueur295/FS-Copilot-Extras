@@ -48,6 +48,7 @@ public sealed class GsxSync : IDisposable
     private readonly List<(GsxPick pick, bool starts, long until)> _pendingPicks = new();
     private long _ownPickUntil;
     private int _peers;
+    private int _pilots;   // own tugs: for exactly two pilots, passengers don't count
     // Services completed this turnaround (until the next pushback), for a pilot who joins late.
     private readonly HashSet<string> _done = new();
     private const string DoneSuffix = "|done";
@@ -100,12 +101,12 @@ public sealed class GsxSync : IDisposable
     private bool _stateSent, _followNow, _onGround = true;
     private double _groundSpeed;
 
-    private bool Watches => _settings.Role == CrewRole.Observer;      // asks for nothing
+    private bool Watches => _settings.Role == CrewPost.Observer;      // asks for nothing
     private bool Sends => !Watches && GsxRules.Sends(_opt.Who, IsHost(), _inControl());
     private bool Follows => GsxRules.Follows(_opt.Who, IsHost(), _inControl());
     private GsxState? Other => _other is { } o && Now - Interlocked.Read(ref _otherAt) < 20_000 ? o : null;
     // Own tugs need both pilots to have chosen them, and only two of them.
-    private bool OwnTugs => Enabled && _opt.Pushback == GsxPush.OwnTugs && _peers == 1 && Other is { OwnTugs: true };
+    private bool OwnTugs => Enabled && _opt.Pushback == GsxPush.OwnTugs && _pilots == 1 && Other is { OwnTugs: true };
     private bool PushShared => _opt.Pushback == GsxPush.Shared || OwnTugs;
     private bool Shared(string id) => id == "Departure" ? PushShared : _opt.Shares(id);
 
@@ -136,6 +137,7 @@ public sealed class GsxSync : IDisposable
         {
             var before = _peers;
             _peers = p.Count;
+            _pilots = net.IsPassenger ? 0 : p.Count(x => !x.Passenger);
             // A pilot joined (or came back): what is running here goes across once, so a service that started
             // before they were connected runs on their side too.
             if (_peers > before) Task.Delay(TimeSpan.FromSeconds(5), _cts.Token).ContinueWith(t => { if (!t.IsCanceled) { SendRunning(); if (NeedsState) SendState(); } }, TaskScheduler.Default);

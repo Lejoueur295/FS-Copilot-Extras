@@ -217,10 +217,16 @@ public sealed partial class Publisher(Discord discord, GitHubPage page, Func<Set
             {
                 var now = await (attempt == 1 && look is not null ? look : page.Look(set.Repository, set.Branch));
                 var better = await WithExtras(set, now);
+                if (files.MaxBy(f => f.Needs) is { Needs: { } needs } ahead && await Oldest(set, now) is var oldest && oldest < needs)
+                {
+                    log($"{ahead.Name} not published: needs {needs}, profiles on GitHub are for {oldest} and up");
+                    await say($"❌ Nothing was published: {ahead.Name} needs FS Copilot {needs}, and the profiles on GitHub still have to work in {oldest}.");
+                    return;
+                }
                 var places = files.Select(f => (file: f, path: PathOf(f, now, better))).ToList();
                 if (places.Select(p => p.path).Distinct().Count() < places.Count) { await say("❌ Nothing was published: that's the same file twice."); return; }
                 for (var i = places.Count - 1; i >= 0; i--)
-                    if (now.Files.ContainsKey(places[i].path) && ProfileFile.WithoutHead(await page.Text(set.Repository, now, places[i].path)) == ProfileFile.WithoutHead(places[i].file.Text)) places.RemoveAt(i);
+                    if (now.Files.ContainsKey(places[i].path) && ProfileFile.WithoutHead(await page.Text(set.Repository, now, places[i].path)) == ProfileFile.WithoutHead(places[i].file.Marked())) places.RemoveAt(i);
                 if (places.Count == 0)
                 {
                     if (!quiet) await say("That's already the version on GitHub.");
@@ -228,7 +234,7 @@ public sealed partial class Publisher(Discord discord, GitHubPage page, Func<Set
                 }
 
                 said ??= await say(Published(places.Select(p => (p.file, p.path)).ToList(), now, who));
-                var changes = places.ToDictionary(p => p.path, p => p.file.IsExtras ? p.file.Text : ProfileFile.WithHead(p.file.Text, set.Server, channel, link ?? said, DateTime.UtcNow));
+                var changes = places.ToDictionary(p => p.path, p => p.file.IsExtras ? p.file.Text : ProfileFile.WithHead(p.file.Marked(), set.Server, channel, link ?? said, DateTime.UtcNow));
                 await page.Commit(set.Repository, set.Branch, now, changes, $"{string.Join(", ", places.Select(p => NameOf(p.path)))} updated from Discord");
                 log($"Published {string.Join(", ", changes.Keys)}");
                 return;
@@ -268,6 +274,17 @@ public sealed partial class Publisher(Discord discord, GitHubPage page, Func<Set
     private async Task<List<Extra>> WithExtras(Settings set, GitHubPage.Snapshot now) =>
         (await Task.WhenAll(now.Files.Keys.Where(p => p.StartsWith("Extras/") && p.EndsWith(".yaml")).Select(async path =>
             new Extra(path, ExtraAircraft.Parse(await page.Text(set.Repository, now, path), NameOf(path)).Folders)))).ToList();
+
+    // Same as the app reads it: the first version in there is the oldest one that downloads these profiles.
+    private async Task<System.Version> Oldest(Settings set, GitHubPage.Snapshot now)
+    {
+        const string project = "FsCopilot/FsCopilot.csproj";
+        var found = now.Files.ContainsKey(project) ? VersionRegex().Match(await page.Text(set.Repository, now, project)).Groups[1].Value : "";
+        return System.Version.TryParse(found, out var version) ? version : new(1, 5, 1);
+    }
+
+    [GeneratedRegex("<Version>(.+?)</Version>")]
+    private static partial Regex VersionRegex();
 
     private Task<GitHubPage.Snapshot> Early(Settings set)
     {

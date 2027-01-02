@@ -3,7 +3,7 @@ namespace FsCopilot.Audio;
 using Network;
 
 // From the PC with the ATC app: who is on the radio now (empty: nobody), and whether it takes other people's voices at all.
-public record AtcOnAir(string Host, string Who, bool Open)
+public record AtcOnAir(string Host, string Who, bool Open) : INotForPassengers, IFromHost
 {
     public class Codec : IPacketCodec<AtcOnAir>
     {

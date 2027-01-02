@@ -22,6 +22,17 @@ internal sealed class CrewNet(string id) : INetwork
     private readonly Dictionary<string, CrewNet> _others = [];
     public readonly ConcurrentQueue<object> Sent = new();
     public string Id => id;
+    /// <summary>In a passenger seat, for everybody.</summary>
+    public bool Rides;
+    public bool IsPassenger => Rides;
+    public bool IsPassengerPeer(string peer) { lock (_others) return _others.TryGetValue(peer, out var o) && o.Rides; }
+    public void Ride(bool on)
+    {
+        Rides = on;
+        CrewNet[] all;
+        lock (_others) all = _others.Values.ToArray();
+        foreach (var o in all) o.Tell();
+    }
 
     public static CrewNet Make(string id)
     {
@@ -45,7 +56,7 @@ internal sealed class CrewNet(string id) : INetwork
     private void Tell()
     {
         Peer[] now;
-        lock (_others) now = _others.Keys.Select(k => (Peer)RuntimeHelpers.GetUninitializedObject(typeof(Peer)) with { PeerId = k, Name = k.ToUpperInvariant(), Connected = true }).ToArray();
+        lock (_others) now = _others.Select(o => (Peer)RuntimeHelpers.GetUninitializedObject(typeof(Peer)) with { PeerId = o.Key, Name = o.Key.ToUpperInvariant(), Connected = true, Passenger = o.Value.Rides }).ToArray();
         _people.OnNext(now);
     }
 
@@ -87,7 +98,7 @@ internal sealed class CrewPc : IDisposable
     private readonly SimClient _sim = Bare<SimClient>();
     private readonly Dictionary<string, BehaviorSubject<object>> _aircraft = new();
 
-    public CrewPc(string id, CrewRole role, Definitions profile, string seat = "cpt")
+    public CrewPc(string id, CrewPost role, Definitions profile, string seat = "cpt")
     {
         Net = CrewNet.Make(id);
         // Never written to the disk: whoever runs the tests keeps their own.
@@ -201,7 +212,7 @@ public class CrewTests : IDisposable
         return Definitions.Load($"../crew-test/{name}");
     }
 
-    private CrewPc Pc(string id, CrewRole role = CrewRole.Pilot, string seat = "cpt", bool split = true)
+    private CrewPc Pc(string id, CrewPost role = CrewPost.Pilot, string seat = "cpt", bool split = true)
     {
         var pc = new CrewPc(id, role, Profile(split), seat);
         _pcs.Add(pc);
@@ -222,10 +233,10 @@ public class CrewTests : IDisposable
     {
         var cpt = Pc("cap", split: split);
         var fo = Pc("fo", seat: "fo", split: split);
-        var eng = Pc("eng", CrewRole.Engineer, split: split);
+        var eng = Pc("eng", CrewPost.Engineer, split: split);
         Board(fo, cpt);
         Board(eng, cpt, fo);
-        Agree(_pcs, p => p.Crew.RoleOf("eng") == CrewRole.Engineer && p.Crew.RoleOf("fo") == CrewRole.Pilot);
+        Agree(_pcs, p => p.Crew.RoleOf("eng") == CrewPost.Engineer && p.Crew.RoleOf("fo") == CrewPost.Pilot);
         return (cpt, fo, eng);
     }
 
@@ -286,16 +297,16 @@ public class CrewTests : IDisposable
     public void WhoComesLaterHearsWhoHasWhatAndWhoMayWhat()
     {
         var cpt = Pc("cap");
-        var eng = Pc("eng", CrewRole.Engineer);
+        var eng = Pc("eng", CrewPost.Engineer);
         Board(eng, cpt);
         eng.Crew.TakeEngine();
-        cpt.Crew.SetAccess(CrewRole.Navigator, CrewArea.Fuel, true);
+        cpt.Crew.SetAccess(CrewPost.Navigator, CrewArea.Fuel, true);
         Agree(_pcs, p => p.Crew.EngineHolder == "eng");
-        var nav = Pc("nav", CrewRole.Navigator);
-        var radio = Pc("rad", CrewRole.Radio);
+        var nav = Pc("nav", CrewPost.Navigator);
+        var radio = Pc("rad", CrewPost.Radio);
         Board(nav, cpt, eng);
         Board(radio, cpt, eng, nav);
-        Agree(_pcs, p => Who(p) == "cap/eng" && p.Crew.Access.Of(CrewRole.Navigator).HasFlag(CrewArea.Fuel));
+        Agree(_pcs, p => Who(p) == "cap/eng" && p.Crew.Access.Of(CrewPost.Navigator).HasFlag(CrewArea.Fuel));
         nav[Pump] = 1; Agree(_pcs, p => p[Pump] == 1);
         eng[Thr] = 44; Agree(_pcs, p => p[Thr] == 44);
     }
@@ -303,7 +314,7 @@ public class CrewTests : IDisposable
     [Fact]
     public void WhoComesInTheMomentAnotherLeavesHearsWhoFliesToo()
     {
-        var cpt = Pc("cap"); var fo = Pc("fo", seat: "fo"); var eng = Pc("eng", CrewRole.Engineer);
+        var cpt = Pc("cap"); var fo = Pc("fo", seat: "fo"); var eng = Pc("eng", CrewPost.Engineer);
         Board(fo, cpt);
         eng.Crew.Join(); eng.Master.Join();
         CrewNet.Swap(cpt.Net, fo.Net, eng.Net);
@@ -327,7 +338,7 @@ public class CrewTests : IDisposable
     public void ASwitchThatIsNotTheirsGoesBackAndIsSaidOnce()
     {
         var (cpt, fo, eng) = Three();
-        var nav = Pc("nav", CrewRole.Navigator);
+        var nav = Pc("nav", CrewPost.Navigator);
         Board(nav, cpt, fo, eng);
         cpt[Pump] = 1; Agree(_pcs, p => p[Pump] == 1);
         // The filter for echoes is one per program, so here the four share it and send a value once too often.
@@ -354,12 +365,12 @@ public class CrewTests : IDisposable
     {
         var (cpt, fo, eng) = Three();
         Assert.False(eng.Crew.MayEdit); Assert.False(fo.Crew.MayEdit); Assert.True(cpt.Crew.MayEdit);
-        eng.Crew.SetAccess(CrewRole.Engineer, CrewArea.Yoke, true);      // not theirs to change
+        eng.Crew.SetAccess(CrewPost.Engineer, CrewArea.Yoke, true);      // not theirs to change
         Thread.Sleep(200);
-        Assert.False(cpt.Crew.Access.Of(CrewRole.Engineer).HasFlag(CrewArea.Yoke));
+        Assert.False(cpt.Crew.Access.Of(CrewPost.Engineer).HasFlag(CrewArea.Yoke));
 
-        cpt.Crew.SetAccess(CrewRole.Engineer, CrewArea.Fuel, false);
-        Agree(_pcs, p => !p.Crew.Access.Of(CrewRole.Engineer).HasFlag(CrewArea.Fuel));
+        cpt.Crew.SetAccess(CrewPost.Engineer, CrewArea.Fuel, false);
+        Agree(_pcs, p => !p.Crew.Access.Of(CrewPost.Engineer).HasFlag(CrewArea.Fuel));
         eng[Pump] = 1; Wait(() => eng[Pump] == 0);
         Assert.Equal(0, cpt[Pump]);
 
@@ -382,16 +393,16 @@ public class CrewTests : IDisposable
         var (cpt, fo, eng) = Three();
         cpt.Crew.TakeAll();
         Agree([cpt, fo, eng], p => p.Crew.FlightHolder == "cap");
-        cpt.Settings.Role = CrewRole.Observer;
+        cpt.Settings.Role = CrewPost.Observer;
         cpt.Crew.RoleChanged(); cpt.Check.SeatChanged();
-        Agree([cpt, fo, eng], p => p.Crew.FlightHolder == "fo" && p.Crew.EngineHolder == "fo" && p.Crew.RoleOf("cap") == CrewRole.Observer);
+        Agree([cpt, fo, eng], p => p.Crew.FlightHolder == "fo" && p.Crew.EngineHolder == "fo" && p.Crew.RoleOf("cap") == CrewPost.Observer);
         Assert.False(cpt.Master.IsMaster); Assert.True(fo.Master.IsMaster);
     }
 
     [Fact]
     public void AnObserverWhoMadeTheSessionIsToldToLetAPilotTakeControl()
     {
-        var obs = Pc("obs", CrewRole.Observer);
+        var obs = Pc("obs", CrewPost.Observer);
         obs.Crew.TakeAll();
         var cpt = Pc("cpt");
         Board(cpt, obs);
@@ -405,9 +416,9 @@ public class CrewTests : IDisposable
     public void WhatAnObserverTouchesReachesNobody()
     {
         var (cpt, fo, eng) = Three();
-        var obs = Pc("obs", CrewRole.Observer);
+        var obs = Pc("obs", CrewPost.Observer);
         Board(obs, cpt, fo, eng);
-        Agree([cpt, fo, eng], p => p.Crew.RoleOf("obs") == CrewRole.Observer);
+        Agree([cpt, fo, eng], p => p.Crew.RoleOf("obs") == CrewPost.Observer);
         Thread.Sleep(500);
         obs[Pump] = 1; obs[Vor] = 1; obs[Thr] = 50; obs[Trim] = 7;
         Thread.Sleep(600);
@@ -423,11 +434,11 @@ public class CrewTests : IDisposable
     public void EveryPcAgreesOnWhoMayTalkToAtc()
     {
         var (cpt, fo, eng) = Three();
-        var radio = Pc("rad", CrewRole.Radio);
+        var radio = Pc("rad", CrewPost.Radio);
         Board(radio, cpt, fo, eng);
         Agree(_pcs, p => p.Crew.May("rad", CrewArea.Atc) && p.Crew.May("fo", CrewArea.Atc) && !p.Crew.May("eng", CrewArea.Atc));
         cpt.Crew.SetAccess("eng", CrewArea.Atc, true);
-        cpt.Crew.SetAccess(CrewRole.Radio, CrewArea.Atc, false);
+        cpt.Crew.SetAccess(CrewPost.Radio, CrewArea.Atc, false);
         Agree(_pcs, p => p.Crew.May("eng", CrewArea.Atc) && !p.Crew.May("rad", CrewArea.Atc));
         // Only the engineer and the radio operator left, and only one of them is ticked.
         cpt.Net.Disconnect(); fo.Net.Disconnect();
@@ -441,7 +452,7 @@ public class CrewTests : IDisposable
     {
         var (cpt, _, eng) = Three();
         eng.Crew.TakeEngine(); Agree(_pcs, p => Who(p) == "cap/eng");
-        cpt.Crew.SetAccess(CrewRole.Engineer, CrewArea.Engines, false);
+        cpt.Crew.SetAccess(CrewPost.Engineer, CrewArea.Engines, false);
         Agree(_pcs, p => Who(p) == "cap/cap");
     }
 
@@ -490,13 +501,48 @@ public class CrewTests : IDisposable
     [Fact]
     public void TwoEngineersAreFineTwoCaptainsAreNot()
     {
-        var cpt = Pc("cap"); var a = Pc("e1", CrewRole.Engineer); var b = Pc("e2", CrewRole.Engineer);
+        var cpt = Pc("cap"); var a = Pc("e1", CrewPost.Engineer); var b = Pc("e2", CrewPost.Engineer);
         Board(a, cpt); Board(b, cpt, a);
         Thread.Sleep(500);
         Assert.All(_pcs, p => Assert.Equal("", p.Check.Problem));
-        b.Settings.Role = CrewRole.Pilot; b.Check.SeatChanged(); b.Crew.RoleChanged();
+        b.Settings.Role = CrewPost.Pilot; b.Check.SeatChanged(); b.Crew.RoleChanged();
         Wait(() => cpt.Check.Problem.Length > 0 && b.Check.Problem.Length > 0);
         Assert.Equal("", a.Check.Problem);
+    }
+
+    [Fact]
+    public void APassengerIsNoCrew()
+    {
+        var eng = Pc("eng", CrewPost.Engineer);
+        var pax = Pc("pax");
+        Board(pax, eng);
+        Agree(_pcs, p => p.Crew.RoleOf("eng") == CrewPost.Engineer && p.Crew.Others.Count == 1);
+        Assert.False(eng.Crew.MayFly);      // a pilot is aboard
+        pax.Net.Ride(true);
+        // Nobody else in the cockpit: the engineer may do everything, and there is nobody to hand anything to.
+        Wait(() => eng.Crew.MayFly && eng.Crew.Others.Count == 0);
+        Assert.False(eng.Crew.MayGiveEngine("pax") || eng.Crew.MayGiveFlight("pax"));
+        pax.Crew.TakeAll(); pax.Crew.TakeEngine(); Thread.Sleep(200);
+        Assert.Equal("eng/eng", Who(eng));
+        // What they touch stays with them, and isn't called somebody else's.
+        pax.Said.Clear();
+        pax[Pump] = 1; Thread.Sleep(300);
+        Assert.Equal(0, eng[Pump]);
+        Assert.Empty(pax.Said);
+    }
+
+    [Fact]
+    public void WhoTakesAPassengerSeatLeavesTheEnginesAndComesBackAsWhatTheyWere()
+    {
+        var (_, _, eng) = Three();
+        eng.Crew.TakeEngine(); Agree(_pcs, p => Who(p) == "cap/eng");
+        eng.Crew.StandUp();
+        eng.Net.Ride(true);
+        Agree(_pcs, p => Who(p) == "cap/cap");
+        Wait(() => _pcs[0].Crew.Others.Count == 1);
+        eng.Net.Ride(false);
+        Wait(() => _pcs[0].Crew.Others.Count == 2);
+        Assert.Equal(CrewPost.Engineer, _pcs[0].Crew.RoleOf("eng"));
     }
 
     [Fact]

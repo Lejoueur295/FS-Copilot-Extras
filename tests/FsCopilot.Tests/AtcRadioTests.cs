@@ -223,10 +223,10 @@ public class AtcRadioTests
     [Fact]
     public void TheRadioOperatorTalksToAtcAndTheEngineerDoesnt()
     {
-        Assert.True(CrewAccess.Usual.Of(CrewRole.Radio).HasFlag(CrewArea.Atc));
-        Assert.True(CrewAccess.Usual.Of(CrewRole.Pilot).HasFlag(CrewArea.Atc));
-        Assert.False(CrewAccess.Usual.Of(CrewRole.Engineer).HasFlag(CrewArea.Atc));
-        Assert.False(CrewAccess.Usual.Of(CrewRole.Navigator).HasFlag(CrewArea.Atc));
+        Assert.True(CrewAccess.Usual.Of(CrewPost.Radio).HasFlag(CrewArea.Atc));
+        Assert.True(CrewAccess.Usual.Of(CrewPost.Pilot).HasFlag(CrewArea.Atc));
+        Assert.False(CrewAccess.Usual.Of(CrewPost.Engineer).HasFlag(CrewArea.Atc));
+        Assert.False(CrewAccess.Usual.Of(CrewPost.Navigator).HasFlag(CrewArea.Atc));
         Assert.Equal(CrewArea.All, CrewAreas.Listed.Aggregate(CrewArea.None, (a, l) => a | l.Area));
     }
 }

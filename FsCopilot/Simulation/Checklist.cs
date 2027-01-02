@@ -35,7 +35,7 @@ public sealed class Checklist : IDisposable
         net.RegisterPacket<ListTicks, ListTicks.Codec>();
         _d.Add(net.Stream<ListText>().Subscribe(p =>
         {
-            if (_crew.RoleOf(p.By) == CrewRole.Observer || p.Text.Length > MostText) return;
+            if (_crew.RoleOf(p.By) == CrewPost.Observer || p.Text.Length > MostText) return;
             lock (_gate)
             {
                 if (!_list.Take(p.Turn, p.By, (p.Name, p.Text))) return;
@@ -89,7 +89,7 @@ public sealed class Checklist : IDisposable
         return all.Where(s => s.Lines.Count > 0).Select(s => new Section(s.Name, s.Lines)).ToArray();
     }
 
-    public bool MayTick => _crew.Role != CrewRole.Observer;
+    public bool MayTick => _crew.Role != CrewPost.Observer && !_net.IsPassenger;
     public string Name { get { lock (_gate) return _list.Value.Name; } }
     public IReadOnlyList<Section> Sections { get { lock (_gate) return _sections; } }
     /// <summary>The id of who ticked this line, or nobody.</summary>
@@ -130,7 +130,7 @@ public sealed class Checklist : IDisposable
     {
         foreach (var t in p.Ticks)
         {
-            if (_crew.RoleOf(t.By) == CrewRole.Observer) continue;
+            if (_crew.RoleOf(t.By) == CrewPost.Observer) continue;
             if (!_ticks.TryGetValue(t.Line, out var has)) _ticks[t.Line] = has = new("");
             has.Take(t.Turn, t.By, t.Who);
         }
@@ -162,7 +162,7 @@ public sealed class Checklist : IDisposable
     }
 }
 
-public record ListText(int Turn, string By, string Name, string Text)
+public record ListText(int Turn, string By, string Name, string Text) : INotForPassengers
 {
     public class Codec : IPacketCodec<ListText>
     {
@@ -172,7 +172,7 @@ public record ListText(int Turn, string By, string Name, string Text)
 }
 
 // Turn and By say which list. Who: the one who ticked it, empty when it isn't ticked any more.
-public record ListTicks(int Turn, string By, ListTicks.One[] Ticks)
+public record ListTicks(int Turn, string By, ListTicks.One[] Ticks) : INotForPassengers
 {
     public readonly record struct One(ushort Line, int Turn, string By, string Who);
     public class Codec : IPacketCodec<ListTicks>
