@@ -70,7 +70,7 @@ public partial class CrewToolsPanel : UserControl
             ListButton.IsEnabled = list.MayTick && FileBox.ItemCount > 0;
             SectionBox.IsVisible = sections.Count > 0;
             ListNote.Text = sections.Count == 0 ? "Everybody aboard sees the same list and who ticked what. Your own lists go in the folder Checklists next to the app."
-                : $"{list.Name}. Using it again starts it over for everybody.";
+                : $"In use: {list.Name}. \"Use for everybody\" starts the one below, with nothing ticked.";
             if (!ReferenceEquals(sections, _shown))
             {
                 _shown = sections; again = true;

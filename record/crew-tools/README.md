@@ -2,7 +2,7 @@
 
     Purpose:  What a crew of three or more does together besides the cockpit, and a seat for somebody who only watches.
     Scope:    Checklist.cs, ReadyCheck.cs, CrewToolsPanel, CrewRole.Observer, Checklists/*.txt, throttles of the 707 and Yak-40.
-    Status:   Tested with two to four pretend PCs (CrewToolsTests, CrewTests). Not in the simulator; the tab hasn't been looked at.
+    Status:   Tested with two to four pretend PCs (CrewToolsTests, CrewTests). Not in the simulator. The tab was drawn, not clicked through.
 
 - **Observer:** a role with no areas, whatever is ticked. "What nobody else aboard may work, everybody may" doesn't count for them.
   Besides the areas: their pause, GSX services and jetways stay on their PC. Alone in the session it is their own aircraft.
