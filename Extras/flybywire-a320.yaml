@@ -1,0 +1,14 @@
+# FlyByWire A320neo (see README.txt). For the profile FlyByWire_A320_NEO.
+# Flying together and the thrust levers. Typing, weights and the priority button still need the
+# aircraft's own variable names, from the Develop window.
+name: A320 (FlyByWire)
+aircraft: FlyByWire_A320
+
+# 0 idle, 25 CLB, 35 FLX/MCT, 45 TOGA, below 0 reverse.
+levers: ["L:A32NX_AUTOTHRUST_TLA:1", "L:A32NX_AUTOTHRUST_TLA:2"]
+lever_travel: 45
+
+# Sticks add up, pedals and tillers are linked, as in the real aircraft. No priority button yet.
+controls:
+  linked: [rudder, tiller]
+  callouts: yes
