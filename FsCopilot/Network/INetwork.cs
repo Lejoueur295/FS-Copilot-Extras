@@ -32,4 +32,9 @@ public interface INetwork
     IObservable<TPacket> Stream<TPacket>();
     
     void ResetPacketLoss();
+
+    /// <summary>This PC joined with a passenger code: it gets everything and sends next to nothing.</summary>
+    bool IsPassenger => false;
+
+    bool IsPassengerPeer(string peerId) => false;
 }

@@ -314,6 +314,41 @@
         <Setter Property="MinHeight" Value="32"></Setter>
     </Style>
 
+    <!-- Two named choices, neither of them "off": joined buttons, the chosen one lit. -->
+    <Style Selector="RadioButton.Segment">
+        <Setter Property="MinHeight" Value="0"></Setter>
+        <Setter Property="Padding" Value="12,6"></Setter>
+        <Setter Property="FontSize" Value="13"></Setter>
+        <Setter Property="Background" Value="#66000000"></Setter>
+        <Setter Property="Foreground" Value="#cbd5e1"></Setter>
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        Padding="{TemplateBinding Padding}">
+                    <ContentPresenter Name="PART_ContentPresenter"
+                                      Content="{TemplateBinding Content}"
+                                      Foreground="{TemplateBinding Foreground}"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="RadioButton.Segment.First">
+        <Setter Property="CornerRadius" Value="8,0,0,8"></Setter>
+    </Style>
+    <Style Selector="RadioButton.Segment.Last">
+        <Setter Property="CornerRadius" Value="0,8,8,0"></Setter>
+    </Style>
+    <Style Selector="RadioButton.Segment:pointerover">
+        <Setter Property="Background" Value="#99000000"></Setter>
+    </Style>
+    <Style Selector="RadioButton.Segment:checked">
+        <Setter Property="Background" Value="#8ec6ff"></Setter>
+        <Setter Property="Foreground" Value="Black"></Setter>
+    </Style>
+
     <Style Selector="ToggleSwitch.Share">
         <Setter Property="OnContent" Value=""></Setter>
         <Setter Property="OffContent" Value=""></Setter>

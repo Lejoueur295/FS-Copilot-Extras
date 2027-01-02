@@ -6,11 +6,16 @@
 
 ## What a person is
 
-Role (own choice, main window): Pilot (left or right seat), Flight Engineer, Navigator, Radio Operator. Saved on that PC,
-told to the others by `CrewCheck` in the place where the seat was. Two people in one pilot's seat is a problem that is said;
+Own choice, "My seat" in the main window: Captain, First Officer, Flight Engineer, Navigator, Radio Operator. Saved on that PC,
+told to the others by `CrewCheck` in the place where the seat was. Flight Engineer is only in the menu for an aircraft that has
+one (`HasFlightEngineer`); with another aircraft loaded, an engineer is back in the pilot's seat they had. Two people in one pilot's seat is a problem that is said;
 two engineers are not.
 
 An engineer, navigator or radio operator has no stick: joined yokes, sidesticks and the captain's side leave them out.
+
+**Passengers are no crew.** They have no areas, get nothing handed over and don't count as somebody who could fly. A pilot who
+takes a passenger seat gives the flight controls to somebody who may have them, the engines go along, and comes back as what
+they were. What passengers can work is the profile's `passenger:` section only.
 
 ## Three things that are not the same
 

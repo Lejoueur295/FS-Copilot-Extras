@@ -11,7 +11,11 @@ namespace FsCopilot.Simulation;
 /// <param name="Hover">Tell the display that a mouse came onto it before a click.</param>
 /// <param name="Clicks">No: only the other pilot's mouse is shown. For a display that takes a click where this PC's own
 /// mouse is, not where it's told (the C919): the other pilot's click would press what is under this pilot's mouse.</param>
-public sealed record ExtraWasm(string Gauge, IReadOnlyList<int> Numbers, string? Page = null, bool Hover = true, bool Clicks = true)
+/// <param name="Follow">The display's own cursor goes where the other pilot's mouse is (the PMDG 777's lower display).</param>
+/// <param name="Captain">The light that says the captain's cursor is here. With it or the next one, only that pilot's mouse works.</param>
+/// <param name="FirstOfficer">The same for the first officer.</param>
+public sealed record ExtraWasm(string Gauge, IReadOnlyList<int> Numbers, string? Page = null, bool Hover = true, bool Clicks = true, bool Follow = false,
+    string? Captain = null, string? FirstOfficer = null)
 {
     public const string All = "*";
 

@@ -15,6 +15,8 @@ public class OneAppTests
     [Theory]
     [InlineData("FNX_32X", true, false)]
     [InlineData("FNX_A319", true, false)]
+    [InlineData("FNX_320_CFM_SL", true, false)]
+    [InlineData("fnx_321_iae", true, false)]
     [InlineData("Fenix A321 CFM", true, false)]
     [InlineData("A350", false, true)]
     [InlineData("inibuilds-aircraft-a350", false, true)]
@@ -260,7 +262,7 @@ public class OneAppTests
         }
         Assert.False(by["L:A_FC_THROTTLE_LEFT_INPUT"].Shared);
         // Only drawings in the V3: the real pedals, brakes and tiller travel with FsCopilotExtras.
-        Assert.DoesNotContain(by.Keys, k => k.StartsWith("L:N_FC_") || k.Contains("STEER ANGLE"));
+        Assert.DoesNotContain(by.Keys, k => k.StartsWith("L:N_FC_") && !FenixAirbusSupport.IsStick(k) || k.Contains("STEER ANGLE"));
     }
 
     [Fact]
@@ -277,7 +279,7 @@ public class OneAppTests
     public void FenixSticksHaveTheirOwnLane()
     {
         var names = Profile("FNX_32X").Select(d => d.Get).ToHashSet();
-        Assert.DoesNotContain("L:N_FC_SIDESTICK_CAPT_PITCH", names);
+        Assert.Equal(4, names.Count(FenixAirbusSupport.IsStick));   // used while the sidestick page is off
         Assert.DoesNotContain("L:S_FC_CAPT_INST_DISCONNECT", names);
         Assert.Contains("L:A_FC_THROTTLE_LEFT_INPUT", names);
         Assert.True(FenixAirbusSupport.IsThrottle("L:A_FC_THROTTLE_LEFT_INPUT"));
@@ -397,4 +399,50 @@ public class PostLatestTests
     [InlineData("other", true, false, false)]  // not at a safe moment
     public void SwitchedOffGivesThePositionBack(string? inControl, bool connected, bool safe, bool gives) =>
         Assert.Equal(gives, FsCopilot.Simulation.PositionAuthority.GivesBack("me", inControl, connected, safe));
+
+    [Theory]
+    [InlineData(true, true, false, false, false, true)]     // page off: the flying pilot's stick
+    [InlineData(true, true, true, false, false, true)]      // the pedals' heartbeat doesn't block it
+    [InlineData(true, true, false, true, true, false)]      // page on: the summed stick is enough
+    [InlineData(true, true, false, true, false, true)]      // page on only here: no sum comes
+    [InlineData(true, false, false, false, false, false)]   // an older version sends surfaces, never a stick
+    [InlineData(false, false, false, false, false, true)]
+    [InlineData(false, false, true, false, false, false)]
+    public void A_following_Fenix_takes_only_a_stick(bool fenix, bool stick, bool dual, bool page, bool sum, bool taken) =>
+        Assert.Equal(taken, Coordinator.TakesSurfaces(fenix, stick, dual, page, sum));
+
+    [Fact]
+    public void A_stick_reaches_the_bridge_with_its_sign_turned_round()
+    {
+        // Measured in the sim: an axis event of 9000 shows as -549, whichever side the Fenix tablet has.
+        var own = new FenixAirbusSupport.OwnStick();
+        own.Set("L:N_FC_SIDESTICK_CAPT_PITCH", 300);                       // left over from the other pilot
+        own.Set("L:N_FC_SIDESTICK_FO_BANK", -549.3);
+        Assert.InRange(own.Now.Roll, 8990, 9010);
+        Assert.Equal(0, own.Now.Pitch);
+        own.Set("L:N_FC_SIDESTICK_FO_BANK", 0);
+        Assert.Equal((0, 0), own.Now);
+        own.Set("L:N_FC_SIDESTICK_CAPT_BANK", 1200);
+        Assert.Equal(-16383, own.Now.Roll);
+        own.Clear();
+        Assert.Equal((0, 0), own.Now);
+
+        var s = Surfaces.FromStick(-5000, 40000);
+        Assert.Equal((5000, -16383, Surfaces.Stick), (s.AilPos, s.ElevPos, s.RudPos));
+    }
+
+    [Fact]
+    public void The_chosen_joystick_is_found_again_under_another_number()
+    {
+        LocalJoystickService.JoystickDeviceInfo Dev(int at, string model) => new(at, $"Joystick {at}", model);
+        const string stick = "044F:0405", throttle = "044F:0404";
+
+        Assert.Equal(7, LocalJoystickService.Locate([Dev(7, stick)], "", 0));                        // old settings, only one there
+        Assert.Equal(0, LocalJoystickService.Locate([Dev(1, throttle), Dev(7, stick)], "", 0));      // old settings, can't tell
+        Assert.Equal(7, LocalJoystickService.Locate([Dev(0, throttle), Dev(7, stick)], stick, 0));   // swapped places
+        Assert.Equal(2, LocalJoystickService.Locate([Dev(1, stick), Dev(2, stick)], stick, 2));      // two of the same
+        Assert.Equal(1, LocalJoystickService.Locate([Dev(1, stick), Dev(3, stick)], stick, 2));
+        Assert.Equal(2, LocalJoystickService.Locate([Dev(0, throttle)], stick, 2));                  // unplugged
+        Assert.Equal(2, LocalJoystickService.Locate([], stick, 2));
+    }
 }

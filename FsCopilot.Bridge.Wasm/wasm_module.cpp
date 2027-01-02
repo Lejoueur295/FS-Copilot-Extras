@@ -15,7 +15,7 @@
 
 namespace
 {
-constexpr auto k_version = "1.4.2";
+constexpr auto k_version = "1.4.3";
 
 enum : DWORD // NOLINT(performance-enum-size)
 {
@@ -140,6 +140,8 @@ replayed_axis_event_state             g_replayed_aileron_event{};
 bool is_captured_master(const int32_t state) { return g_is_fenix && state == 3; }
 bool is_captured_slave(const int32_t state) { return g_is_fenix && state == 4; }
 bool use_a_only_control(const int32_t state) { return is_captured_master(state) || is_captured_slave(state); }
+double                                g_stick_at = 0;   // when the last stick came in
+constexpr double                      k_stick_gone_sec = 1.0;
 
 int32_t effective_control_state()
 {
@@ -359,6 +361,10 @@ void centre_fenix_controls()
     g_response = {0, 0, 0, 0, -1, 0, 0, 0, 0, 0};
     g_turn = {0, 0, 0, 0, 0, 0, -1};
     g_scale.wrote_yaw = g_scale.wrote_roll = 0;
+    has_latest_ctrl = false;
+    // The co-pilot is sent these, so they have to match what this Fenix has.
+    set_captured_axis_value(k_captured_elevator_lvar, 0);
+    set_captured_axis_value(k_captured_aileron_lvar, 0);
     execute_calculator_code("0 (>K:AXIS_AILERONS_SET) 0 (>K:AXIS_ELEVATOR_SET) 0 (>K:AXIS_RUDDER_SET) "
                             "0 (>L:N_FC_SIDESTICK_CAPT_PITCH) 0 (>L:N_FC_SIDESTICK_CAPT_BANK) "
                             "0 (>L:N_FC_SIDESTICK_FO_PITCH) 0 (>L:N_FC_SIDESTICK_FO_BANK) 0 (>L:N_FC_RUDDER)",
@@ -493,6 +499,19 @@ void play_captured_sticks()
     execute_calculator_code(cmd, nullptr, nullptr, nullptr);
     g_replaying_axis_event = false;
 }
+
+// Following, sidestick page on (the summed stick) or off (the stick of the pilot in control).
+// Without it the Fenix here saw the aircraft turn for no reason: its fly-by-wire
+// fought it until the ailerons and elevator were at the stop, and the auto trim ran after them.
+void play_followed_stick(const double now)
+{
+    if (!has_latest_ctrl || now - g_stick_at > k_stick_gone_sec)
+    {
+        latest_ctrl     = {};
+        has_latest_ctrl = true; // centred until the next one
+    }
+    play_captured_sticks();
+}
 // ---- end of the Fenix block ------------------------------------------------------------------
 
 void apply_physics(const fsc::protocol::physics& p)
@@ -603,6 +622,7 @@ void apply_control(const fsc::protocol::control control)
     {
         phys_buf.clear();
         ctrl_buf.clear();
+        has_latest_ctrl = false;
     }
 
     if (wants_freeze && !sim_frozen)
@@ -642,6 +662,7 @@ void interpolate(const double now)
         // Tuned in flight with this shorter buffer. Past the newest sample it carries on for a moment: held
         // there, a connection with 40 ms of unevenness made the aircraft stop and jump up to 11 m.
         hold_fenix_rotation();
+        play_followed_stick(now);
         const double fenix_t = now - k_fenix_physics_delay_sec;
         const double ahead   = g_fenix.ahead < 0 ? 0 : g_fenix.ahead > 0 ? g_fenix.ahead : k_fenix_max_extrap_sec;
         const timed_sample<fsc::protocol::physics>* fa = nullptr;
@@ -791,6 +812,7 @@ void CALLBACK dispatch(SIMCONNECT_RECV* p_data, DWORD /*cb_data*/, void* /*p_con
             ctrl_buf.push(t_local, *ctrl);
             latest_ctrl     = *ctrl;
             has_latest_ctrl = g_is_fenix;
+            g_stick_at      = now;
         }
 
         if (cd->dwRequestID == def_comm_bus_in)

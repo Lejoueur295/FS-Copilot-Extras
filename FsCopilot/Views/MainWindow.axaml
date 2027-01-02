@@ -35,7 +35,7 @@
     </Window.Styles>
 
     <Window.Cursor>
-        <Binding Path="IsBusy" Converter="{StaticResource Wait}"/>
+        <Binding Path="ShowWait" Converter="{StaticResource Wait}"/>
     </Window.Cursor>
 
     <!-- <Design.DataContext> -->
@@ -125,7 +125,7 @@
                                 Content="Take Control"
                                 KeyboardNavigation.TabIndex="3"
                                 AutomationProperties.HelpText="Fly the aircraft yourself"
-                                IsEnabled="{Binding ShowTakeControl}"
+                                IsEnabled="{Binding CanTakeControl}"
                                 Command="{Binding TakeControlCommand}"/>
                         <Button DockPanel.Dock="Right"
                                 Classes="Leave"
@@ -154,26 +154,57 @@
                         </TextBox>
                     </DockPanel>
 
+                    <DockPanel IsVisible="{Binding WaitingToJoin}">
+                        <Button DockPanel.Dock="Right"
+                                Classes="Leave"
+                                Margin="8,0,0,0"
+                                Content="Cancel"
+                                AutomationProperties.Name="Stop waiting to join"
+                                Command="{Binding CancelJoinCommand}" />
+                        <TextBlock x:Name="WaitingNote"
+                                   VerticalAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   Text="Waiting for the other pilot to accept you…" />
+                    </DockPanel>
+
+                    <TextBlock Classes="Note"
+                               TextWrapping="Wrap"
+                               IsVisible="{Binding IsPassenger}"
+                               Text="{Binding PassengerNote}" />
+
                     <DockPanel Classes="ShareRow">
-                        <ComboBox x:Name="RoleBox"
-                                  DockPanel.Dock="Right"
+                        <ComboBox x:Name="SeatBox"
                                   Classes="Share"
-                                  MinWidth="150"
-                                  Margin="10,0,0,0"
+                                  DockPanel.Dock="Right"
+                                  Width="160"
+                                  Margin="12,0,0,0"
                                   VerticalAlignment="Center"
-                                  AutomationProperties.Name="My role">
-                            <ComboBoxItem Content="Captain" />
-                            <ComboBoxItem Content="First Officer" />
-                            <ComboBoxItem Content="Flight Engineer" />
-                            <ComboBoxItem Content="Navigator" />
-                            <ComboBoxItem Content="Radio Operator" />
+                                  AutomationProperties.Name="My seat">
+                            <ComboBoxItem x:Name="SeatCaptain" Content="Captain" />
+                            <ComboBoxItem x:Name="SeatOfficer" Content="First Officer" />
+                            <ComboBoxItem x:Name="SeatNavigator" Content="Navigator" />
+                            <ComboBoxItem x:Name="SeatRadio" Content="Radio Operator" />
+                            <ComboBoxItem x:Name="SeatPassenger" Content="Passenger" IsEnabled="{Binding CanRide, FallbackValue=False}" />
                         </ComboBox>
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Classes="ShareLabel"
-                                       Text="My role" />
+                                       Text="My seat" />
                             <TextBlock x:Name="RoleNote"
                                        Classes="Note"
                                        TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DockPanel>
+                    <DockPanel Classes="ShareRow">
+                        <ToggleSwitch x:Name="OverlaySwitch"
+                                      Classes="Share"
+                                      DockPanel.Dock="Right"
+                                      AutomationProperties.Name="Overlay on top of the simulator" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Classes="ShareLabel"
+                                       Text="Overlay" />
+                            <TextBlock Classes="Note"
+                                       TextWrapping="Wrap"
+                                       Text="Shows who has control and the ping over the sim. Drag to move, pull an edge to resize." />
                         </StackPanel>
                     </DockPanel>
 
@@ -181,6 +212,7 @@
                     <Grid x:Name="ControlRow"
                           ColumnDefinitions="*,*,*"
                           ColumnSpacing="8"
+                          IsEnabled="{Binding !IsPassenger}"
                           IsVisible="False">
                         <Button x:Name="FlightButton" Grid.Column="0" Classes="Control"
                                 AutomationProperties.HelpText="Take the flight controls and the aircraft's position, the engines stay where they are">
@@ -311,6 +343,7 @@
                                                     <StackPanel DockPanel.Dock="Top"
                                                                 Orientation="Horizontal">
                                                         <TextBlock Text="{Binding PeerId}"
+                                                                   IsVisible="{Binding ShowCode}"
                                                                    Foreground="#8ec6ff"
                                                                    VerticalAlignment="Bottom"
                                                                    FontSize="14" />
@@ -322,6 +355,13 @@
                                                                    Foreground="#8BC34A"
                                                                    VerticalAlignment="Bottom"
                                                                    FontSize="11" />
+                                                        <Border Classes="Relay"
+                                                                Margin="8, 0, 0, 0"
+                                                                VerticalAlignment="Center"
+                                                                IsVisible="{Binding IsPassenger}">
+                                                            <TextBlock Classes="Relay"
+                                                                       Text="passenger" />
+                                                        </Border>
                                                     </StackPanel>
 
                                                     <StackPanel Orientation="Horizontal"
@@ -398,6 +438,25 @@
                     <TextBlock Classes="Note"
                                TextWrapping="Wrap"
                                Text="Off: your sim keeps its own. Each one works only if both pilots leave it on." />
+                    <TextBlock Classes="ShareLabel"
+                               Margin="0,6,0,0"
+                               Text="Who can join as a pilot" />
+                    <StackPanel Orientation="Horizontal"
+                                IsEnabled="{Binding PicksWhoJoins}">
+                        <RadioButton x:Name="JoinAnyone"
+                                     Classes="Segment First"
+                                     GroupName="Join"
+                                     Content="Anyone with my code"
+                                     AutomationProperties.Name="Anyone with my code can join as a pilot" />
+                        <RadioButton x:Name="JoinAsk"
+                                     Classes="Segment Last"
+                                     GroupName="Join"
+                                     Content="Only pilots I accept"
+                                     AutomationProperties.Name="Only pilots I accept can join" />
+                    </StackPanel>
+                    <TextBlock Classes="Note"
+                               TextWrapping="Wrap"
+                               Text="{Binding WhoJoinsNote}" />
                 </StackPanel>
             </Border>
 
@@ -511,6 +570,7 @@
                     </DockPanel>
                     <DockPanel Classes="ShareRow">
                         <ToggleSwitch x:Name="PositionAutoSwitch"
+                                      Classes="Share"
                                       DockPanel.Dock="Right"
                                       AutomationProperties.Name="Aircraft position follows the pilot flying" />
                         <StackPanel VerticalAlignment="Center">
@@ -776,6 +836,66 @@
                     </StackPanel>
                     </ScrollViewer>
                 </TabItem>
+                <TabItem x:Name="PassengerTab" Header="Passengers">
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="10">
+            <Border Classes="Card">
+                <StackPanel Spacing="10">
+                    <DockPanel>
+                        <PathIcon Classes="CardTitle"
+                                  Data="{StaticResource person_board_regular}" />
+                        <TextBlock Classes="CardTitle"
+                                   Text="Passengers" />
+                    </DockPanel>
+                    <DockPanel Classes="ShareRow"
+                               IsVisible="{Binding PassengersPossible}">
+                        <ToggleSwitch x:Name="PassengerSwitch"
+                                      Classes="Share"
+                                      DockPanel.Dock="Right"
+                                      IsEnabled="{Binding IsGuest, Converter={StaticResource Inverse}}"
+                                      IsChecked="{Binding PassengersAllowed}"
+                                      AutomationProperties.Name="Let passengers join" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Classes="ShareLabel"
+                                       Text="Let passengers join" />
+                            <TextBlock Classes="Note"
+                                       TextWrapping="Wrap"
+                                       Text="They join with the code below, not with yours. They can't take control or touch the cockpit." />
+                        </StackPanel>
+                    </DockPanel>
+                    <DockPanel IsVisible="{Binding PassengersAllowed}">
+                        <Button DockPanel.Dock="Right"
+                                Classes="Link"
+                                Margin="8,0,0,0"
+                                VerticalAlignment="Center"
+                                Content="New code"
+                                AutomationProperties.HelpText="Passengers with the old code have to leave"
+                                Command="{Binding NewPassengerCodeCommand}" />
+                        <Button DockPanel.Dock="Right"
+                                Classes="Link"
+                                Margin="8,0,0,0"
+                                VerticalAlignment="Center"
+                                Content="Copy"
+                                AutomationProperties.Name="Copy the passenger code"
+                                Command="{Binding CopyPassengerCodeCommand}" />
+                        <SelectableTextBlock Classes="PeerId"
+                                             VerticalAlignment="Center"
+                                             AutomationProperties.HelpText="Passenger code"
+                                             Text="{Binding PassengerJoinCode}" />
+                    </DockPanel>
+                    <TextBlock Classes="Note"
+                               TextWrapping="Wrap"
+                               IsVisible="{Binding PassengersPossible}"
+                               Text="Switch it off, or make a new code, and everyone on board with the old one has to leave. Passengers don't hear the shared ATC. What they can use in the cabin is up to the aircraft's profile." />
+                    <TextBlock Classes="Note"
+                               TextWrapping="Wrap"
+                               IsVisible="{Binding IsDirectMode}"
+                               Text="Not with IP direct: passengers need a code, and that connection has none." />
+                </StackPanel>
+            </Border>
+                    </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
             </TabControl>
 
             <StackPanel Grid.Row="2" Spacing="10">
@@ -788,6 +908,27 @@
                                 AutomationProperties.Name="Download profile"
                                 Command="{Binding DownloadProfileCommand}"/>
                         <TextBlock>New profile available</TextBlock>
+                    </DockPanel>
+                </Border>
+
+                <Border x:Name="JoinQuestionCard"
+                        IsVisible="{Binding SomeoneAsks}"
+                        Classes="Card Badge">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right"
+                                    Orientation="Horizontal"
+                                    Spacing="6"
+                                    Margin="8,0,0,0">
+                            <Button Classes="TakeControl"
+                                    Content="Accept"
+                                    Command="{Binding AcceptJoinCommand}" />
+                            <Button Classes="Leave"
+                                    Content="Refuse"
+                                    Command="{Binding RefuseJoinCommand}" />
+                        </StackPanel>
+                        <TextBlock VerticalAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   Text="{Binding JoinQuestion}" />
                     </DockPanel>
                 </Border>
 

@@ -25,6 +25,11 @@ public static class FenixAirbusSupport
         if (KnownNames.Any(name => normalized.Equals(name, StringComparison.OrdinalIgnoreCase)))
             return true;
 
+        // MSFS 2020 has a folder per variant, without the A: FNX_320_CFM_SL.
+        if (normalized.StartsWith("FNX_3", StringComparison.OrdinalIgnoreCase) ||
+            normalized.StartsWith("FNX_A3", StringComparison.OrdinalIgnoreCase))
+            return true;
+
         return normalized.Contains("FENIX", StringComparison.OrdinalIgnoreCase) &&
                (normalized.Contains("A319", StringComparison.OrdinalIgnoreCase) ||
                 normalized.Contains("A320", StringComparison.OrdinalIgnoreCase) ||
@@ -34,11 +39,51 @@ public static class FenixAirbusSupport
     // What the Extras folder says about the Fenix.
     private static ExtraAircraft? File => ExtraAircraft.WithProgram("fenix");
 
-    // Left out of the profile: the sticks have their own lane, and a priority button copied into the other cockpit
-    // takes the other pilot's stick away.
+    // The sticks you see. With the sidestick page on it moves them itself, off they go by the profile. They were left
+    // out of the profile whatever the page said, so with it off nobody saw the other pilot's stick.
+    public static bool IsStick(string name) => name.StartsWith("L:N_FC_SIDESTICK_", StringComparison.OrdinalIgnoreCase);
+
+    // This PC's stick as the Fenix shows it, as axis events (-16383..16383, the other way round). A real joystick in
+    // MSFS 2024 never shows up as an axis event, and the surfaces only go about half way at full stick.
+    // Which side it moves is set in the Fenix tablet, so the side that moved last counts.
+    internal sealed class OwnStick
+    {
+        private readonly double[] _roll = new double[2], _pitch = new double[2];
+        private int _side;
+
+        public void Set(string name, double value)
+        {
+            var side = name.Contains("_FO_", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+            var axis = name.EndsWith("_BANK", StringComparison.OrdinalIgnoreCase) ? _roll : _pitch;
+            lock (_roll)
+            {
+                if (axis[side] == value) return;
+                axis[side] = value;
+                _side = side;
+            }
+        }
+
+        public void Clear()
+        {
+            lock (_roll) { Array.Clear(_roll); Array.Clear(_pitch); }
+        }
+
+        public (int Roll, int Pitch) Now
+        {
+            get { lock (_roll) return (Axis(_roll[_side]), Axis(_pitch[_side])); }
+        }
+
+        private static int Axis(double shown) => (int)Math.Round(Math.Clamp(shown / -1000, -1, 1) * 16383);
+    }
+
+    internal static readonly string[] Sticks =
+    [
+        "L:N_FC_SIDESTICK_CAPT_BANK", "L:N_FC_SIDESTICK_CAPT_PITCH", "L:N_FC_SIDESTICK_FO_BANK", "L:N_FC_SIDESTICK_FO_PITCH"
+    ];
+
+    // Left out of the profile: a priority button copied into the other cockpit takes the other pilot's stick away.
     private static readonly HashSet<string> Own = new(StringComparer.OrdinalIgnoreCase)
     {
-        "L:N_FC_SIDESTICK_CAPT_PITCH", "L:N_FC_SIDESTICK_CAPT_BANK", "L:N_FC_SIDESTICK_FO_PITCH", "L:N_FC_SIDESTICK_FO_BANK",
         "L:S_FC_CAPT_INST_DISCONNECT", "L:S_FC_FO_INST_DISCONNECT"
     };
 

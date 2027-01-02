@@ -15,7 +15,9 @@ Posts with a yaml and a rocket, in the other forum
   An older post never replaces a newer one. If the bot was off, it catches up with the last two weeks.
   Rockets from before its very first start are left alone.
 
-Files the app can't read are refused.
+Files the app can't read are refused. So are newer words (local: and only: need 1.5.2, passenger: needs 1.5.4)
+while the profiles are still for an older app: that's the first <Version> in FsCopilot.csproj.
+A profile that only FS Copilot Extras can load gets "# extras: true" on top, if it isn't there yet.
 
 
 Setup, once

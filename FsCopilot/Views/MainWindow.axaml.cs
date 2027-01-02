@@ -78,6 +78,7 @@ public partial class MainWindow : Window
         }
 
         WatchServer();
+        WatchOverlay();
 
         // Where the aircraft's position comes from.
         if (Locator.Current.GetService<Simulation.PositionAuthority>() is { } position &&
@@ -118,6 +119,8 @@ public partial class MainWindow : Window
                 Locator.Current.GetService<Simulation.EnvironmentSync>()?.TimeSwitched();
             };
             PauseBox.IsCheckedChanged += (_, _) => { s7.PauseShare = PauseBox.IsChecked == true; s7.Save(); };
+            (s7.AskToJoin ? JoinAsk : JoinAnyone).IsChecked = true;
+            JoinAsk.IsCheckedChanged += (_, _) => { s7.AskToJoin = JoinAsk.IsChecked == true; s7.Save(); };
         }
 
         ShowControl();
@@ -214,10 +217,11 @@ public partial class MainWindow : Window
         if (Locator.Current.GetService<Connection.PanelServer>() is { } panelServer &&
             Locator.Current.GetService<Settings>() is { } s5)
         {
-            // Always one of the two: the switch overrides the seat the EFB has saved.
+            // Saved like that before there were roles.
+            if (s5.Seat == "fe") { s5.Role = Simulation.CrewPost.Engineer; s5.Seat = "cpt"; s5.Save(); }
+            // Always one of the two: it overrides the seat the EFB has saved. Whoever has no side of the cockpit keeps
+            // the last one: a tablet still needs one.
             if (s5.Seat is not ("cpt" or "fo")) { s5.Seat = "cpt"; s5.Save(); }
-            RoleBox.SelectedIndex = s5.Role == Simulation.CrewRole.Pilot ? s5.Seat == "fo" ? 1 : 0 : (int)s5.Role + 1;
-            ShowRole(s5);
             panelServer.SetSeat(s5.Seat);
             // One seat for everything: the sticks (A350Keys) follow this switch too.
             void SticksFollow()
@@ -226,12 +230,56 @@ public partial class MainWindow : Window
                 if (A350.A350Helper.Available && A350.A350Helper.Seat != want) A350.A350Helper.Seat = want;
             }
             SticksFollow();
-            RoleBox.SelectionChanged += (_, _) =>
+            // Passenger isn't saved: the seat to come back to is.
+            var showing = false;
+            var engineer = new ComboBoxItem { Content = "Flight Engineer" };
+            void ShowSeat()
             {
-                if (RoleBox.SelectedIndex < 0) return;
-                // Without a seat of their own the others keep the last one: a tablet still needs a side.
-                if (RoleBox.SelectedIndex < 2) s5.Seat = RoleBox.SelectedIndex == 1 ? "fo" : "cpt";
-                s5.Role = RoleBox.SelectedIndex < 2 ? Simulation.CrewRole.Pilot : (Simulation.CrewRole)(RoleBox.SelectedIndex - 1);
+                var vm = DataContext as MainViewModel;
+                showing = true;
+                // In the list only for an aircraft that has one, or until one is loaded if it's the seat already.
+                var offer = vm?.HasEngineer == true || s5.Role == Simulation.CrewPost.Engineer;
+                if (offer && !SeatBox.Items.Contains(engineer)) SeatBox.Items.Insert(2, engineer);
+                else if (!offer) SeatBox.Items.Remove(engineer);
+                SeatBox.SelectedItem = vm?.IsPassenger == true ? SeatPassenger : s5.Role switch
+                {
+                    Simulation.CrewPost.Engineer => engineer,
+                    Simulation.CrewPost.Navigator => SeatNavigator,
+                    Simulation.CrewPost.Radio => SeatRadio,
+                    _ => s5.Seat == "fo" ? SeatOfficer : SeatCaptain
+                };
+                SeatBox.IsEnabled = vm?.IsGuest != true;
+                ShowRole(s5);
+                showing = false;
+            }
+            ShowSeat();
+            void Changed(object? _, System.ComponentModel.PropertyChangedEventArgs e)
+            {
+                if (e.PropertyName is not (nameof(MainViewModel.IsPassenger) or nameof(MainViewModel.HasEngineer))) return;
+                ShowSeat();
+                // Another aircraft, without that seat.
+                if (s5.Role == Simulation.CrewPost.Engineer && (DataContext as MainViewModel)?.HasEngineer == false) Sit(Simulation.CrewPost.Pilot, s5.Seat);
+            }
+            DataContextChanged += (_, _) =>
+            {
+                if (DataContext is MainViewModel vm) vm.PropertyChanged += Changed;
+                ShowSeat();
+            };
+            SeatBox.SelectionChanged += (_, _) =>
+            {
+                if (showing || SeatBox.SelectedItem is not { } seat) return;
+                var vm = DataContext as MainViewModel;
+                if (ReferenceEquals(seat, SeatPassenger)) { if (vm?.Ride(true) != true) ShowSeat(); return; }
+                vm?.Ride(false);   // first: from a passenger seat the others aren't told
+                if (ReferenceEquals(seat, engineer)) Sit(Simulation.CrewPost.Engineer, s5.Seat);
+                else if (ReferenceEquals(seat, SeatNavigator)) Sit(Simulation.CrewPost.Navigator, s5.Seat);
+                else if (ReferenceEquals(seat, SeatRadio)) Sit(Simulation.CrewPost.Radio, s5.Seat);
+                else Sit(Simulation.CrewPost.Pilot, ReferenceEquals(seat, SeatOfficer) ? "fo" : "cpt");
+            };
+            void Sit(Simulation.CrewPost role, string? seat)
+            {
+                s5.Role = role;
+                s5.Seat = seat;
                 s5.Save();
                 ShowRole(s5);
                 panelServer.SetSeat(s5.Seat);
@@ -241,8 +289,32 @@ public partial class MainWindow : Window
                 Locator.Current.GetService<Simulation.CrewSideState>()?.SeatChanged();
                 // ATC is heard through this seat's radio panel.
                 Locator.Current.GetService<Audio.RadioVolume>()?.Update();
-            };
+                ShowSeat();
+            }
         }
+    }
+
+    private void WatchOverlay()
+    {
+        if (Locator.Current.GetService<Settings>() is not { } settings) return;
+        OverlayWindow? overlay = null;
+        void Show(bool on)
+        {
+            if (on == overlay is not null) return;
+            if (!on) { overlay!.Close(); overlay = null; return; }
+            overlay = new OverlayWindow(settings) { DataContext = DataContext };
+            overlay.Show();
+        }
+        OverlaySwitch.IsChecked = settings.Overlay;
+        OverlaySwitch.IsCheckedChanged += (_, _) =>
+        {
+            settings.Overlay = OverlaySwitch.IsChecked == true;
+            settings.Save();
+            Show(settings.Overlay);
+        };
+        Opened += (_, _) => Show(settings.Overlay);
+        // The app quits with its last window: left open, the overlay would keep it running.
+        Closed += (_, _) => Show(false);
     }
 
     // The window opens at the size the pilot gave it last, never larger than the screen.

@@ -446,7 +446,7 @@ public sealed class CpdlcSync : IDisposable
 }
 
 // Whether this PC has BeyondATC's CPDLC server.
-public record CpdlcHello(string Peer, bool HasBeyondAtc)
+public record CpdlcHello(string Peer, bool HasBeyondAtc) : INotForPassengers, IFromHost
 {
     public class Codec : IPacketCodec<CpdlcHello>
     {
@@ -466,7 +466,7 @@ public record CpdlcRequest(string From, uint Id, string PathAndQuery)
 }
 
 // The answer, for the PC that asked.
-public record CpdlcReply(string To, uint Id, string Body)
+public record CpdlcReply(string To, uint Id, string Body) : IFromHost
 {
     public class Codec : IPacketCodec<CpdlcReply>
     {

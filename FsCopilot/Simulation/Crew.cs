@@ -31,7 +31,7 @@ public sealed class Crew : IDisposable
     private readonly Action<string> _give;
     private readonly Lock _gate = new();
     private readonly Dictionary<string, string> _live = new();      // id, name
-    private readonly Dictionary<string, CrewRole> _roles = new();
+    private readonly Dictionary<string, CrewPost> _roles = new();
     private readonly Dictionary<CrewArea, DateTime> _said = new();
     private readonly Agreed<string> _engine;
     private readonly Agreed<CrewAccess> _access;
@@ -45,7 +45,7 @@ public sealed class Crew : IDisposable
     public event Action<string>? Said;
 
     public Crew(INetwork net, Settings settings, MasterSwitch master)
-        : this(net, settings, master.SelfId, master.Holder, master.TakeControl, master.Give) => master.Pressed = TakeAll;
+        : this(net, settings, master.SelfId, master.Holder, master.TakeControl, master.GiveTo) => master.Pressed = TakeAll;
 
     internal Crew(INetwork net, Settings settings, string self, IObservable<string?> flight, Action take, Action<string> give)
     {
@@ -90,32 +90,35 @@ public sealed class Crew : IDisposable
         _d.Add(Observable.Interval(TimeSpan.FromSeconds(5)).Subscribe(_ => Forget()));
     }
 
-    internal static CrewRole RoleOfSeat(string seat) => seat switch
+    internal static CrewPost RoleOfSeat(string seat) => seat switch
     {
-        "engineer" => CrewRole.Engineer,
-        "navigator" => CrewRole.Navigator,
-        "radio" => CrewRole.Radio,
-        _ => CrewRole.Pilot
+        "engineer" => CrewPost.Engineer,
+        "navigator" => CrewPost.Navigator,
+        "radio" => CrewPost.Radio,
+        _ => CrewPost.Pilot
     };
 
     /// <summary>Whose sim the aircraft comes from once the one it came from is gone: a pilot's before anybody else's.</summary>
     internal static string Next(IEnumerable<(string Id, string? Seat)> left) =>
-        left.OrderBy(p => p.Seat is { } s && RoleOfSeat(s) != CrewRole.Pilot).ThenBy(p => p.Id, StringComparer.Ordinal).First().Id;
+        left.OrderBy(p => p.Seat is { } s && RoleOfSeat(s) != CrewPost.Pilot).ThenBy(p => p.Id, StringComparer.Ordinal).First().Id;
 
     // ---- who is what ------------------------------------------------------------------------
 
-    public CrewRole Role => _settings.Role;
-    public bool IsPilot => Role == CrewRole.Pilot;
-    public CrewRole RoleOf(string peer)
+    public CrewPost Role => _settings.Role;
+    public bool IsPilot => Role == CrewPost.Pilot;
+    public CrewPost RoleOf(string peer)
     {
         if (peer == _self) return Role;
-        lock (_gate) return _roles.GetValueOrDefault(peer, CrewRole.Pilot);
+        lock (_gate) return _roles.GetValueOrDefault(peer, CrewPost.Pilot);
     }
 
-    /// <summary>Everybody else aboard.</summary>
-    public IReadOnlyList<(string Id, string Name, CrewRole Role)> Others
+    /// <summary>In a passenger seat there is nothing to take, and nobody aboard is one of the crew but those in the cockpit.</summary>
+    private bool Rides => _net.IsPassenger && !Alone;
+
+    /// <summary>Everybody else in the cockpit.</summary>
+    public IReadOnlyList<(string Id, string Name, CrewPost Role)> Others
     {
-        get { lock (_gate) return _live.Select(p => (p.Key, p.Value, _roles.GetValueOrDefault(p.Key, CrewRole.Pilot))).OrderBy(p => p.Key, StringComparer.Ordinal).ToArray(); }
+        get { lock (_gate) return _live.Select(p => (p.Key, p.Value, _roles.GetValueOrDefault(p.Key, CrewPost.Pilot))).OrderBy(p => p.Key, StringComparer.Ordinal).ToArray(); }
     }
 
     private bool Alone { get { lock (_gate) return _live.Count == 0; } }
@@ -146,6 +149,7 @@ public sealed class Crew : IDisposable
     /// <summary>Flight, engines and position, as Take Control always was.</summary>
     public void TakeAll()
     {
+        if (Rides) return;
         if (!MayFly) { Say(NotYours); return; }
         bool held;
         lock (_gate) held = _engine.Value.Length > 0;
@@ -157,6 +161,7 @@ public sealed class Crew : IDisposable
 
     public void TakeFlight()
     {
+        if (Rides) return;
         if (!Split) { TakeAll(); return; }
         if (!MayFly) { Say(NotYours); return; }
         KeepEngine();
@@ -165,12 +170,14 @@ public sealed class Crew : IDisposable
 
     public void TakeEngine()
     {
-        if (!Split || HasEngine) return;
+        if (!Split || HasEngine || Rides) return;
         if (!MayEngine) { Say("The engines are not one of your areas."); return; }
         SetEngine(_self);
     }
 
-    public bool MayGiveFlight(string peer) => Split && HasFlight && Has(peer, CrewArea.Yoke);
+    private bool Aboard(string peer) { lock (_gate) return _live.ContainsKey(peer); }
+
+    public bool MayGiveFlight(string peer) => Split && HasFlight && Aboard(peer) && Has(peer, CrewArea.Yoke);
     public void GiveFlight(string peer)
     {
         if (!MayGiveFlight(peer)) return;
@@ -178,10 +185,18 @@ public sealed class Crew : IDisposable
         _give(peer);
     }
 
-    public bool MayGiveEngine(string peer) => Split && HasEngine && Has(peer, CrewArea.Engines);
+    public bool MayGiveEngine(string peer) => Split && HasEngine && Aboard(peer) && Has(peer, CrewArea.Engines);
     public void GiveEngine(string peer)
     {
         if (MayGiveEngine(peer)) SetEngine(peer);
+    }
+
+    /// <summary>Off to a passenger seat: the engines go back to whoever has the flight controls.</summary>
+    public void StandUp()
+    {
+        bool mine;
+        lock (_gate) mine = _engine.Value == _self;
+        if (mine) SetEngine("");
     }
 
     // They went with the flight controls so far: they stay with who has those now. Said before the flight controls
@@ -215,14 +230,14 @@ public sealed class Crew : IDisposable
         get
         {
             if (!_joined) return true;
-            lock (_gate) return Role == CrewRole.Pilot && _settings.Seat != "fo" && !_access.Value.People.ContainsKey(_self);
+            lock (_gate) return Role == CrewPost.Pilot && _settings.Seat != "fo" && !_access.Value.People.ContainsKey(_self);
         }
     }
 
     /// <summary>For everybody in this role who wasn't given their own.</summary>
-    public void SetAccess(CrewRole role, CrewArea area, bool on)
+    public void SetAccess(CrewPost role, CrewArea area, bool on)
     {
-        if (!MayEdit || role == CrewRole.Pilot) return;
+        if (!MayEdit || role == CrewPost.Pilot) return;
         Change(a => a.With(role, area, on));
         _settings.Access = Access with { People = CrewAccess.Usual.People };
         _settings.Save();
@@ -259,7 +274,7 @@ public sealed class Crew : IDisposable
     public bool May(CrewArea area)
     {
         if (Has(_self, area)) return true;
-        lock (_gate) return !_live.Keys.Any(p => (_access.Value.Of(p, _roles.GetValueOrDefault(p, CrewRole.Pilot)) & area) != 0);
+        lock (_gate) return !_live.Keys.Any(p => (_access.Value.Of(p, _roles.GetValueOrDefault(p, CrewPost.Pilot)) & area) != 0);
     }
 
     /// <summary>They worked something that isn't theirs: said once, not for every click.</summary>
@@ -303,11 +318,12 @@ public sealed class Crew : IDisposable
         bool grew;
         lock (_gate)
         {
-            var live = peers.Where(p => p.Connected).ToArray();
+            var live = peers.Where(p => p is { Connected: true, Passenger: false }).ToArray();
             grew = live.Any(p => !_live.ContainsKey(p.PeerId));
             _live.Clear();
             foreach (var p in live) _live[p.PeerId] = string.IsNullOrWhiteSpace(p.Name) ? p.PeerId : p.Name;
-            foreach (var gone in _roles.Keys.Where(k => !_live.ContainsKey(k)).ToArray()) _roles.Remove(gone);
+            // A pilot in a passenger seat comes back as what they were.
+            foreach (var gone in _roles.Keys.Except(peers.Where(p => p.Connected).Select(p => p.PeerId)).ToArray()) _roles.Remove(gone);
         }
         if (grew)
         {
@@ -340,7 +356,7 @@ public sealed class Crew : IDisposable
 
     /// <summary>"You", or a name with the role behind it.</summary>
     public string Who(string? peer) => peer is null ? "not known yet" : peer == _self ? "you"
-        : RoleOf(peer) is var r and not CrewRole.Pilot ? $"{NameOf(peer)} ({CrewAreas.Name(r)})" : NameOf(peer);
+        : RoleOf(peer) is var r and not CrewPost.Pilot ? $"{NameOf(peer)} ({CrewAreas.Name(r)})" : NameOf(peer);
 
     /// <summary>What's wrong with who has what. Empty: nothing.</summary>
     public string Problem =>
@@ -415,7 +431,7 @@ public record EngineSet(int Turn, string By, string Owner)
 }
 
 // What each role, and each person who differs from it, may work.
-public record AccessSet(int Turn, string By, CrewAccess Access)
+public record AccessSet(int Turn, string By, CrewAccess Access) : INotForPassengers
 {
     public class Codec : IPacketCodec<AccessSet>
     {

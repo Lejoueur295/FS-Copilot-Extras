@@ -3,7 +3,7 @@ namespace FsCopilot.Simulation;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
-public enum CrewRole { Pilot, Engineer, Navigator, Radio }
+public enum CrewPost { Pilot, Engineer, Navigator, Radio }
 
 // What a control belongs to. A role may or may not work each of these (the Crew tab).
 [Flags]
@@ -43,9 +43,9 @@ public sealed record CrewAccess(CrewArea Engineer, CrewArea Navigator, CrewArea 
     [JsonIgnore]
     public IReadOnlyDictionary<string, CrewArea> People { get; init; } = new Dictionary<string, CrewArea>();
 
-    public CrewArea Of(string peer, CrewRole role) => People.TryGetValue(peer, out var own) ? own : Of(role);
+    public CrewArea Of(string peer, CrewPost role) => People.TryGetValue(peer, out var own) ? own : Of(role);
 
-    public CrewAccess With(string peer, CrewRole role, CrewArea area, bool on)
+    public CrewAccess With(string peer, CrewPost role, CrewArea area, bool on)
     {
         var now = on ? Of(peer, role) | area : Of(peer, role) & ~area;
         var people = new Dictionary<string, CrewArea>(People);
@@ -53,22 +53,22 @@ public sealed record CrewAccess(CrewArea Engineer, CrewArea Navigator, CrewArea 
         return this with { People = people };
     }
 
-    public CrewArea Of(CrewRole role) => role switch
+    public CrewArea Of(CrewPost role) => role switch
     {
-        CrewRole.Engineer => Engineer,
-        CrewRole.Navigator => Navigator,
-        CrewRole.Radio => Radio,
+        CrewPost.Engineer => Engineer,
+        CrewPost.Navigator => Navigator,
+        CrewPost.Radio => Radio,
         _ => CrewArea.All
     };
 
-    public CrewAccess With(CrewRole role, CrewArea area, bool on)
+    public CrewAccess With(CrewPost role, CrewArea area, bool on)
     {
         var now = on ? Of(role) | area : Of(role) & ~area;
         return role switch
         {
-            CrewRole.Engineer => this with { Engineer = now },
-            CrewRole.Navigator => this with { Navigator = now },
-            CrewRole.Radio => this with { Radio = now },
+            CrewPost.Engineer => this with { Engineer = now },
+            CrewPost.Navigator => this with { Navigator = now },
+            CrewPost.Radio => this with { Radio = now },
             _ => this
         };
     }
@@ -99,11 +99,11 @@ public static partial class CrewAreas
     ];
 
     public static string Name(CrewArea area) => Listed.FirstOrDefault(l => l.Area == area).Name ?? area.ToString();
-    public static string Name(CrewRole role) => role switch
+    public static string Name(CrewPost role) => role switch
     {
-        CrewRole.Engineer => "Flight Engineer",
-        CrewRole.Navigator => "Navigator",
-        CrewRole.Radio => "Radio Operator",
+        CrewPost.Engineer => "Flight Engineer",
+        CrewPost.Navigator => "Navigator",
+        CrewPost.Radio => "Radio Operator",
         _ => "Pilot"
     };
 

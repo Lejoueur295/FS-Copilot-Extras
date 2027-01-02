@@ -118,13 +118,15 @@ public sealed class PositionAuthority : IDisposable
         {
             var live = peers.Where(p => p.Connected).ToList();
             _names.Clear();
-            foreach (var p in live) _names[p.PeerId] = string.IsNullOrWhiteSpace(p.Name) ? p.PeerId : p.Name;
+            foreach (var p in live.Where(p => !p.Passenger)) _names[p.PeerId] = string.IsNullOrWhiteSpace(p.Name) ? p.PeerId : p.Name;
             foreach (var gone in _others.Keys.Where(k => !_names.ContainsKey(k)).ToList()) _others.TryRemove(gone, out _);
             // The PC that had the position left: the one with the lowest id left takes it.
             if (_owner.Value is { } o && o != _self && !_names.ContainsKey(o))
             {
-                // A pilot's before a flight engineer's: whoever flies has to see it answer at once.
-                var next = Crew.Next(_names.Keys.Select(id => (id, _others.GetValueOrDefault(id)?.Seat)).Append((_self, MySeat)));
+                // A pilot's before a flight engineer's: whoever flies has to see it answer at once. A passenger's only
+                // when nobody else is left.
+                var left = _names.Keys.Select(id => (id, _others.GetValueOrDefault(id)?.Seat));
+                var next = Crew.Next(net.IsPassenger && !_names.IsEmpty ? left : left.Append((_self, MySeat)));
                 if (next == _self) Claim(_self, SteppedIn);
             }
             // A pilot who joins has to hear who has it.
@@ -233,7 +235,7 @@ public sealed class PositionAuthority : IDisposable
         // Safety net first: this sim keeps freezing and another runs well.
         if (mePoor && safe && now - _lastHandover >= SafetyGap)
         {
-            var good = _others.Values.FirstOrDefault(o => !Poor(o.Fps, o.Stalls, meMoving) && Crew.RoleOfSeat(o.Seat) == CrewRole.Pilot);
+            var good = _others.Values.FirstOrDefault(o => !Poor(o.Fps, o.Stalls, meMoving) && Crew.RoleOfSeat(o.Seat) == CrewPost.Pilot);
             if (good is not null)
             {
                 Claim(good.Peer, $"this sim is struggling ({fps:0} fps, {stalls} freezes in 30 s)");

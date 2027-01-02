@@ -21,7 +21,7 @@ public class MainViewModel : ReactiveObject, IDisposable
     private bool _isBusy;
     private bool _connected;
     private bool _showTakeControl;
-    private readonly Crew _crew;
+    private readonly Crew _roles;
     private bool _newProfileAvailable;
     private string _selfId = string.Empty;
     private string? _holder;
@@ -72,8 +72,50 @@ public class MainViewModel : ReactiveObject, IDisposable
     public bool IsBusy
     {
         get => _isBusy;
-        set => this.RaiseAndSetIfChanged(ref _isBusy, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _isBusy, value);
+            this.RaisePropertyChanged(nameof(ShowWait));
+        }
     }
+
+    // ---- Joining and being joined ----
+    private bool _waitingToJoin;
+    /// <summary>The other pilot was asked, and hasn't answered yet.</summary>
+    public bool WaitingToJoin
+    {
+        get => _waitingToJoin;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _waitingToJoin, value);
+            this.RaisePropertyChanged(nameof(ShowWait));
+            OverlayChanged();
+        }
+    }
+
+    // A minute is too long for an hourglass.
+    public bool ShowWait => IsBusy && !WaitingToJoin;
+
+    private JoinRequest? _asking;
+    public bool SomeoneAsks => _asking is not null;
+    public string JoinQuestion => _asking is null ? string.Empty
+        : $"{(_asking.Name.Length > 0 ? _asking.Name : "A pilot")} ({_asking.Peer}) wants to join";
+
+    internal void Ask(JoinRequest? request)
+    {
+        if (request == _asking) return;
+        var news = request is not null && request.Peer != _asking?.Peer;
+        _asking = request;
+        this.RaisePropertyChanged(nameof(SomeoneAsks));
+        this.RaisePropertyChanged(nameof(JoinQuestion));
+        if (!news) return;
+        UiSounds.Play("connect");
+        Announcer.Say($"{JoinQuestion}. Accept or refuse.");
+    }
+
+    public ReactiveCommand<Unit, Unit> AcceptJoinCommand { get; }
+    public ReactiveCommand<Unit, Unit> RefuseJoinCommand { get; }
+    public ReactiveCommand<Unit, Unit> CancelJoinCommand { get; }
 
     public bool Connected
     {
@@ -84,8 +126,102 @@ public class MainViewModel : ReactiveObject, IDisposable
     public bool ShowTakeControl
     {
         get => _showTakeControl;
-        set => this.RaiseAndSetIfChanged(ref _showTakeControl, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _showTakeControl, value);
+            this.RaisePropertyChanged(nameof(CanTakeControl));
+        }
     }
+
+    public bool CanTakeControl => ShowTakeControl && !IsPassenger;
+
+    // ---- Passengers ----
+    private bool _isPassenger;
+    /// <summary>This PC is on board with a passenger code.</summary>
+    public bool IsPassenger
+    {
+        get => _isPassenger;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _isPassenger, value);
+            this.RaisePropertyChanged(nameof(IsGuest));
+            this.RaisePropertyChanged(nameof(PassengerNote));
+            this.RaisePropertyChanged(nameof(CanTakeControl));
+            this.RaisePropertyChanged(nameof(CanRide));
+            this.RaisePropertyChanged(nameof(ControlStatus));
+            OverlayChanged();
+        }
+    }
+
+    /// <summary>With a passenger code, so there's no seat to pick.</summary>
+    public bool IsGuest => IsPassenger && _crew?.IsGuest == true;
+
+    public string PassengerNote => IsGuest
+        ? "You are a passenger: you see everything, but the cockpit isn't yours. Leave to fly yourself."
+        : "You are a passenger for now. Pick a seat to fly again.";
+
+    private (bool Host, bool Asks) _rule = (true, false);
+    /// <summary>Who can join as a pilot is the host's choice.</summary>
+    public bool PicksWhoJoins => _rule.Host;
+    public string WhoJoinsNote => _rule.Host
+        ? "Passengers don't need accepting: their code is enough."
+        : $"Only the host can change this. Now: {(_rule.Asks ? "only pilots the host accepts" : "anyone with a code")}.";
+
+    private CrewNetwork? _crew;
+    private MasterSwitch? _control;
+
+    /// <summary>Somebody else has to be there to fly.</summary>
+    public bool CanRide => !IsGuest && (IsPassenger || Connections.Any(c => !c.IsPassenger));
+
+    /// <summary>From the cockpit to a passenger seat, or back. Control goes to another pilot first.</summary>
+    public bool Ride(bool on)
+    {
+        if (_crew is null || _crew.IsGuest) return false;
+        if (on == _crew.Riding) return true;
+        if (on)
+        {
+            // To somebody who may fly, if there is one.
+            if (Connections.Where(c => !c.IsPassenger).MaxBy(c => _roles.Has(c.PeerId, CrewArea.Yoke)) is not { } pilot) return false;
+            _control?.GiveTo(pilot.PeerId);
+            _roles.StandUp();
+        }
+        _crew.Riding = on;
+        IsPassenger = _crew.IsPassenger;
+        Announcer.Say(on ? "You are a passenger now." : "You are a pilot again.");
+        return true;
+    }
+
+    private bool? _hasEngineer;
+    /// <summary>The loaded aircraft has a flight engineer. Null: none is loaded.</summary>
+    public bool? HasEngineer
+    {
+        get => _hasEngineer;
+        private set => this.RaiseAndSetIfChanged(ref _hasEngineer, value);
+    }
+
+    // By the name of the profile.
+    private static readonly string[] WithEngineer = ["DC-6", "727", "L1011", "B707", "TU154", "Yak40", "latecoere_631"];
+
+    internal static bool HasFlightEngineer(string profile) =>
+        WithEngineer.Any(n => profile.Contains(n, StringComparison.OrdinalIgnoreCase));
+
+    private bool _passengersAllowed;
+    /// <summary>Off when the app starts. Off or a new code sends off whoever is on board with the old one.</summary>
+    public bool PassengersAllowed
+    {
+        get => _passengersAllowed;
+        set => this.RaiseAndSetIfChanged(ref _passengersAllowed, value);
+    }
+
+    private string _passengerJoinCode = string.Empty;
+    public string PassengerJoinCode
+    {
+        get => _passengerJoinCode;
+        private set => this.RaiseAndSetIfChanged(ref _passengerJoinCode, value);
+    }
+
+    // No codes in IP direct mode, so no passengers either.
+    public bool PassengersPossible => !IsDirectMode;
 
     public string ConnectionCode
     {
@@ -107,6 +243,30 @@ public class MainViewModel : ReactiveObject, IDisposable
     /// <summary>Who flies the aircraft, by name: the Take Control button alone does not say.</summary>
     public string ControlStatus => _holder == _selfId ? "You have control" : $"{HolderName()} has control";
 
+    // ---- Overlay ----
+    public string OverlayControl => Connected ? ControlStatus : WaitingToJoin ? "Waiting to be let in" : "Not connected";
+
+    // Worst link of the session, that's the one that shows.
+    public string OverlayLink => Connections.Count == 0 ? "No other pilot"
+        : $"{Links.Max(c => c.Ping)} ms, {Links.Max(c => c.PacketLoss):F1}% loss";
+
+    // A passenger's bad connection is their own problem.
+    private IEnumerable<ConnectionItem> Links =>
+        Connections.Any(c => !c.IsPassenger) ? Connections.Where(c => !c.IsPassenger) : Connections;
+
+    public bool OverlayCanTake => Connected && CanTakeControl;
+
+    public IBrush OverlayBrush => !Connected ? Brushes.Gray
+        : Links.Max(c => c.QualityLevel) switch { <= 2 => GoodBrush, 3 => WarningBrush, _ => ErrorBrush };
+
+    private void OverlayChanged()
+    {
+        this.RaisePropertyChanged(nameof(OverlayControl));
+        this.RaisePropertyChanged(nameof(OverlayLink));
+        this.RaisePropertyChanged(nameof(OverlayCanTake));
+        this.RaisePropertyChanged(nameof(OverlayBrush));
+    }
+
     public string ClientCodeDescription => $"Your code: {Spell(PeerId)}";
 
     /// <summary>The window's first words: the app, your code, and any problem there is now.</summary>
@@ -127,15 +287,15 @@ public class MainViewModel : ReactiveObject, IDisposable
     /// <summary>What the join box asks for, which is also its name for a screen reader.</summary>
     public string ConnectionHint => IsDirectMode ? "Partner IP to join" : "Code to join";
 
-    /// <summary>A code is 8 characters; an address can be longer.</summary>
-    public int CodeMaxLength => IsDirectMode ? 64 : 8;
+    /// <summary>A pilot's code is 8 characters, a passenger's 10; an address can be longer.</summary>
+    public int CodeMaxLength => IsDirectMode ? 64 : PassengerCode.Length;
 
     /// <summary>Where the partner should point: this machine's addresses and the listening port.</summary>
     public string ListenInfo { get; } = string.Empty;
 
     public string NetworkNote => IsDirectMode
         ? "IP direct: no server is used. Give your partner one of your IP addresses."
-        : "Note: Make sure that all clients see each other after connecting.";
+        : "Check that everyone is listed under Onboard.";
 
     private bool _firewallReady = true;
     public bool FirewallReady
@@ -181,11 +341,13 @@ public class MainViewModel : ReactiveObject, IDisposable
     /// <summary>A code is spelled letter by letter; an address is read as it is.</summary>
     private string SayTarget(string target) => IsDirectMode ? target : Spell(target);
 
+    private string Somebody => IsPassenger ? "The pilot" : "Your co-pilot";
+
     /// <summary>The holder's name, or "Your co-pilot" until it is known (or for an older build).</summary>
     private string HolderName()
     {
         var name = _holder is null ? null : Connections.FirstOrDefault(c => c.PeerId == _holder)?.Name;
-        return string.IsNullOrEmpty(name) || name == "Unknown" ? "Your co-pilot" : name;
+        return string.IsNullOrEmpty(name) || name == "Unknown" ? Somebody : name;
     }
 
     /// <summary>
@@ -200,7 +362,7 @@ public class MainViewModel : ReactiveObject, IDisposable
         // After the arrival, not before it: wait while a pilot's joining is still unannounced.
         if (!Connected || Connections.Any(c => !c.Announced)) return;
         var other = _holder != _selfId;
-        if (other && HolderName() == "Your co-pilot" && DateTime.UtcNow - _holderSince < TimeSpan.FromSeconds(4)) return;
+        if (other && HolderName() == Somebody && DateTime.UtcNow - _holderSince < TimeSpan.FromSeconds(4)) return;
         _holderToAnnounce = null;
         Announcer.Say(ControlStatus + ".");
     }
@@ -229,6 +391,11 @@ public class MainViewModel : ReactiveObject, IDisposable
     public string Version => App.Version;
     public string ErrorMessage =>
         _errors.HasFlag(ViewErrors.OwnCode) ? "That's your own code. Enter your co-pilot's." :
+        _errors.HasFlag(ViewErrors.PassengerRefused) ? "You left the flight: the pilot doesn't take passengers with this code any more." :
+        _errors.HasFlag(ViewErrors.OldCode) ? "That passenger code doesn't work any more. Ask the pilot for the new one." :
+        _errors.HasFlag(ViewErrors.NotLetIn) ? "The other pilot didn't let you in." :
+        _errors.HasFlag(ViewErrors.NotHost) ? "Only the host lets pilots in to this flight. Join with the host's code." :
+        _errors.HasFlag(ViewErrors.NoAnswer) ? "The other pilot didn't answer. Ask them to look at FS Copilot, then join again." :
         _errors.HasFlag(ViewErrors.IdTaken) ? "Another FS Copilot is connected with your peer ID. Make a new ID in Settings, on one of the two PCs." :
         _errors.HasFlag(ViewErrors.Failed) ? "Failed to connect." :
         _errors.HasFlag(ViewErrors.NotRunning) ? "Microsoft Flight Simulator is not running!" :
@@ -253,6 +420,8 @@ public class MainViewModel : ReactiveObject, IDisposable
     public ReactiveCommand<Unit, Unit> JoinCommand { get; }
     public ReactiveCommand<Unit, Unit> LeaveCommand { get; }
     public ReactiveCommand<Unit, Unit> TakeControlCommand { get; }
+    public ReactiveCommand<Unit, Unit> NewPassengerCodeCommand { get; }
+    public ReactiveCommand<Unit, Unit> CopyPassengerCodeCommand { get; }
     public ReactiveCommand<Unit, Unit> DownloadProfileCommand { get; }
     public ReactiveCommand<Unit, Unit> ResetPacketLossCommand { get; }
 
@@ -271,22 +440,32 @@ public class MainViewModel : ReactiveObject, IDisposable
         AircraftStateSync aircraftStateSync,
         WeightSync weightSync,   // only has to be made
         FenixViewModel fenix,
-        Crew crew)
+        Crew roles)
     {
-        _crew = crew;
+        _roles = roles;
         Fenix = fenix;
         fenix.Sync.Settled += coordinator.SetSimbrief;
         coordinator.SetSimbrief(fenix.Sync.SettledId, fenix.Sync.Role);
         ClientName = name;
-        IsDirectMode = net is DirectNetwork;
-        if (net is DirectNetwork directNet)
+        var crew = net as CrewNetwork;
+        _crew = crew;
+        crew?.Rule.ObserveOn(RxApp.MainThreadScheduler).Subscribe(rule =>
+        {
+            _rule = rule;
+            this.RaisePropertyChanged(nameof(PicksWhoJoins));
+            this.RaisePropertyChanged(nameof(WhoJoinsNote));
+        }).DisposeWith(_d);
+        _control = masterSwitch;
+        var transport = crew?.Inner ?? net;
+        IsDirectMode = transport is DirectNetwork;
+        if (transport is DirectNetwork directNet)
         {
             ListenInfo = $"Listening on UDP port {directNet.Port}, your IP: {NetworkConfig.LocalAddresses()}";
             _ = CheckFirewallAsync(directNet.Port, announce: false);
         }
         FixFirewallCommand = ReactiveCommand.CreateFromTask(async () =>
         {
-            if (net is DirectNetwork d) await CheckFirewallAsync(d.Port, announce: true);
+            if (transport is DirectNetwork d) await CheckFirewallAsync(d.Port, announce: true);
         });
         PeerId = peerId;
         Share = share;
@@ -318,6 +497,11 @@ public class MainViewModel : ReactiveObject, IDisposable
             .Select(defs => defs == null ? string.Empty : string.Join("\n\n", defs.Notes))
             .ObserveOn(RxApp.MainThreadScheduler)
             .Subscribe(notes => Notes = notes)
+            .DisposeWith(_d);
+
+        definitions
+            .ObserveOn(RxApp.MainThreadScheduler)
+            .Subscribe(defs => HasEngineer = defs is null ? null : HasFlightEngineer(defs.Name))
             .DisposeWith(_d);
 
         definitions
@@ -431,7 +615,12 @@ public class MainViewModel : ReactiveObject, IDisposable
         masterSwitch.Master
             .Sample(TimeSpan.FromMilliseconds(250))
             .ObserveOn(RxApp.MainThreadScheduler)
-            .Subscribe(isMaster => ShowTakeControl = !isMaster)
+            .Subscribe(isMaster =>
+            {
+                ShowTakeControl = !isMaster;
+                OverlayChanged();
+                if (isMaster && crew?.Riding == true) Ride(false);   // handed to us: somebody has to fly
+            })
             .DisposeWith(_d);
 
         _selfId = masterSwitch.SelfId;
@@ -444,6 +633,7 @@ public class MainViewModel : ReactiveObject, IDisposable
                 _holderSince = DateTime.UtcNow;
                 _holderToAnnounce = holder;
                 this.RaisePropertyChanged(nameof(ControlStatus));
+                OverlayChanged();
                 AnnounceHolder();
             })
             .DisposeWith(_d);
@@ -463,19 +653,56 @@ public class MainViewModel : ReactiveObject, IDisposable
             })
             .DisposeWith(_d);
 
+        // Nothing of the session came through yet: following starts here, not while still waiting at the door.
+        void Follow()
+        {
+            _joined = true;
+            roles.Join();
+            masterSwitch.Join();
+            environmentSync.Join();
+            weatherSync.Reset();
+        }
+        if (crew is not null) crew.Entering += Follow;
+        CancellationTokenSource? joining = null;
+        var cancelled = false;
+        crew?.Waiting
+            .ObserveOn(RxApp.MainThreadScheduler)
+            .Subscribe(_ =>
+            {
+                if (joining is null || WaitingToJoin) return;
+                joining.CancelAfter(TimeSpan.FromSeconds(75));   // the other PC gives up after 60
+                WaitingToJoin = true;
+                Announcer.Say("Waiting for the other pilot to accept you.");
+            })
+            .DisposeWith(_d);
+        crew?.Requests
+            .ObserveOn(RxApp.MainThreadScheduler)
+            .Subscribe(r => Ask(r.Count > 0 ? r[0] : null))
+            .DisposeWith(_d);
+        void Answer(bool yes)
+        {
+            if (_asking is not { } request) return;
+            Announcer.Say($"{(request.Name.Length > 0 ? request.Name : "The pilot")} {(yes ? "accepted" : "refused")}.");
+            crew?.Answer(request.Peer, yes);
+        }
+        AcceptJoinCommand = ReactiveCommand.Create(() => Answer(true));
+        RefuseJoinCommand = ReactiveCommand.Create(() => Answer(false));
+        CancelJoinCommand = ReactiveCommand.Create(() => { cancelled = true; joining?.Cancel(); });
+
         JoinCommand = ReactiveCommand.CreateFromTask(async () =>
         {
             if (IsBusy) return;
             var code = (ConnectionCode ?? string.Empty).Trim();
-            if (IsDirectMode ? code.Length < 3 : code.Length != 8)
+            if (IsDirectMode ? code.Length < 3 : code.Length != 8 && code.Length != PassengerCode.Length)
             {
-                Announcer.Say(IsDirectMode ? "Enter the partner's IP address." : "Enter an 8-character code.");
+                Announcer.Say(IsDirectMode ? "Enter the partner's IP address." : "Enter a code: 8 characters for a pilot, 10 for a passenger.");
                 return;
             }
             // A code is upper case; an address or host name is left as typed.
             if (!IsDirectMode) code = code.ToUpperInvariant();
             ConnectionCode = code;
-            if (!IsDirectMode && code.Equals(PeerId, StringComparison.OrdinalIgnoreCase))
+            var pilot = IsDirectMode ? null : PassengerCode.Target(code);
+            if (!IsDirectMode && (pilot ?? code).Equals(PeerId, StringComparison.OrdinalIgnoreCase))
             {
                 Errors |= ViewErrors.OwnCode;
                 Avalonia.Threading.DispatcherTimer.RunOnce(() => Errors &= ~ViewErrors.OwnCode, TimeSpan.FromSeconds(10));
@@ -483,50 +710,55 @@ public class MainViewModel : ReactiveObject, IDisposable
             }
             Announcer.Say($"Joining {SayTarget(code)}.");
 
-            Errors &= ~ViewErrors.Failed;
+            Errors &= ~(ViewErrors.Failed | ViewErrors.NotLetIn | ViewErrors.NoAnswer | ViewErrors.NotHost | ViewErrors.OldCode | ViewErrors.PassengerRefused);
             IsBusy = true;
             ConnectionResult result;
+            cancelled = false;
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(12));
             try
             {
-                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
-
-                _joined = true;
-                crew.Join();
-                masterSwitch.Join();
-                environmentSync.Join();
-                weatherSync.Reset();
-                SyncRole = "Following host";
+                joining = cts;
+                if (crew is null) Follow();
                 result = await net.Connect(code, cts.Token);
+                if (result == ConnectionResult.Failed && WaitingToJoin && !cancelled) result = ConnectionResult.NoAnswer;
+                if (result == ConnectionResult.Success) SyncRole = "Following host";
             }
             finally
             {
+                joining = null;
+                WaitingToJoin = false;
+                IsPassenger = net.IsPassenger;
                 IsBusy = false;
             }
 
-            // Join() made us slave before the attempt.
-            if (result != ConnectionResult.Success)
+            // In a session already: a join that failed changes nothing there.
+            if (result != ConnectionResult.Success && !Connected)
             {
                 _joined = false;
-                crew.Leave();
+                roles.Leave();
                 masterSwitch.TakeControl();
                 environmentSync.Leave();
                 weatherSync.Reset();
                 SyncRole = "Host";
             }
 
+            if (IsPassenger) SyncRole = "Passenger";
             if (result == ConnectionResult.Success)
-                Announcer.Say($"Joined {SayTarget(code)}.");
-            if (result == ConnectionResult.Failed)
+                Announcer.Say($"Joined {SayTarget(code)}{(IsPassenger ? " as a passenger" : "")}.");
+            var error = result switch
             {
-                Errors |= ViewErrors.Failed;
-                // Cleared on the UI thread: a thread-pool continuation would change bound state off it.
-                Avalonia.Threading.DispatcherTimer.RunOnce(() => Errors &= ~ViewErrors.Failed, TimeSpan.FromSeconds(10));
-            }
-            else if (result == ConnectionResult.Rejected)
-            {
-                Errors |= ViewErrors.Rejected;
-                Avalonia.Threading.DispatcherTimer.RunOnce(() => Errors &= ~ViewErrors.Rejected, TimeSpan.FromSeconds(10));
-            }
+                ConnectionResult.Failed when !cancelled => ViewErrors.Failed,
+                ConnectionResult.Rejected => ViewErrors.Rejected,
+                ConnectionResult.Refused => pilot is null ? ViewErrors.NotLetIn : ViewErrors.OldCode,
+                ConnectionResult.NoAnswer => ViewErrors.NoAnswer,
+                ConnectionResult.NotHost => ViewErrors.NotHost,
+                _ => ViewErrors.None
+            };
+            if (cancelled) Announcer.Say("Stopped waiting.");
+            if (error == ViewErrors.None) return;
+            Errors |= error;
+            // Cleared on the UI thread: a thread-pool continuation would change bound state off it.
+            Avalonia.Threading.DispatcherTimer.RunOnce(() => Errors &= ~error, TimeSpan.FromSeconds(10));
         });
 
         LeaveCommand = ReactiveCommand.Create(() =>
@@ -538,23 +770,52 @@ public class MainViewModel : ReactiveObject, IDisposable
             weatherSync.Reset();
             SyncRole = "Host";
             net.Disconnect();
-            crew.Leave();
+            roles.Leave();
+            IsPassenger = false;
             masterSwitch.TakeControl();
             // Leaving is not an outage: unlock panels instead of holding for a return.
             coordinator.EndSync();
         });
 
-        TakeControlCommand = ReactiveCommand.Create(crew.TakeAll);
+        TakeControlCommand = ReactiveCommand.Create(roles.TakeAll);
 
         // Who is what and who has what: on the rows of the Onboard list.
-        Observable.FromEvent(h => crew.Changed += h, h => crew.Changed -= h)
+        Observable.FromEvent(h => roles.Changed += h, h => roles.Changed -= h)
             .Sample(TimeSpan.FromMilliseconds(100))
             .ObserveOn(RxApp.MainThreadScheduler)
-            .Subscribe(_ => { foreach (var item in Connections) item.Crew(crew); })
+            .Subscribe(_ => { foreach (var item in Connections) item.Crew(roles); })
             .DisposeWith(_d);
-        Observable.FromEvent<string>(h => crew.Said += h, h => crew.Said -= h)
+        Observable.FromEvent<string>(h => roles.Said += h, h => roles.Said -= h)
             .Subscribe(text => environmentSync.Write(EnvironmentSync.SyncLevel.Info, text, announce: true))
             .DisposeWith(_d);
+
+        crew?.Refused
+            .ObserveOn(RxApp.MainThreadScheduler)
+            .Subscribe(_ =>
+            {
+                if (!IsPassenger) return;
+                LeaveCommand.Execute().Subscribe();
+                Errors |= ViewErrors.PassengerRefused;
+                Avalonia.Threading.DispatcherTimer.RunOnce(() => Errors &= ~ViewErrors.PassengerRefused, TimeSpan.FromSeconds(15));
+            })
+            .DisposeWith(_d);
+
+        this.WhenAnyValue(x => x.PassengersAllowed)
+            .Subscribe(on => PassengerJoinCode = on ? PassengerCode.Make(PeerId) : string.Empty)
+            .DisposeWith(_d);
+        this.WhenAnyValue(x => x.PassengerJoinCode)
+            .Subscribe(c => { if (crew is not null) crew.OpenCode = c.Length > 0 ? c : null; })
+            .DisposeWith(_d);
+        NewPassengerCodeCommand = ReactiveCommand.Create(() =>
+        {
+            PassengerJoinCode = PassengerCode.Make(PeerId);
+            Announcer.Say($"New passenger code: {Spell(PassengerJoinCode)}.");
+        });
+        CopyPassengerCodeCommand = ReactiveCommand.CreateFromTask(async () =>
+        {
+            if (CopyRequested is { } copy) await copy(PassengerJoinCode);
+            Announcer.Say("Passenger code copied.");
+        });
 
         ResetPacketLossCommand = ReactiveCommand.Create(() =>
         {
@@ -564,7 +825,14 @@ public class MainViewModel : ReactiveObject, IDisposable
 
         CopyCodeCommand = ReactiveCommand.CreateFromTask(async () =>
         {
-            if (CopyRequested is { } copy) await copy(PeerId);
+            try { if (CopyRequested is { } copy) await copy(PeerId); }
+            catch (Exception e)
+            {
+                // another program holds the clipboard
+                Log.Warning("[Application] Code not copied. {Error}", e.Message);
+                Announcer.Say("Could not copy the code. Try again.");
+                return;
+            }
             Announcer.Say("Code copied.");
         });
 
@@ -620,10 +888,16 @@ public class MainViewModel : ReactiveObject, IDisposable
         BridgeMismatch  = 0b_0100_0000,
         PanelChannel    = 0b_1000_0000,
         IdTaken         = 0b_0001_0000_0000,
-        OwnCode         = 0b_0010_0000_0000
+        OwnCode         = 0b_0010_0000_0000,
+        PassengerRefused = 0b_0100_0000_0000,
+        NotLetIn        = 0b_1000_0000_0000,
+        NoAnswer        = 0b_0001_0000_0000_0000,
+        OldCode         = 0b_0010_0000_0000_0000,
+        NotHost         = 0b_0100_0000_0000_0000
     }
 
     private static readonly IBrush InfoBrush = new SolidColorBrush(Color.Parse("#cbd5e1"));
+    private static readonly IBrush GoodBrush = new SolidColorBrush(Color.Parse("#4CAF50"));
     private static readonly IBrush WarningBrush = new SolidColorBrush(Color.Parse("#FFC107"));
     private static readonly IBrush ErrorBrush = new SolidColorBrush(Color.Parse("#F44336"));
 
@@ -664,24 +938,36 @@ public class MainViewModel : ReactiveObject, IDisposable
                 item = new ConnectionItem(peer.PeerId);
                 Connections.Add(item);
             }
-            item.Update(name, peer.Ping, peer.PacketLoss, isDirect);
-            item.Crew(_crew);
+            item.Update(name, peer.Ping, peer.PacketLoss, isDirect, peer.Passenger, showCode: !IsGuest);
+            item.Crew(_roles);
 
             // A peer's name arrives a moment after its link; announce once it is known, or
             // after a few seconds by code, rather than "Unknown joined".
             if (!item.Announced && (name != "Unknown" || DateTime.UtcNow - item.FirstSeen > TimeSpan.FromSeconds(4)))
             {
                 item.Announced = true;
-                var who = name != "Unknown" ? name : $"Pilot {Spell(peer.PeerId)}";
-                Announcer.Say($"{who} joined, {(isDirect ? "direct" : "relay")}.");
+                var who = name != "Unknown" ? name : IsPassenger ? Somebody : $"Pilot {Spell(peer.PeerId)}";
+                Announcer.Say($"{who} joined{(peer.Passenger ? " as a passenger" : "")}, {(isDirect ? "direct" : "relay")}.");
             }
         }
 
+        // Pilots on top. Moved, not rebuilt, for the same reason as above.
+        var pilots = 0;
+        for (var i = 0; i < Connections.Count; i++)
+            if (!Connections[i].IsPassenger)
+            {
+                if (i != pilots) Connections.Move(i, pilots);
+                pilots++;
+            }
+
         for (var i = 0; i < Connections.Count; i++) Connections[i].HasSeparatorAfter = i < Connections.Count - 1;
         Connected = Connections.Any();
+        if (pilots == 0 && _crew?.Riding == true) Ride(false);   // nobody left to fly
+        this.RaisePropertyChanged(nameof(CanRide));
 
         // Names arrive after links: the status line and a pending "has control" catch up here.
         this.RaisePropertyChanged(nameof(ControlStatus));
+        OverlayChanged();
         AnnounceHolder();
     }
 

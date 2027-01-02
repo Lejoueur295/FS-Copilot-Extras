@@ -8,10 +8,10 @@ using Splat;
 /// <summary>The Crew tab: a tick for each area, for a role or for one person aboard.</summary>
 public partial class CrewPanel : UserControl
 {
-    private static readonly CrewRole[] Roles = [CrewRole.Engineer, CrewRole.Navigator, CrewRole.Radio];
+    private static readonly CrewPost[] Roles = [CrewPost.Engineer, CrewPost.Navigator, CrewPost.Radio];
 
     private readonly List<(CrewArea Area, CheckBox Box)> _boxes = [];
-    private (string? Peer, CrewRole Role)[] _for = [];
+    private (string? Peer, CrewPost Role)[] _for = [];
     private bool _showing;
 
     public CrewPanel()
@@ -40,7 +40,7 @@ public partial class CrewPanel : UserControl
         crew.Changed += () => Dispatcher.UIThread.Post(() => Show(crew));
     }
 
-    private (string? Peer, CrewRole Role)? Chosen => ForBox.SelectedIndex is var i and >= 0 && i < _for.Length ? _for[i] : null;
+    private (string? Peer, CrewPost Role)? Chosen => ForBox.SelectedIndex is var i and >= 0 && i < _for.Length ? _for[i] : null;
 
     private void Show(Crew crew)
     {
@@ -59,7 +59,7 @@ public partial class CrewPanel : UserControl
                 ForBox.SelectedIndex = Math.Max(0, Array.FindIndex(_for, f => chosen is { } c && f.Peer == c.Peer && (c.Peer != null || f.Role == c.Role)));
             }
 
-            var (peer, role) = Chosen ?? (null, CrewRole.Engineer);
+            var (peer, role) = Chosen ?? (null, CrewPost.Engineer);
             var areas = peer is null ? crew.Access.Of(role) : crew.Access.Of(peer, role);
             foreach (var (area, box) in _boxes)
             {

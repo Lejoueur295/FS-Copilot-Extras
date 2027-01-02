@@ -181,6 +181,9 @@ public sealed class FenixViewModel : ReactiveObject, IDisposable
             if (value < 0)
                 return;
 
+            // The model first: the number alone may mean another joystick next time.
+            _fenixSidestickProfileState.ControllerModel =
+                _localJoystickService.GetSnapshot().FirstOrDefault(d => d.Index == value).Model ?? string.Empty;
             _fenixSidestickProfileState.ControllerIndex = value;
             UpdateFenixJoystickStatus();
         }
@@ -431,7 +434,7 @@ public sealed class FenixViewModel : ReactiveObject, IDisposable
 
     private void UpdateFenixJoystickPreview()
     {
-        if (_localJoystickService.TryReadSample(_fenixSidestickProfileState.ControllerIndex, out var sample))
+        if (_localJoystickService.TryReadSample(_fenixSidestickProfileState.ControllerIndex, _fenixSidestickProfileState.ControllerModel, out var sample))
         {
             var pressedButtons = DescribePressedButtons(sample.Buttons);
             var takeoverPressed = IsConfiguredButtonPressed(sample.Buttons, _fenixSidestickProfileState.TakeoverButtonIndex);
