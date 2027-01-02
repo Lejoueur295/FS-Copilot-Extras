@@ -95,6 +95,22 @@ public sealed class AppUpdateTests : IDisposable
         Assert.Equal(offered, (await New(version).Check(CancellationToken.None))?.Version);
     }
 
+    [Theory]
+    [InlineData("1.5.4-beta.1", true, "1.5.4-beta.2")]
+    [InlineData("1.5.4-beta.2", true, null)]
+    [InlineData("1.5.4-beta.2", false, "1.5.4")]
+    [InlineData("1.5.4", false, null)]                 // not back to its own beta
+    [InlineData("1.5.3", true, null)]                  // a normal release isn't offered a beta
+    public async Task A_beta_comes_before_its_release(string version, bool onlyBetas, string? offered)
+    {
+        List<string> all = [Release("v1.5.3", false), Release("v1.5.4-beta.2", true, Asset("FS-Copilot-1.5.4-beta.2.zip")), Release("v1.5.4-beta.1", true)];
+        if (!onlyBetas) all.Add(Release("v1.5.4", false, Asset("FS-Copilot-1.5.4.zip")));
+        _releases = "[" + string.Join(",", all) + "]";
+        var found = await New(version).Check(CancellationToken.None);
+        Assert.Equal(offered, found?.Version);
+        if (found != null) Assert.NotNull(found.Zip);
+    }
+
     [Fact]
     public async Task Only_our_own_app_zip_is_installed()
     {
