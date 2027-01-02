@@ -228,6 +228,7 @@ sealed class Program
                         services.AddSingleton<AtcReceiver>();
                         services.AddSingleton<GsxSync>();
                         services.AddSingleton<AtcVoice>();
+                        services.AddSingleton<Intercom>();
                         services.AddSingleton<CpdlcSync>();
                         services.AddSingleton<JetwaySync>();
                         services.AddSingleton(sp => new CrewCheck(sp.GetRequiredService<INetwork>(),
@@ -241,6 +242,7 @@ sealed class Program
                             sp.GetRequiredService<TrafficHost>();
                             sp.GetRequiredService<GsxSync>();   // registers its packets: same order on every PC
                             sp.GetRequiredService<AtcVoice>();
+                            sp.GetRequiredService<Intercom>();
                             sp.GetRequiredService<CpdlcSync>();
                             sp.GetRequiredService<JetwaySync>();
                             sp.GetRequiredService<FenixSidestickCoordinator>();   // its packets, whatever the aircraft

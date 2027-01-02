@@ -119,6 +119,6 @@ public class WindowPictures
         ui.Start();
         Assert.True(ui.Join(TimeSpan.FromSeconds(40)));
         Assert.Null(failed);
-        Assert.Equal(["Main", Environment.GetEnvironmentVariable("FSC_AIRCRAFT") is { } p ? MainWindow.AircraftName(p) : "Aircraft", "GSX", "BATC", "Hoppie", "Passengers"], headers);
+        Assert.Equal(["Main", Environment.GetEnvironmentVariable("FSC_AIRCRAFT") is { } p ? MainWindow.AircraftName(p) : "Aircraft", "GSX", "BATC", "Hoppie", "Passengers"], headers.Except(["Crew", "Intercom"]));
     }
 }

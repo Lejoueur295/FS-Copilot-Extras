@@ -68,6 +68,9 @@ The full list is in the [Definitions](Definitions) folder. Is your aircraft miss
 - **Weather, time and pause sync** can each be switched off.
 - **GSX:** one pilot's choices count for both, at the same gate. Optionally each aircraft on its own tug.
 - **Hoppie CPDLC** for both pilots with one logon, on every aircraft (optional).
+- **Intercom:** talk to everybody in the cockpit inside FS Copilot, with push-to-talk or an open microphone (the Intercom tab).
+  ATC doesn't hear it. Off until you switch it on. Choose your microphone and headphones there; loudspeakers work
+  too, what they play is taken out of your microphone.
 - **Connection:** a test picks the best route, and a lost connection pauses the sim only in flight.
 
 ### Coming in the next version
