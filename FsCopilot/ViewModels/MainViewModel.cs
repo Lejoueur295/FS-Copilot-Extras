@@ -878,10 +878,10 @@ public class MainViewModel : ReactiveObject, IDisposable
         NotHost         = 0b_0100_0000_0000_0000
     }
 
-    private static readonly IBrush InfoBrush = new SolidColorBrush(Color.Parse("#cbd5e1"));
-    private static readonly IBrush GoodBrush = new SolidColorBrush(Color.Parse("#4CAF50"));
-    private static readonly IBrush WarningBrush = new SolidColorBrush(Color.Parse("#FFC107"));
-    private static readonly IBrush ErrorBrush = new SolidColorBrush(Color.Parse("#F44336"));
+    private static readonly IBrush InfoBrush = new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Color.Parse("#cbd5e1"));
+    private static readonly IBrush GoodBrush = new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Color.Parse("#4CAF50"));
+    private static readonly IBrush WarningBrush = new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Color.Parse("#FFC107"));
+    private static readonly IBrush ErrorBrush = new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Color.Parse("#F44336"));
 
     public record SyncLogItem(DateTime Time, string Message, IBrush Brush, EnvironmentSync.SyncLevel Level)
     {

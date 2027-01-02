@@ -798,10 +798,11 @@ public sealed class GsxSync : IDisposable
             using (var fs = new FileStream(_menuPath!, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
             using (var sr = new StreamReader(fs, Encoding.UTF8))
                 text = sr.ReadToEnd();
-            _seenWrite = t;
             var lines = text.Split('\n').Select(l => l.TrimEnd('\r')).ToList();
             while (lines.Count > 0 && lines[^1].Trim().Length == 0) lines.RemoveAt(lines.Count - 1);
+            // Empty while GSX is writing it: looked at again, because the time stamp can stay the same.
             if (lines.Count == 0) return;
+            _seenWrite = t;
             lock (_lock) { _previous = _menu; _menu = new Menu(lines[0], lines.Skip(1).ToArray(), DateTime.UtcNow); }
         }
         catch (IOException) { }
