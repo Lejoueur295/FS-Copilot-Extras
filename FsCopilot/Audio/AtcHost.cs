@@ -192,13 +192,16 @@ public sealed class AtcHost : IDisposable
         catch (Exception e) { Log.Debug("[Atc] Could not set the ATC app's volume: {Message}", e.Message); }
     }
 
+    // Moved in the Windows mixer since: that level is the pilot's and stays.
+    internal static bool StillOurs(float now, float set) => set >= 0 && Math.Abs(now - set) < 0.01f;
+
     private void Detach()
     {
         lock (_lock)
         {
             if (_capture is { } c && _userMixer is { } user)
             {
-                try { AtcApps.SetSessionVolume(c.Pid, user); } catch { }
+                try { if (StillOurs(AtcApps.SessionVolume(c.Pid).Volume, _settings.AtcAppMixerSet)) AtcApps.SetSessionVolume(c.Pid, user); } catch { }
                 _settings.AtcAppMixerSet = -1;
                 _settings.Save();
             }
