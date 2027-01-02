@@ -1,0 +1,27 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="FsCopilot.Views.CrewPanel">
+    <Border Classes="Card">
+        <StackPanel Spacing="10">
+            <DockPanel>
+                <PathIcon Classes="CardTitle"
+                          Data="{StaticResource person_board_regular}" />
+                <TextBlock Classes="CardTitle"
+                           Text="Who may work what" />
+            </DockPanel>
+            <TextBlock x:Name="WhoSets"
+                       Classes="Note"
+                       TextWrapping="Wrap" />
+            <ComboBox x:Name="ForBox"
+                      Classes="Share"
+                      AutomationProperties.Name="Set for" />
+            <TextBlock x:Name="ForNote"
+                       Classes="Note"
+                       TextWrapping="Wrap" />
+            <StackPanel x:Name="Areas" Spacing="2" />
+            <TextBlock Classes="Note"
+                       TextWrapping="Wrap"
+                       Text="Without the tick, what they work there stays on their PC and goes back after a moment. What nobody else aboard may work, everybody may: two pilots without an engineer have everything, as always." />
+        </StackPanel>
+    </Border>
+</UserControl>

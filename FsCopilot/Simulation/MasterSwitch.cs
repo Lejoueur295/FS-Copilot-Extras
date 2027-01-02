@@ -30,6 +30,7 @@ public class MasterSwitch : IDisposable
     {
         _peerId = peerId;
         _net = net;
+        Pressed = TakeControl;
         _holder = new(peerId);
         net.RegisterPacket<SetMaster, SetMaster.Codec>();
 
@@ -49,12 +50,12 @@ public class MasterSwitch : IDisposable
             }));
 
         // A peer that joins after control last changed has never heard who has it; the holder
-        // says so again whenever the crew grows.
+        // says so again whenever somebody new is there. Who, not how many: one can leave as another comes.
         _d.Add(net.Peers
-            .Select(peers => peers.Count(p => p.Connected))
-            .DistinctUntilChanged()
+            .Select(peers => peers.Where(p => p.Connected).Select(p => p.PeerId).ToHashSet())
+            .StartWith(new HashSet<string>())
             .Buffer(2, 1)
-            .Where(pair => pair.Count == 2 && pair[1] > pair[0] && IsMaster)
+            .Where(pair => pair.Count == 2 && !pair[1].IsSubsetOf(pair[0]) && IsMaster)
             // Took over only because the link was lost: the pilot who had control never lost it and says so first.
             // Said by both at once, each gave it to the other: nobody had it and both aircraft froze.
             .SelectMany(_ => _tookAlone ? Observable.Timer(ClaimLater) : Observable.Return(0L))
@@ -81,7 +82,7 @@ public class MasterSwitch : IDisposable
 
         _d.Add(sim.Stream("K:TOGGLE_LAUNCH_BAR_SWITCH", string.Empty)
             .Do(_ => Log.Information("Launch bar toggle detected"))
-            .Subscribe(_ => TakeControl()));
+            .Subscribe(_ => Pressed()));
         
         // _d.Add(sim.Config.Where(c => c.Undefined).Subscribe(_ => sim.Set(new SimConfig(false, _master.Value))));
         // _d.Add(_master.Subscribe(val => sim.Set(new SimConfig(false, val))));
@@ -114,11 +115,15 @@ public class MasterSwitch : IDisposable
         _holder.OnNext(_peerId);
     }
 
-    /// <summary>Hands control to another pilot, if this one has it.</summary>
+    /// <summary>What the key in the sim does. <see cref="Crew"/> puts its own rules before it.</summary>
+    public Action Pressed { get; set; }
+
+    /// <summary>Hands control to another pilot, if this one has it. They need to do nothing.</summary>
     public void GiveTo(string peer)
     {
-        if (!IsMaster) return;
+        if (!IsMaster || peer == _peerId) return;
         _tookAlone = false;
+        Interlocked.Exchange(ref _tookAt, Environment.TickCount64 - SameMoment);   // no clash: it was given away
         _net.SendAll(new SetMaster(peer));
         _master.OnNext(false);
         _holder.OnNext(peer);

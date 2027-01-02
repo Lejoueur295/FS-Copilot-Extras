@@ -123,8 +123,10 @@ public sealed class PositionAuthority : IDisposable
             // The PC that had the position left: the one with the lowest id left takes it.
             if (_owner.Value is { } o && o != _self && !_names.ContainsKey(o))
             {
-                // A passenger only when no pilot is left.
-                var next = (net.IsPassenger && !_names.IsEmpty ? _names.Keys : _names.Keys.Append(_self)).OrderBy(x => x, StringComparer.Ordinal).First();
+                // A pilot's before a flight engineer's: whoever flies has to see it answer at once. A passenger's only
+                // when nobody else is left.
+                var left = _names.Keys.Select(id => (id, _others.GetValueOrDefault(id)?.Seat));
+                var next = Crew.Next(net.IsPassenger && !_names.IsEmpty ? left : left.Append((_self, MySeat)));
                 if (next == _self) Claim(_self, SteppedIn);
             }
             // A pilot who joins has to hear who has it.
@@ -190,7 +192,7 @@ public sealed class PositionAuthority : IDisposable
         }
     }
 
-    private string MySeat => _settings.Seat == "fo" ? "fo" : "cpt";
+    private string MySeat => _settings.Station;
 
     // Freezes in the last 30 s, and the frame rate over the last second.
     private (double Fps, int Stalls) Health()
@@ -233,7 +235,7 @@ public sealed class PositionAuthority : IDisposable
         // Safety net first: this sim keeps freezing and another runs well.
         if (mePoor && safe && now - _lastHandover >= SafetyGap)
         {
-            var good = _others.Values.FirstOrDefault(o => !Poor(o.Fps, o.Stalls, meMoving));
+            var good = _others.Values.FirstOrDefault(o => !Poor(o.Fps, o.Stalls, meMoving) && Crew.RoleOfSeat(o.Seat) == CrewPost.Pilot);
             if (good is not null)
             {
                 Claim(good.Peer, $"this sim is struggling ({fps:0} fps, {stalls} freezes in 30 s)");

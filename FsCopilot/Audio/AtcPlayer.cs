@@ -83,6 +83,9 @@ public sealed class AtcPlayer : IDisposable
         }
     }
 
+    /// <summary>Somebody else's voice from here on, with numbers of its own.</summary>
+    public void Restart() { lock (_lock) { _buffer.Clear(); _playing = false; } }
+
     private void Apply() => _volume.Volume = _muted ? 0 : _gain;
 
     private void Open()

@@ -119,7 +119,8 @@
 
                     <!-- Tab order inside this row only: the code box, then Join, Leave, Take Control. -->
                     <DockPanel KeyboardNavigation.TabNavigation="Local">
-                        <Button DockPanel.Dock="Right"
+                        <Button x:Name="TakeControlButton"
+                                DockPanel.Dock="Right"
                                 Classes="TakeControl"
                                 Content="Take Control"
                                 KeyboardNavigation.TabIndex="3"
@@ -181,14 +182,16 @@
                                   AutomationProperties.Name="My seat">
                             <ComboBoxItem x:Name="SeatCaptain" Content="Captain" />
                             <ComboBoxItem x:Name="SeatOfficer" Content="First Officer" />
+                            <ComboBoxItem x:Name="SeatNavigator" Content="Navigator" />
+                            <ComboBoxItem x:Name="SeatRadio" Content="Radio Operator" />
                             <ComboBoxItem x:Name="SeatPassenger" Content="Passenger" IsEnabled="{Binding CanRide, FallbackValue=False}" />
                         </ComboBox>
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Classes="ShareLabel"
                                        Text="My seat" />
-                            <TextBlock Classes="Note"
-                                       TextWrapping="Wrap"
-                                       Text="Sets your sidestick, pedals, radio panel, cursor and EFB." />
+                            <TextBlock x:Name="RoleNote"
+                                       Classes="Note"
+                                       TextWrapping="Wrap" />
                         </StackPanel>
                     </DockPanel>
                     <DockPanel Classes="ShareRow">
@@ -204,6 +207,35 @@
                                        Text="Shows who has control and the ping over the sim. Drag to move, pull an edge to resize." />
                         </StackPanel>
                     </DockPanel>
+
+                    <!-- Only for an aircraft whose profile has an engine: section. Lit: it's yours. -->
+                    <Grid x:Name="ControlRow"
+                          ColumnDefinitions="*,*,*"
+                          ColumnSpacing="8"
+                          IsEnabled="{Binding !IsPassenger}"
+                          IsVisible="False">
+                        <Button x:Name="FlightButton" Grid.Column="0" Classes="Control"
+                                AutomationProperties.HelpText="Take the flight controls and the aircraft's position, the engines stay where they are">
+                            <StackPanel>
+                                <TextBlock Classes="ControlName" Text="FLIGHT" />
+                                <TextBlock x:Name="FlightWho" Classes="ControlWho" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="EngineButton" Grid.Column="1" Classes="Control"
+                                AutomationProperties.HelpText="Take the engine levers only">
+                            <StackPanel>
+                                <TextBlock Classes="ControlName" Text="ENGINE" />
+                                <TextBlock x:Name="EngineWho" Classes="ControlWho" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="MasterButton" Grid.Column="2" Classes="Control"
+                                AutomationProperties.HelpText="Take both">
+                            <StackPanel>
+                                <TextBlock Classes="ControlName" Text="MASTER" />
+                                <TextBlock x:Name="MasterWho" Classes="ControlWho" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
                     <TextBlock x:Name="CrewProblem"
                                Classes="Note ErrorNote"
                                TextWrapping="Wrap"
@@ -318,6 +350,11 @@
                                                         <TextBlock Text="{Binding Name}"
                                                                    Margin="5, 0, 0, 0"
                                                                    FontSize="14" />
+                                                        <TextBlock Text="{Binding Role}"
+                                                                   Margin="8, 0, 0, 1"
+                                                                   Foreground="#8BC34A"
+                                                                   VerticalAlignment="Bottom"
+                                                                   FontSize="11" />
                                                         <Border Classes="Relay"
                                                                 Margin="8, 0, 0, 0"
                                                                 VerticalAlignment="Center"
@@ -348,6 +385,21 @@
                                                         </Border>
                                                     </StackPanel>
                                                 </StackPanel>
+                                        </StackPanel>
+
+                                        <StackPanel Orientation="Horizontal"
+                                                    Spacing="6"
+                                                    Margin="32,4,0,0">
+                                            <Button Classes="Give"
+                                                    Content="Give flight"
+                                                    AutomationProperties.Name="{Binding GiveFlightName}"
+                                                    IsVisible="{Binding MayGiveFlight}"
+                                                    Command="{Binding GiveFlight}" />
+                                            <Button Classes="Give"
+                                                    Content="Give engines"
+                                                    AutomationProperties.Name="{Binding GiveEngineName}"
+                                                    IsVisible="{Binding MayGiveEngine}"
+                                                    Command="{Binding GiveEngine}" />
                                         </StackPanel>
 
                                         <Separator AutomationProperties.AccessibilityView="Raw"
@@ -456,6 +508,11 @@
                 </DockPanel>
             </Border>
                     </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+                <TabItem x:Name="CrewTab" Header="Crew">
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                        <views:CrewPanel />
                     </ScrollViewer>
                 </TabItem>
                 <TabItem x:Name="AircraftTab" Header="Aircraft">
@@ -600,7 +657,7 @@
                                        Text="ATC app on this PC" />
                             <TextBlock Classes="Note"
                                        TextWrapping="Wrap"
-                                       Text="BeyondATC or SayIntentions.AI: shares its voice and your traffic, and the other pilot talks through it. Only the pilot who runs it switches this on." />
+                                       Text="BeyondATC or SayIntentions.AI: shares its voice and your traffic, and everybody in the session hears it and can talk to it. Only whoever runs it switches this on, pilot or not." />
                             <TextBlock Classes="Note"
                                        TextWrapping="Wrap"
                                        Text="{Binding Share.AtcAppFound}" />
@@ -688,15 +745,18 @@
                                    IsVisible="False" />
                     </StackPanel>
 
-                    <!-- Both pilots talk to the ATC app (voice relay). -->
+                    <!-- The crew talks to the ATC app (voice relay). -->
                     <Separator />
                     <TextBlock Classes="SubHeading"
                                AutomationProperties.HeadingLevel="3"
                                Text="Talking to ATC" />
                     <StackPanel Spacing="4">
                         <CheckBox x:Name="AtcTalkBox"
-                                  Content="Both pilots can talk to ATC"
-                                  AutomationProperties.Name="Both pilots can talk to ATC" />
+                                  Content="The crew can talk to ATC, one at a time"
+                                  AutomationProperties.Name="The crew can talk to ATC, one at a time" />
+                        <CheckBox x:Name="AtcHearBox"
+                                  Content="Hear each other's calls to ATC"
+                                  AutomationProperties.Name="Hear each other's calls to ATC" />
                         <DockPanel>
                             <Button x:Name="AtcMyPttButton"
                                     DockPanel.Dock="Right"

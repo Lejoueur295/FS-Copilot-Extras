@@ -123,18 +123,25 @@ public partial class MainWindow : Window
             JoinAsk.IsCheckedChanged += (_, _) => { s7.AskToJoin = JoinAsk.IsChecked == true; s7.Save(); };
         }
 
-        // Both pilots on one seat, or different builds: said in the Connection card.
+        ShowControl();
+
+        // Both pilots on one seat, different builds, flight controls with somebody who may not fly: said in the
+        // Connection card.
         if (Locator.Current.GetService<Simulation.CrewCheck>() is { } crew)
         {
+            var roles = Locator.Current.GetService<Simulation.Crew>();
+            string Problem() => string.Join("\n", new[] { crew.Problem, roles?.Problem ?? "" }.Where(t => t.Length > 0));
             void ShowCrew() => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
             {
                 var said = CrewProblem.Text ?? "";
-                CrewProblem.Text = crew.Problem;
-                CrewProblem.IsVisible = crew.Problem.Length > 0;
-                if (crew.Problem.Length > 0 && crew.Problem != said) Announcer.Say(crew.Problem);
+                var problem = Problem();
+                CrewProblem.Text = problem;
+                CrewProblem.IsVisible = problem.Length > 0;
+                if (problem.Length > 0 && problem != said) Announcer.Say(problem);
             });
             ShowCrew();
             crew.Changed += ShowCrew;
+            if (roles != null) roles.Changed += ShowCrew;
         }
 
         // ATC voice: both pilots talk to the ATC app.
@@ -149,6 +156,8 @@ public partial class MainWindow : Window
             }
             AtcTalkBox.IsChecked = s2.AtcTalk;
             AtcTalkBox.IsCheckedChanged += (_, _) => { s2.AtcTalk = AtcTalkBox.IsChecked == true; s2.Save(); };
+            AtcHearBox.IsChecked = s2.AtcHearCrew;
+            AtcHearBox.IsCheckedChanged += (_, _) => { s2.AtcHearCrew = AtcHearBox.IsChecked == true; s2.Save(); };
             ShowKey();
             AtcMyPttButton.Click += async (_, _) =>
             {
@@ -210,8 +219,11 @@ public partial class MainWindow : Window
         if (Locator.Current.GetService<Connection.PanelServer>() is { } panelServer &&
             Locator.Current.GetService<Settings>() is { } s5)
         {
-            // Always one of these: it overrides the seat the EFB has saved.
-            if (s5.Seat is not ("cpt" or "fo" or "fe")) { s5.Seat = "cpt"; s5.Save(); }
+            // Saved like that before there were roles.
+            if (s5.Seat == "fe") { s5.Role = Simulation.CrewPost.Engineer; s5.Seat = "cpt"; s5.Save(); }
+            // Always one of the two: it overrides the seat the EFB has saved. Whoever has no side of the cockpit keeps
+            // the last one: a tablet still needs one.
+            if (s5.Seat is not ("cpt" or "fo")) { s5.Seat = "cpt"; s5.Save(); }
             panelServer.SetSeat(s5.Seat);
             // One seat for everything: the sticks (A350Keys) follow this switch too.
             void SticksFollow()
@@ -228,12 +240,18 @@ public partial class MainWindow : Window
                 var vm = DataContext as MainViewModel;
                 showing = true;
                 // In the list only for an aircraft that has one, or until one is loaded if it's the seat already.
-                var offer = vm?.HasEngineer == true || s5.Seat == "fe";
+                var offer = vm?.HasEngineer == true || s5.Role == Simulation.CrewPost.Engineer;
                 if (offer && !SeatBox.Items.Contains(engineer)) SeatBox.Items.Insert(2, engineer);
                 else if (!offer) SeatBox.Items.Remove(engineer);
-                SeatBox.SelectedItem = vm?.IsPassenger == true ? SeatPassenger
-                    : s5.Seat switch { "fo" => SeatOfficer, "fe" => engineer, _ => SeatCaptain };
+                SeatBox.SelectedItem = vm?.IsPassenger == true ? SeatPassenger : s5.Role switch
+                {
+                    Simulation.CrewPost.Engineer => engineer,
+                    Simulation.CrewPost.Navigator => SeatNavigator,
+                    Simulation.CrewPost.Radio => SeatRadio,
+                    _ => s5.Seat == "fo" ? SeatOfficer : SeatCaptain
+                };
                 SeatBox.IsEnabled = vm?.IsGuest != true;
+                ShowRole(s5);
                 showing = false;
             }
             ShowSeat();
@@ -242,7 +260,7 @@ public partial class MainWindow : Window
                 if (e.PropertyName is not (nameof(MainViewModel.IsPassenger) or nameof(MainViewModel.HasEngineer))) return;
                 ShowSeat();
                 // Another aircraft, without that seat.
-                if (s5.Seat == "fe" && (DataContext as MainViewModel)?.HasEngineer == false) Sit("cpt");
+                if (s5.Role == Simulation.CrewPost.Engineer && (DataContext as MainViewModel)?.HasEngineer == false) Sit(Simulation.CrewPost.Pilot, s5.Seat);
             }
             DataContextChanged += (_, _) =>
             {
@@ -251,20 +269,25 @@ public partial class MainWindow : Window
             };
             SeatBox.SelectionChanged += (_, _) =>
             {
-                if (showing || SeatBox.SelectedItem is null) return;
+                if (showing || SeatBox.SelectedItem is not { } seat) return;
                 var vm = DataContext as MainViewModel;
-                if (ReferenceEquals(SeatBox.SelectedItem, SeatPassenger)) { if (vm?.Ride(true) != true) ShowSeat(); return; }
-                var seat = ReferenceEquals(SeatBox.SelectedItem, SeatOfficer) ? "fo" : ReferenceEquals(SeatBox.SelectedItem, engineer) ? "fe" : "cpt";
-                Sit(seat);
-                vm?.Ride(false);
+                if (ReferenceEquals(seat, SeatPassenger)) { if (vm?.Ride(true) != true) ShowSeat(); return; }
+                vm?.Ride(false);   // first: from a passenger seat the others aren't told
+                if (ReferenceEquals(seat, engineer)) Sit(Simulation.CrewPost.Engineer, s5.Seat);
+                else if (ReferenceEquals(seat, SeatNavigator)) Sit(Simulation.CrewPost.Navigator, s5.Seat);
+                else if (ReferenceEquals(seat, SeatRadio)) Sit(Simulation.CrewPost.Radio, s5.Seat);
+                else Sit(Simulation.CrewPost.Pilot, ReferenceEquals(seat, SeatOfficer) ? "fo" : "cpt");
             };
-            void Sit(string seat)
+            void Sit(Simulation.CrewPost role, string? seat)
             {
+                s5.Role = role;
                 s5.Seat = seat;
                 s5.Save();
+                ShowRole(s5);
                 panelServer.SetSeat(s5.Seat);
                 SticksFollow();
                 Locator.Current.GetService<Simulation.CrewCheck>()?.SeatChanged();
+                Locator.Current.GetService<Simulation.Crew>()?.RoleChanged();
                 Locator.Current.GetService<Simulation.CrewSideState>()?.SeatChanged();
                 // ATC is heard through this seat's radio panel.
                 Locator.Current.GetService<Audio.RadioVolume>()?.Update();
