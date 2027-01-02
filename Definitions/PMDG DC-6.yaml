@@ -25,7 +25,6 @@
 include:
   - modules/AS_GNS430.yaml
   - modules/AS_GNS530.yaml
-  - modules/transponder.yaml
   - modules/radios.yaml
 master:
   - get: A:ELEVATOR TRIM PCT, position 16k # Elevator Trim
