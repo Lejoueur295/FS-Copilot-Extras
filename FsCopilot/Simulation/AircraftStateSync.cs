@@ -273,7 +273,7 @@ public class AircraftStateSync : IDisposable
         }
     }
 
-    private record StateRequest(byte Reserved)
+    private record StateRequest(byte Reserved) : IFromPassenger
     {
         public class Codec : IPacketCodec<StateRequest>
         {

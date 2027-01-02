@@ -91,6 +91,7 @@ public class SpokenTextTests
     }
 }
 
+[Collection("Definitions folder")]
 public class ProfileTests
 {
     private static string Definitions => Path.Combine(AppContext.BaseDirectory, "Definitions");

@@ -12,6 +12,8 @@
   nothing goes to the intercom. One key can't be both.
 - **On the wire:** Opus, 24 kbit/s, 20 ms a packet, unreliable, straight to everybody (`IntercomFrame`), only while somebody talks.
   `IntercomOn` says who has it on, again for whoever joins. It is as private as everything else the session sends.
+- **Passengers aren't on it**, like ATC: who joined with a passenger code neither hears the cockpit nor talks to it. A pilot who
+  takes a passenger seat for a while stays on.
 - **Each person has their own buffer and decoder** (60 ms; more than 300 ms behind, the oldest goes). Two at once are both heard.
 - **Output is filled as fast as the device empties it**, not by our own clock: the two drift apart in a long flight.
 - **Devices:** the ones chosen in the tab, or Windows' default communications microphone and default output, and it follows when

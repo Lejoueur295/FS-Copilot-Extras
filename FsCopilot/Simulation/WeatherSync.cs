@@ -310,7 +310,7 @@ public class WeatherSync : IDisposable
         return name.StartsWith("TT:") && i >= 0 ? name[(i + 1)..].Replace("DATA_", "").Replace('_', ' ').ToLowerInvariant() : name;
     }
 
-    private record WeatherState(string Name, bool Live)
+    private record WeatherState(string Name, bool Live) : IFromHost
     {
         public class Codec : IPacketCodec<WeatherState>
         {
@@ -324,7 +324,7 @@ public class WeatherSync : IDisposable
         }
     }
 
-    private record WeatherRequest(byte Reserved)
+    private record WeatherRequest(byte Reserved) : IFromPassenger
     {
         public class Codec : IPacketCodec<WeatherRequest>
         {

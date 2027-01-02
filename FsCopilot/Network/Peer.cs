@@ -6,7 +6,8 @@ public record struct Peer(
     int Ping,
     float PacketLoss,
     Peer.TransportKind Transport,
-    bool Connected)
+    bool Connected,
+    bool Passenger = false)
 {
     public enum TransportKind { Direct, Relay }
 }

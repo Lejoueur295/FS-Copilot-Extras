@@ -118,12 +118,13 @@ public sealed class PositionAuthority : IDisposable
         {
             var live = peers.Where(p => p.Connected).ToList();
             _names.Clear();
-            foreach (var p in live) _names[p.PeerId] = string.IsNullOrWhiteSpace(p.Name) ? p.PeerId : p.Name;
+            foreach (var p in live.Where(p => !p.Passenger)) _names[p.PeerId] = string.IsNullOrWhiteSpace(p.Name) ? p.PeerId : p.Name;
             foreach (var gone in _others.Keys.Where(k => !_names.ContainsKey(k)).ToList()) _others.TryRemove(gone, out _);
             // The PC that had the position left: the one with the lowest id left takes it.
             if (_owner.Value is { } o && o != _self && !_names.ContainsKey(o))
             {
-                var next = _names.Keys.Append(_self).OrderBy(x => x, StringComparer.Ordinal).First();
+                // A passenger only when no pilot is left.
+                var next = (net.IsPassenger && !_names.IsEmpty ? _names.Keys : _names.Keys.Append(_self)).OrderBy(x => x, StringComparer.Ordinal).First();
                 if (next == _self) Claim(_self, SteppedIn);
             }
             // A pilot who joins has to hear who has it.

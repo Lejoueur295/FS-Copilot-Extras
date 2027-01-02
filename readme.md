@@ -68,10 +68,23 @@ The full list is in the [Definitions](Definitions) folder. Is your aircraft miss
 - **Weather, time and pause sync** can each be switched off.
 - **GSX:** one pilot's choices count for both, at the same gate. Optionally each aircraft on its own tug.
 - **Hoppie CPDLC** for both pilots with one logon, on every aircraft (optional).
-- **Intercom:** talk to everybody in the session inside FS Copilot, with push-to-talk or an open microphone (the Intercom tab).
+- **Intercom:** talk to everybody in the cockpit inside FS Copilot, with push-to-talk or an open microphone (the Intercom tab).
   ATC doesn't hear it. Off until you switch it on. Choose your microphone and headphones there; loudspeakers work
   too, what they play is taken out of your microphone.
 - **Connection:** a test picks the best route, and a lost connection pauses the sim only in flight.
+
+### Coming in the next version
+
+In the source here, not in the 1.5.3 download:
+
+- **Who can join:** the host picks between anyone with the code, or only pilots they accept.
+- **Encrypted sessions:** everything between the pilots, direct or through the relay. Only what it takes to join (names, IDs, public keys) is sent in the clear.
+- **Passengers:** they join with a code of their own and ride along. No cockpit, no Take Control, no ATC.
+- **Seats:** pick one from the menu, also a passenger seat to take a break.
+- **Walkaround (MSFS 2024):** whoever is on foot is seen by the others as their own character.
+- **Overlay:** a small box on top of the sim with who has control, the ping and Take Control. Off by default, on the Main tab.
+
+Everyone in a session will need it: it can't connect to 1.5.3 or older.
 
 ## For profile creators
 
@@ -80,6 +93,21 @@ displays (HTML or WASM), settings for the session, weights and more. It works fo
 [Extras/README.txt](Extras/README.txt) and [Extras/New aircraft.txt](Extras/New%20aircraft.txt).
 
 `FsCopilotExtras.exe` is a helper next to the app. FS Copilot starts it by itself.
+
+### `passenger:`
+
+Lines like in `shared:`, that passengers may work too: window blinds, cabin lights, the toilet. Pilots share them as usual.
+A line that's in `shared:` already only needs its `get:` here. Everything else a passenger touches stays on their own PC,
+and the 30 second check puts it back.
+
+```yaml
+passenger:
+  - get: L:CABIN_BLIND_1
+  - get: L:CABIN_READING_LIGHT
+    set: (>L:CABIN_READING_LIGHT)
+```
+
+Versions up to 1.5.3 don't know the word and won't load a profile that uses it.
 
 ### New in 1.5.2: `local:`, `only:`, `ignore:` and `T:`
 
