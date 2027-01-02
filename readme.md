@@ -387,7 +387,7 @@ The environment variable `FSCOPILOT_SKIP_FIREWALL=1` skips the firewall check in
 
 Each profile's header names or links its author, and those headers are unchanged. The app still checks the profile server and offers **Download** when your aircraft's profile has a newer version.
 
-Five served profiles include modules under misspelled names (TBM 850, A330, Beluga, Cessna 414AW and Citation CJ3+), so parts of them were skipped. Small alias files in `Definitions/modules/` point those names at the real modules. The profiles themselves are unchanged, so profile updates keep working. Three included modules (`transponder`, `radios`, `AS_G1000_NXi_ALT_MOD`) don't exist anywhere yet.
+Five served profiles include modules under misspelled names (TBM 850, A330, Beluga, Cessna 414AW and Citation CJ3+), so parts of them were skipped. Small alias files in `Definitions/modules/` point those names at the real modules. The profiles themselves are unchanged, so profile updates keep working. Three more included modules were never published (`transponder`, `radios`, `AS_G1000_NXi_ALT_MOD`): the ones here were written from the other modules and aren't tested in the aircraft yet (CL-415, King Air B200, Citation CJ3+, DC-6 and P180). The DC-6 doesn't include `transponder`, its profile syncs the code itself.
 
 `Definitions/experimental/` holds alternatives that aren't loaded:
 - LocatedInSpace's PA-28 Dakota autopilot rework, which its author marked as probably not working;
