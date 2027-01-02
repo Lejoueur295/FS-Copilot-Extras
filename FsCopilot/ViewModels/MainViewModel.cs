@@ -404,7 +404,12 @@ public class MainViewModel : ReactiveObject, IDisposable
         net.PeerLeft
             .Delay(TimeSpan.FromMilliseconds(500))
             .ObserveOn(RxApp.MainThreadScheduler)
-            .Subscribe(_ => { if (!Connected && !IsBusy) _joined = false; })
+            .Subscribe(_ =>
+            {
+                if (Connected || IsBusy) return;
+                _joined = false;
+                if (environmentSync.IsHost) SyncRole = "Host";
+            })
             .DisposeWith(_d);
 
         connectedPeers

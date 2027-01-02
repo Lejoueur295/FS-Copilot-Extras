@@ -67,6 +67,7 @@ public sealed class ShareViewModel : ReactiveObject, IDisposable
                 {
                     _sessionActive = active;
                     if (!active) EndSession();
+                    else StartSession();
                     this.RaisePropertyChanged(nameof(TrafficCanHost));
                     this.RaisePropertyChanged(nameof(AtcCanHost));
                     this.RaisePropertyChanged(nameof(NeedsSession));
@@ -183,12 +184,20 @@ public sealed class ShareViewModel : ReactiveObject, IDisposable
         _d.Dispose();
     }
 
+    /// <summary>"ATC app on this PC" can be switched on before the other pilot is there: sharing starts now.</summary>
+    private void StartSession()
+    {
+        ApplyTrafficIntent();
+        if (_atcOn) _share.Request(ShareSwitch.Feature.Atc, true);
+    }
+
     /// <summary>The last peer left: whatever we shared stops with the session.</summary>
     private void EndSession()
     {
         if (_trafficOn) { _trafficOn = false; this.RaisePropertyChanged(nameof(TrafficOn)); }
         if (_atcOn) { _atcOn = false; this.RaisePropertyChanged(nameof(AtcOn)); }
         _share.StopAll();
+        this.RaisePropertyChanged(nameof(BeyondHere));
         this.RaisePropertyChanged(nameof(ShowNote));
     }
 
