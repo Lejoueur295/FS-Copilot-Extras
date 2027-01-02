@@ -31,6 +31,14 @@ internal sealed class CrewNet(string id) : INetwork
     }
 
     public static void Join(CrewNet a, CrewNet b) { a.Add(b); b.Add(a); }
+    /// <summary>One leaves and another comes before anybody looked: the number stays the same.</summary>
+    public static void Swap(CrewNet stays, CrewNet goes, CrewNet comes)
+    {
+        lock (stays._others) { stays._others.Remove(goes.Id); stays._others[comes.Id] = comes; }
+        goes.Drop(stays);
+        comes.Add(stays);
+        stays.Tell();
+    }
     public static void Part(CrewNet a, CrewNet b) { a.Drop(b); b.Drop(a); }
     private void Add(CrewNet o) { lock (_others) _others[o.Id] = o; Tell(); }
     private void Drop(CrewNet o) { lock (_others) _others.Remove(o.Id); Tell(); }
@@ -288,6 +296,16 @@ public class CrewTests : IDisposable
         Agree(_pcs, p => Who(p) == "cap/eng" && p.Crew.Access.Of(CrewRole.Navigator).HasFlag(CrewArea.Fuel));
         nav[Pump] = 1; Agree(_pcs, p => p[Pump] == 1);
         eng[Thr] = 44; Agree(_pcs, p => p[Thr] == 44);
+    }
+
+    [Fact]
+    public void WhoComesInTheMomentAnotherLeavesHearsWhoFliesToo()
+    {
+        var cpt = Pc("cap"); var fo = Pc("fo", seat: "fo"); var eng = Pc("eng", CrewRole.Engineer);
+        Board(fo, cpt);
+        eng.Crew.Join(); eng.Master.Join();
+        CrewNet.Swap(cpt.Net, fo.Net, eng.Net);
+        Agree([cpt, eng], p => Who(p) == "cap/cap");
     }
 
     [Fact]

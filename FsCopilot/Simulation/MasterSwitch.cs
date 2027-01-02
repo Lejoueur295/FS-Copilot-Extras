@@ -50,12 +50,12 @@ public class MasterSwitch : IDisposable
             }));
 
         // A peer that joins after control last changed has never heard who has it; the holder
-        // says so again whenever the crew grows.
+        // says so again whenever somebody new is there. Who, not how many: one can leave as another comes.
         _d.Add(net.Peers
-            .Select(peers => peers.Count(p => p.Connected))
-            .DistinctUntilChanged()
+            .Select(peers => peers.Where(p => p.Connected).Select(p => p.PeerId).ToHashSet())
+            .StartWith(new HashSet<string>())
             .Buffer(2, 1)
-            .Where(pair => pair.Count == 2 && pair[1] > pair[0] && IsMaster)
+            .Where(pair => pair.Count == 2 && !pair[1].IsSubsetOf(pair[0]) && IsMaster)
             // Took over only because the link was lost: the pilot who had control never lost it and says so first.
             // Said by both at once, each gave it to the other: nobody had it and both aircraft froze.
             .SelectMany(_ => _tookAlone ? Observable.Timer(ClaimLater) : Observable.Return(0L))
