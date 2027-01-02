@@ -67,6 +67,8 @@ public class EnvironmentSync : IDisposable
     public IObservable<SyncLogEntry> Log => _log;
     public bool IsHost => _isHost;
     public bool HasAircraft => _hasAircraft;
+    /// <summary>The aircraft is still loading, or the sim is gone: its values are where it starts, not what a pilot did.</summary>
+    public bool Loading => !_hasAircraft || DateTime.UtcNow - _aircraftLoadedAt < LoadSettle;
     public int PeerCount => _peerCount;
     public IObservable<int> PeersChanged { get; }
 
@@ -238,6 +240,8 @@ public class EnvironmentSync : IDisposable
             if (DateTime.UtcNow - _peerLeftAt < TimeSpan.FromSeconds(5))
             {
                 Write(SyncLevel.Info, "The other pilot left the session", announce: false);
+                // Whoever joins next follows this PC. Still following here, both would wait for the other's time and weather.
+                _isHost = true;
                 return;
             }
 
@@ -556,7 +560,15 @@ public class EnvironmentSync : IDisposable
                 bw.Write(packet.Paused);
             }
 
-            public TimeState Decode(BinaryReader br) => new(br.ReadInt64(), br.ReadBoolean());
+            public TimeState Decode(BinaryReader br)
+            {
+                var ticks = br.ReadInt64();
+                // no date at all: DateTime would throw where the time is compared, and end time sharing
+                if (ticks < EarliestTicks || ticks > LatestTicks) throw new InvalidDataException("not a date");
+                return new(ticks, br.ReadBoolean());
+            }
+
+            private static readonly long EarliestTicks = new DateTime(1800, 1, 1).Ticks, LatestTicks = new DateTime(2500, 1, 1).Ticks;
         }
     }
 
