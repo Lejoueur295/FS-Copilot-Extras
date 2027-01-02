@@ -205,7 +205,7 @@ public sealed class DirectNetwork : INetwork, IDisposable
         try
         {
             return IPAddress.TryParse(bind, out var address)
-                ? _net.Start(address, IPAddress.IPv6Any, port)
+                ? _net.Start(address, IPAddress.IsLoopback(address) ? IPAddress.IPv6Loopback : IPAddress.IPv6Any, port)
                 : _net.Start(port);
         }
         catch (Exception e)

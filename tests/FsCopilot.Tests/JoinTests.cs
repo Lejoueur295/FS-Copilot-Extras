@@ -1,5 +1,8 @@
 namespace FsCopilot.Tests;
 
+using System.Collections.Concurrent;
+using System.Net;
+using System.Net.Sockets;
 using System.Reactive.Linq;
 using FsCopilot.Network;
 using FsCopilot.Simulation;
@@ -128,6 +131,73 @@ public class JoinTests
         Assert.True(New(5) && New(3) && New(4) && !New(3) && !New(5));
         Assert.True(New(16000) && New(15999) && New(6) && !New(6));
         Assert.True(New(39999) && !New(100) && New(39000) && !New(39000) && New(24000) && !New(39999));
+    }
+
+    // ---- On the way ----
+
+    // Passes on everything for that port and writes it down.
+    private sealed class Tap : IDisposable
+    {
+        private readonly UdpClient _in = new(new IPEndPoint(IPAddress.Loopback, 0)), _out = new(new IPEndPoint(IPAddress.Loopback, 0));
+        private IPEndPoint? _from;
+        private readonly ConcurrentQueue<string> _seen = new();
+        public IPEndPoint At => (IPEndPoint)_in.Client.LocalEndPoint!;
+        public bool Saw(string text) => _seen.Any(s => s.Contains(text));
+
+        public Tap(int port)
+        {
+            var to = new IPEndPoint(IPAddress.Loopback, port);
+            _ = Pump(_in, r => { _from = r.RemoteEndPoint; return (_out, to); });
+            _ = Pump(_out, _ => (_in, _from!));
+        }
+
+        private async Task Pump(UdpClient socket, Func<UdpReceiveResult, (UdpClient, IPEndPoint)> where)
+        {
+            while (true)
+            {
+                UdpReceiveResult r;
+                try { r = await socket.ReceiveAsync(); } catch (SocketException) { continue; } catch (ObjectDisposedException) { return; }
+                _seen.Enqueue(System.Text.Encoding.Latin1.GetString(r.Buffer));
+                var (via, to) = where(r);
+                try { await via.SendAsync(r.Buffer, to); } catch (Exception e) when (e is SocketException or ObjectDisposedException) { }
+            }
+        }
+
+        public void Dispose() { _in.Dispose(); _out.Dispose(); }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Nobody_on_the_way_reads_a_direct_link(bool byCode)
+    {
+        using Pc a = new(A, punched: byCode), b = new(B, punched: byCode);
+        using var tap = new Tap(byCode ? ((P2PNetwork)a.Wire).Port : ((DirectNetwork)a.Wire).Port);
+        if (byCode)
+        {
+            ((P2PNetwork)b.Wire).Reach(tap.At, A);
+            await Until(() => ((P2PNetwork)b.Wire).Reached().Contains(A) && ((P2PNetwork)a.Wire).Reached().Contains(B));
+        }
+        Assert.Equal(ConnectionResult.Success, await b.Net.Connect(byCode ? A : $"127.0.0.1:{tap.At.Port}", default));
+        await Until(() => a.OnBoard == B && b.OnBoard == A);
+        foreach (var delivery in Enum.GetValues<Delivery>())
+        {
+            a.Net.SendAll(new Word($"a secret word {delivery}"), delivery);
+            b.Net.SendAll(new Word($"a secret word {delivery}"), delivery);
+            await Until(() => a.Count($"a secret word {delivery}") == 1 && b.Count($"a secret word {delivery}") == 1);
+        }
+        Assert.True(tap.Saw(B));               // asking to join is in the clear, so it did go through here
+        Assert.False(tap.Saw("a secret word"));
+    }
+
+    [Fact]
+    public void Only_this_PC_means_IPv6_too()
+    {
+        using Pc a = new(A);
+        var port = ((DirectNetwork)a.Wire).Port;
+        var open = System.Net.NetworkInformation.IPGlobalProperties.GetIPGlobalProperties().GetActiveUdpListeners().Where(l => l.Port == port).ToArray();
+        Assert.NotEmpty(open);
+        Assert.All(open, l => Assert.True(IPAddress.IsLoopback(l.Address), l.ToString()));
     }
 
     // ---- By address ----
