@@ -53,7 +53,7 @@ public class StreamThreadsTests
         var got = new ConcurrentQueue<Msg>();
         using var s = b.Stream<Msg>(m => m.Id == 3).Subscribe(got.Enqueue);
         a.Reach(new(System.Net.IPAddress.Loopback, b.Port), "BBBBBBBB");
-        Thread.Sleep(2000);
+        Assert.True(SpinWait.SpinUntil(() => a.Reached().Contains("BBBBBBBB"), 20000), "linked");   // what is sent before goes nowhere
         for (var n = 0; n < 50; n++) for (var i = 0; i < 5; i++) a.SendAll(new Msg(i, n));
         Assert.True(SpinWait.SpinUntil(() => got.Count >= 50, 5000));
         Thread.Sleep(200);

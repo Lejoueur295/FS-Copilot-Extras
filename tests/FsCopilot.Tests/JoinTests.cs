@@ -6,6 +6,7 @@ using FsCopilot.Simulation;
 using Xunit;
 
 // Who gets in, over real connections on this PC: by address, and through a relay.
+[Collection("Relay port")]
 public class JoinTests
 {
     private const string A = "AAAAAAAA", B = "BBBBBBBB", C = "CCCCCCCC", P = "PPPPPPPP", X = "XXXXXXXX";

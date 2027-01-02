@@ -18,6 +18,7 @@ public sealed class HybridNetwork : INetwork, IDisposable
     private readonly P2PNetwork _p2p;
     private readonly RelayNetwork _relay;
     private readonly bool _direct;
+    private readonly Inbox _inbox;
     private int _connecting;
     private readonly BehaviorSubject<int> _connectingCount = new(0);
 
@@ -35,12 +36,16 @@ public sealed class HybridNetwork : INetwork, IDisposable
     /// path is never exercised. Both instances need it - a direct link forms as soon as either
     /// side asks the STUN server for an introduction.
     /// </param>
-    public HybridNetwork(string host, string peerId, string name, bool direct = true, SessionKeys? keys = null)
+    public HybridNetwork(string host, string peerId, string name, bool direct = true, SessionKeys? keys = null) :
+        this(host, peerId, name, direct, false, keys) { }
+
+    internal HybridNetwork(string host, string peerId, string name, bool direct, bool localOnly, SessionKeys? keys)
     {
+        _inbox = new(keys);
         _peerId = peerId;
         _direct = direct;
-        _p2p = new(host, peerId, name, false, keys);
-        _relay = new(host, peerId, name, false, keys);
+        _p2p = new(host, peerId, name, false, localOnly, keys, _inbox);
+        _relay = new(host, peerId, name, false, _inbox);
         if (!direct) Log.Warning("[Hybrid] Direct links disabled; every peer goes through the relay at {Host}", host);
 
         // Merge peers from both networks. Prefer connected, then Direct, if both exist
@@ -114,26 +119,26 @@ public sealed class HybridNetwork : INetwork, IDisposable
 
     public void SendAll<TPacket>(TPacket packet, Delivery delivery) where TPacket : notnull
     {
-        // A direct link can still come up after the relay was taken as the way out: a pilot reached directly must
-        // not get everything a second time. The relay passes a message on to everyone connected to it.
-        _p2p.SendAll(packet, delivery);
-        if (_relay.HasOther(_p2p.Reached())) _relay.SendAll(packet, delivery);
+        // The relay passes a message on to everyone connected to it, also to those reached directly. Both ways get the
+        // same sealed message, with one number: whoever gets it twice takes the first. Sealed twice, a press counted twice.
+        var message = _inbox.Codecs.Encode(packet);
+        _p2p.Send(message, delivery);
+        if (_relay.HasOther(_p2p.Reached())) _relay.Send(message, delivery);
     }
 
     public void RegisterPacket<TPacket, TCodec>()
         where TPacket : notnull
         where TCodec : IPacketCodec<TPacket>, new()
     {
-        // Register in both so decoding works no matter which transport delivered the packet.
-        _p2p.RegisterPacket<TPacket, TCodec>();
-        _relay.RegisterPacket<TPacket, TCodec>();
+        _inbox.Codecs.Add<TPacket, TCodec>();   // the one both ways use
     }
 
-    public IObservable<TPacket> Stream<TPacket>()
-        => Observable.Merge(_p2p.Stream<TPacket>(), _relay.Stream<TPacket>());
+    public IObservable<TPacket> Stream<TPacket>() => _inbox.Stream<TPacket>();
 
-    public IObservable<TPacket> Stream<TPacket>(Func<TPacket, bool> mine)
-        => Observable.Merge(_p2p.Stream(mine), _relay.Stream(mine));
+    public IObservable<TPacket> Stream<TPacket>(Func<TPacket, bool> mine) => _inbox.Stream(mine);
+
+    internal P2PNetwork Direct => _p2p;
+    internal RelayNetwork Relayed => _relay;
 
     public void ResetPacketLoss()
     {

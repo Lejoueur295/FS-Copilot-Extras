@@ -59,7 +59,7 @@ public sealed class RelayNetwork : INetwork, IDisposable
 
     private readonly Subject<Unit> _publish = new();
     private readonly ConcurrentDictionary<string, Peer> _peers = new(StringComparer.Ordinal);
-    private readonly ConcurrentDictionary<Type, object> _streams = new();
+    private readonly Inbox _inbox;
     private readonly ConcurrentDictionary<string, TaskCompletionSource<ConnectionResult>> _connectWaiters = new(StringComparer.Ordinal);
 
     private readonly Codecs _codecs;
@@ -94,12 +94,13 @@ public sealed class RelayNetwork : INetwork, IDisposable
 
     internal static bool StaysTaken(DateTime? since, DateTime now) => now - since >= TakenAfter;
 
-    public RelayNetwork(string host, string peerId, string name, bool autoConnect = true, SessionKeys? keys = null)
+    public RelayNetwork(string host, string peerId, string name, bool autoConnect = true, SessionKeys? keys = null) :
+        this(host, peerId, name, autoConnect, new Inbox(keys)) { }
+
+    internal RelayNetwork(string host, string peerId, string name, bool autoConnect, Inbox inbox)
     {
-        _codecs = new Codecs(keys)
-            .Add<PeerTags, PeerTags.Codec>()
-            .Add<Ping, Ping.Codec>()
-            .Add<Pong, Pong.Codec>();
+        _inbox = inbox;
+        _codecs = inbox.Codecs;
         _host = host;
         _peerId = peerId;
         _selfName = name;
@@ -156,11 +157,7 @@ public sealed class RelayNetwork : INetwork, IDisposable
 
         _publish.OnCompleted();
 
-        foreach (var subj in _streams.Values)
-        {
-            var mi = subj.GetType().GetMethod("OnCompleted");
-            mi?.Invoke(subj, null);
-        }
+        _inbox.Complete();
 
         foreach (var kv in _connectWaiters)
             kv.Value.TrySetResult(ConnectionResult.Failed);
@@ -298,6 +295,12 @@ public sealed class RelayNetwork : INetwork, IDisposable
 
     public void SendAll<TPacket>(TPacket packet, Delivery delivery) where TPacket : notnull
     {
+        if (!_peers.IsEmpty) Send(_codecs.Encode(packet), delivery);
+    }
+
+    internal void Send(byte[] message, Delivery delivery)
+    {
+        if (message.Length == 0) return;
         try
         {
             if (_peers.Count == 0) return;
@@ -306,15 +309,11 @@ public sealed class RelayNetwork : INetwork, IDisposable
 
             if (_legacy)
             {
-                var legacy = _codecs.Encode(packet);
-                if (legacy.Length == 0) return;
-                peer.Send(legacy, LegacyDataChannel, LegacyMethod(delivery, legacy.Length));
+                peer.Send(message, LegacyDataChannel, LegacyMethod(delivery, message.Length));
                 return;
             }
 
-            var data = _codecs.Encode(packet, (byte)FrameType.Data);
-            if (data.Length == 0) return;
-
+            byte[] data = [(byte)FrameType.Data, .. message];
             var (channel, method) = Transport.Map(delivery);
             peer.Send(data, channel, method);
         }
@@ -342,12 +341,9 @@ public sealed class RelayNetwork : INetwork, IDisposable
         where TCodec : IPacketCodec<TPacket>, new() =>
         _codecs.Add<TPacket, TCodec>();
 
-    public IObservable<TPacket> Stream<TPacket>() =>
-        ((IObservable<TPacket>)_streams.GetOrAdd(typeof(TPacket), _ => new Subject<TPacket>()))
-        .ObserveOn(TaskPoolScheduler.Default);
+    public IObservable<TPacket> Stream<TPacket>() => _inbox.Stream<TPacket>();
 
-    public IObservable<TPacket> Stream<TPacket>(Func<TPacket, bool> mine) =>
-        ((IObservable<TPacket>)_streams.GetOrAdd(typeof(TPacket), _ => new Subject<TPacket>())).OnPool(mine);
+    public IObservable<TPacket> Stream<TPacket>(Func<TPacket, bool> mine) => _inbox.Stream(mine);
 
     private async Task EnsureRelayConnected(CancellationToken ct)
     {
@@ -522,13 +518,7 @@ public sealed class RelayNetwork : INetwork, IDisposable
 
     private void Publish(NetPacketReader reader)
     {
-        var obj = _codecs.Decode(reader);
-        if (obj is null) return;
-
-        if (!_streams.TryGetValue(obj.GetType(), out var subjObj)) return;
-
-        var onNextMethod = subjObj.GetType().GetMethod("OnNext");
-        onNextMethod!.Invoke(subjObj, [obj]);
+        _inbox.Take(reader);
     }
 
     private void OnControl(NetPacketReader reader)
@@ -667,7 +657,7 @@ public sealed class RelayNetwork : INetwork, IDisposable
     }
     
     // Ping/Pong wire format – UNCHANGED from original for backward compatibility
-    private record Ping(string From, long TicksUtc) : IFromPassenger
+    internal record Ping(string From, long TicksUtc) : IFromPassenger
     {
         public sealed class Codec : IPacketCodec<Ping>
         {
@@ -681,7 +671,7 @@ public sealed class RelayNetwork : INetwork, IDisposable
         }
     }
     
-    private record Pong(string From, string To, long TicksUtc) : IFromPassenger
+    internal record Pong(string From, string To, long TicksUtc) : IFromPassenger
     {
         public sealed class Codec : IPacketCodec<Pong>
         {

@@ -19,7 +19,7 @@ public sealed class P2PNetwork : INetwork, IDisposable
     private readonly CancellationTokenSource _cts = new();
     private readonly EventBasedNatPunchListener _natListener = new();
     private readonly EventBasedNetListener _netListener = new();
-    private readonly ConcurrentDictionary<Type, object> _streams = new();
+    private readonly Inbox _inbox;
     private readonly Subject<Unit> _publish = new();
     private readonly Codecs _codecs;
     
@@ -49,9 +49,10 @@ public sealed class P2PNetwork : INetwork, IDisposable
     public P2PNetwork(string host, string peerId, string name, bool autoConnect = true, SessionKeys? keys = null) :
         this(host, peerId, name, autoConnect, false, keys) { }
 
-    internal P2PNetwork(string host, string peerId, string name, bool autoConnect, bool localOnly, SessionKeys? keys = null)
+    internal P2PNetwork(string host, string peerId, string name, bool autoConnect, bool localOnly, SessionKeys? keys = null, Inbox? inbox = null)
     {
-        _codecs = new Codecs(keys).Add<PeerTags, PeerTags.Codec>();
+        _inbox = inbox ?? new(keys);
+        _codecs = _inbox.Codecs;
         _host = host;
         _peerId = peerId;
         _selfName = name;
@@ -125,11 +126,7 @@ public sealed class P2PNetwork : INetwork, IDisposable
         _net.Stop();
         _publish.OnCompleted();
 
-        foreach (var subj in _streams.Values)
-        {
-            var mi = subj.GetType().GetMethod("OnCompleted");
-            mi?.Invoke(subj, null);
-        }
+        _inbox.Complete();
     }
 
     private async Task Start(CancellationToken ct)
@@ -368,16 +365,7 @@ public sealed class P2PNetwork : INetwork, IDisposable
             default: reader.Recycle(); return;
         }
 
-        var packet = _codecs.Decode(reader);
-        if (packet == null)
-        {
-            if (!_codecs.Sealed) Log.Error("[Peer2Peer] An error occurred while decoding message {Data}", reader.RawData);
-            return;
-        }
-
-        if (!_streams.TryGetValue(packet.GetType(), out var subjObj)) return;
-        var onNextMethod = subjObj.GetType().GetMethod("OnNext");
-        onNextMethod!.Invoke(subjObj, [packet]);
+        if (!_inbox.Take(reader) && !_codecs.Sealed) Log.Error("[Peer2Peer] An error occurred while decoding message {Data}", reader.RawData);
     }
     
     private void OnUnconnected(IPEndPoint remote, NetPacketReader reader, UnconnectedMessageType type)
@@ -497,8 +485,13 @@ public sealed class P2PNetwork : INetwork, IDisposable
 
     public void SendAll<TPacket>(TPacket packet, Delivery delivery) where TPacket : notnull
     {
-        var data = _codecs.Encode(packet, (byte)Frame.Plain);
-        if (data.Length == 0) return;
+        Send(_codecs.Encode(packet), delivery);
+    }
+
+    internal void Send(byte[] message, Delivery delivery)
+    {
+        if (message.Length == 0) return;
+        byte[] data = [(byte)Frame.Plain, .. message];
         var (channel, method) = Transport.Map(delivery);
         lock (_gate)
         {
@@ -633,12 +626,9 @@ public sealed class P2PNetwork : INetwork, IDisposable
         return links.Where(p => p.Tag is string && p.TimeSinceLastPacket < Routes.Quiet).Select(p => (string)p.Tag).ToHashSet(StringComparer.Ordinal);
     }
 
-    public IObservable<TPacket> Stream<TPacket>() =>
-        ((IObservable<TPacket>)_streams.GetOrAdd(typeof(TPacket), _ => new Subject<TPacket>()))
-        .ObserveOn(TaskPoolScheduler.Default);
+    public IObservable<TPacket> Stream<TPacket>() => _inbox.Stream<TPacket>();
 
-    public IObservable<TPacket> Stream<TPacket>(Func<TPacket, bool> mine) =>
-        ((IObservable<TPacket>)_streams.GetOrAdd(typeof(TPacket), _ => new Subject<TPacket>())).OnPool(mine);
+    public IObservable<TPacket> Stream<TPacket>(Func<TPacket, bool> mine) => _inbox.Stream(mine);
 
     public void RegisterPacket<TPacket, TCodec>()
         where TPacket : notnull
