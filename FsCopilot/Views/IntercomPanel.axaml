@@ -1,0 +1,61 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="FsCopilot.Views.IntercomPanel">
+    <Border Classes="Card">
+        <StackPanel Spacing="10">
+            <DockPanel>
+                <PathIcon Classes="CardTitle"
+                          Data="{StaticResource headset_regular}" />
+                <TextBlock Classes="CardTitle"
+                           Text="Intercom" />
+            </DockPanel>
+            <TextBlock Classes="Note"
+                       TextWrapping="Wrap"
+                       Text="Talk to everybody in the session. ATC doesn't hear it. Wear a headset, or the others hear themselves." />
+            <ComboBox x:Name="ModeBox"
+                      HorizontalAlignment="Stretch"
+                      AutomationProperties.Name="Intercom">
+                <ComboBoxItem Content="Off" />
+                <ComboBoxItem Content="Push-to-talk" />
+                <ComboBoxItem Content="Open microphone" />
+            </ComboBox>
+            <DockPanel x:Name="KeyRow">
+                <Button x:Name="KeyButton"
+                        DockPanel.Dock="Right"
+                        Classes="TakeControl"
+                        Content="Change"
+                        AutomationProperties.Name="Change the intercom's push-to-talk" />
+                <TextBlock x:Name="KeyText"
+                           Classes="Note"
+                           TextWrapping="Wrap"
+                           VerticalAlignment="Center" />
+            </DockPanel>
+            <StackPanel x:Name="LevelRow">
+                <TextBlock Classes="Note"
+                           Text="Microphone opens: at a whisper … only when loud" />
+                <Slider x:Name="LevelSlider"
+                        AutomationProperties.Name="How loud it has to be before the microphone opens"
+                        Minimum="-60"
+                        Maximum="-15"
+                        SmallChange="1"
+                        LargeChange="5" />
+            </StackPanel>
+            <StackPanel x:Name="VolumeRow">
+                <TextBlock Classes="Note"
+                           Text="Volume" />
+                <Slider x:Name="VolumeSlider"
+                        AutomationProperties.Name="Intercom volume"
+                        Minimum="0"
+                        Maximum="100"
+                        SmallChange="5"
+                        LargeChange="10" />
+            </StackPanel>
+            <TextBlock x:Name="StatusText"
+                       Classes="Note"
+                       TextWrapping="Wrap" />
+            <TextBlock x:Name="CrewText"
+                       Classes="Note"
+                       TextWrapping="Wrap" />
+        </StackPanel>
+    </Border>
+</UserControl>

@@ -572,6 +572,11 @@
                     </StackPanel>
                     </ScrollViewer>
                 </TabItem>
+                <TabItem x:Name="IntercomTab" Header="Intercom">
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                        <views:IntercomPanel />
+                    </ScrollViewer>
+                </TabItem>
                 <TabItem x:Name="AtcTab" Header="BATC">
                     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="10">

@@ -61,6 +61,7 @@ public class App : Application
                 Locator.Current.GetService<Audio.AtcReceiver>()?.Dispose();
                 Locator.Current.GetService<GsxSync>()?.Dispose();
                 Locator.Current.GetService<Audio.AtcVoice>()?.Dispose();
+                Locator.Current.GetService<Audio.Intercom>()?.Dispose();
                 Locator.Current.GetService<CpdlcSync>()?.Dispose();
                 Locator.Current.GetService<HoppieSync>()?.Dispose();
                 Locator.Current.GetService<JetwaySync>()?.Dispose();

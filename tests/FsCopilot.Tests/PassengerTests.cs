@@ -3,6 +3,7 @@ namespace FsCopilot.Tests;
 using System.Reactive;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
+using FsCopilot.Audio;
 using FsCopilot.Network;
 using FsCopilot.Simulation;
 using Xunit;
@@ -138,6 +139,27 @@ public class PassengerTests
             a.Net.SendAll(new CrewHello(A, "cpt", 1));
             a.Net.SendAll(new PositionClaim(A, "pilot in control"));
             Assert.Equal((0, 1), (seat, claims));
+        }
+    }
+
+    [Fact]
+    public async Task The_intercom_stays_in_the_cockpit()
+    {
+        var (_, a, b, p) = Crew(out var code);
+        using (a) using (b) using (p)
+        {
+            await b.Net.Connect(A, default);
+            await p.Net.Connect(code, default);
+            var (atA, atP) = (0, 0);
+            a.Net.Stream<IntercomFrame>().Subscribe(_ => atA++);
+            p.Net.Stream<IntercomFrame>().Subscribe(_ => atP++);
+            p.Net.SendAll(new IntercomFrame(P, 0, []), unreliable: true);
+            a.Net.SendAll(new IntercomFrame(A, 0, []), unreliable: true);
+            Assert.Equal((0, 0), (atA, atP));
+            // Only taking a break in the cabin: still one of the pilots.
+            b.Net.Riding = true;
+            b.Net.SendAll(new IntercomFrame(B, 0, []), unreliable: true);
+            Assert.Equal((1, 0), (atA, atP));
         }
     }
 
