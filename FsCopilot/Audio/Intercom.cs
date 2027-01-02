@@ -30,7 +30,7 @@ public sealed class Intercom : IDisposable
     private Dictionary<string, string> _aboard = new();      // peer: name
     private readonly HashSet<string> _on = [];
     private bool _open, _failed, _said, _talking;
-    private long _tryAt, _lookAt;
+    private long _tryAt, _lookAt, _showAt;
     private readonly float[] _read = new float[IntercomLine.Rate / 5], _mix = new float[IntercomLine.Frame];
     private float[] _frame = new float[IntercomLine.Frame];
     private int _fill;
@@ -222,9 +222,12 @@ public sealed class Intercom : IDisposable
         catch (Exception e) { Log.Warning(e, "[Intercom] Could not tell the others"); }
     }
 
-    // The window hears of it when there is something new to read.
+    // The window hears of it when there is something new to read, ten times a second at most.
     private void Show()
     {
+        var at = Environment.TickCount64;
+        if (at < _showAt) return;
+        _showAt = at + 100;
         var now = Status + string.Join("|", Crew);
         if (now == _was) return;
         _was = now;
