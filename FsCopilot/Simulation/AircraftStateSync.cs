@@ -91,7 +91,13 @@ public class AircraftStateSync : IDisposable
     // The Fenix profile has all of these that Fenix understands, the sim's own covers and flap lever aren't its.
     private volatile bool _fenix;
     private volatile bool _weightsElsewhere;
-    private bool InProfile(Item item) => _fenix || _weightsElsewhere && WeightSync.IsWeight(item.Name) || _coordinator.ProfileVariables.Contains(item.Name);
+    private bool InProfile(Item item) => _fenix || _weightsElsewhere && WeightSync.IsWeight(item.Name) || Shared(item.Name, _coordinator.ProfileVariables);
+
+    // The flap lever has several names. Shared under another one, the pilot in control's once a second would move a lever the
+    // other pilot has just moved on.
+    internal static bool Shared(string name, ICollection<string> profile) => profile.Contains(name) ||
+        name == "A:FLAPS HANDLE INDEX" && profile.Any(v => v.Contains("FLAPS HANDLE", StringComparison.OrdinalIgnoreCase)
+                                                           || v.Contains("FLAPS_HANDLE", StringComparison.OrdinalIgnoreCase));
 
     private void OnLocalValue(Item item, object raw)
     {
@@ -108,15 +114,15 @@ public class AircraftStateSync : IDisposable
 
             // Shared items are sent as soon as the local pilot changes them, unless the change is the echo of a
             // value we just applied from the other side.
-            if (item.Echo is { } echo && Math.Abs(echo - value) < item.Tolerance && DateTime.UtcNow - item.EchoAt < EchoWindow)
+            if (item.Echoes.Is(value, item.Tolerance, DateTime.UtcNow))
             {
-                item.Echo = null;
                 item.LastSent = value;
                 return;
             }
             send = item.LastSent is not { } last || Math.Abs(last - value) >= item.Tolerance;
             if (send) item.LastSent = value;
         }
+        if (!_master.IsMaster && _env.Loading) return;   // this PC gets the weights and covers of the pilot in control
 
         if (!send || _env.PeerCount == 0 || InProfile(item)) return;
         if (item.Kind == Kind.Cover)
@@ -161,8 +167,7 @@ public class AircraftStateSync : IDisposable
             lock (item)
             {
                 if (item.Current is { } current && Math.Abs(current - remote.Value) < item.Tolerance) continue;
-                item.Echo = remote.Value;
-                item.EchoAt = DateTime.UtcNow;
+                item.Echoes.Add(remote.Value, DateTime.UtcNow);
                 item.LastSent = remote.Value;
             }
             try
@@ -215,8 +220,27 @@ public class AircraftStateSync : IDisposable
 
         public double? Current;
         public double? LastSent;
-        public double? Echo;
-        public DateTime EchoAt;
+        public readonly PeerValues Echoes = new();
+    }
+
+    /// <summary>
+    /// The other pilot's values written here and not reported back by the sim yet. Two can be on the way at once: with only the
+    /// newest known, the report of the first looked like a change made here and went back, and both aircraft ended up different.
+    /// </summary>
+    internal sealed class PeerValues
+    {
+        private readonly List<(double Value, DateTime At)> _values = [];
+
+        public void Add(double value, DateTime now) => _values.Add((value, now));
+
+        /// <summary>The sim reports one of them: it and the older ones are done.</summary>
+        public bool Is(double value, double tolerance, DateTime now)
+        {
+            _values.RemoveAll(v => now - v.At >= EchoWindow);
+            var i = _values.FindIndex(v => Math.Abs(v.Value - value) < tolerance);
+            if (i >= 0) _values.RemoveRange(0, i + 1);
+            return i >= 0;
+        }
     }
 
     private record StateValue(string Name, double Value);
@@ -249,7 +273,7 @@ public class AircraftStateSync : IDisposable
         }
     }
 
-    private record StateRequest(byte Reserved)
+    private record StateRequest(byte Reserved) : IFromPassenger
     {
         public class Codec : IPacketCodec<StateRequest>
         {

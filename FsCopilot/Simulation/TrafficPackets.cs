@@ -25,7 +25,7 @@ public record TrafficIdentity(
     string Airline,
     string FlightNumber,
     string Model,
-    TrafficCategory Category)
+    TrafficCategory Category) : IFromHost
 {
     public bool IsAircraft => Category is TrafficCategory.Airplane or TrafficCategory.Helicopter;
 
@@ -179,7 +179,7 @@ public readonly record struct TrafficState(
 /// time: the receiver estimates its offset from the least-delayed packets, so sample times are
 /// exact and network jitter only decides which packets are late.
 /// </summary>
-public record TrafficStates(string Host, uint Seq, uint HostMs, TrafficState[] States)
+public record TrafficStates(string Host, uint Seq, uint HostMs, TrafficState[] States) : IFromHost
 {
     // Packet id, the 8-character peer id with its length byte, Seq, HostMs, count.
     private const int HeaderBytes = 1 + 9 + 4 + 4 + 1;
@@ -218,7 +218,7 @@ public record TrafficStates(string Host, uint Seq, uint HostMs, TrafficState[] S
 }
 
 /// <summary>The object left the host's sim. Reliable.</summary>
-public record TrafficRemove(string Host, ushort Index)
+public record TrafficRemove(string Host, ushort Index) : IFromHost
 {
     public class Codec : IPacketCodec<TrafficRemove>
     {

@@ -131,12 +131,14 @@
                                 <TextBlock Classes="Note"
                                            Text="Local joystick device" />
                                 <ComboBox ItemsSource="{Binding FenixJoystickDevices}"
-                                          SelectedIndex="{Binding FenixControllerIndex}" />
+                                          SelectedIndex="{Binding FenixControllerIndex}"
+                                          AutomationProperties.Name="Sidestick device" />
 
                                 <TextBlock Classes="Note"
                                            Text="Takeover / priority source" />
                                 <ComboBox ItemsSource="{Binding FenixTakeoverButtons}"
-                                          SelectedIndex="{Binding FenixTakeoverButtonSelectionIndex}" />
+                                          SelectedIndex="{Binding FenixTakeoverButtonSelectionIndex}"
+                                          AutomationProperties.Name="Takeover or priority button" />
                             </StackPanel>
 
                             <StackPanel Grid.Column="1"
@@ -219,7 +221,8 @@
                                     Minimum="0.25"
                                     Maximum="2.00"
                                     TickFrequency="0.05"
-                                    Value="{Binding FenixRollSensitivity}" />
+                                    Value="{Binding FenixRollSensitivity}"
+                                    AutomationProperties.Name="Roll sensitivity" />
                             <Border Grid.Column="2"
                                     Classes="CurveValueBadge">
                                 <TextBlock Classes="CurveValueBadge"
@@ -229,7 +232,8 @@
                                     Classes="CurveReset"
                                     Content="Reset"
                                     Command="{Binding ResetFenixAxisSettingCommand}"
-                                    CommandParameter="roll-sensitivity" />
+                                    CommandParameter="roll-sensitivity"
+                                    AutomationProperties.Name="Reset roll sensitivity" />
                         </Grid>
 
                         <Grid ColumnDefinitions="96,*,54,58"
@@ -241,7 +245,8 @@
                                     Minimum="0"
                                     Maximum="1.00"
                                     TickFrequency="0.05"
-                                    Value="{Binding FenixRollExpo}" />
+                                    Value="{Binding FenixRollExpo}"
+                                    AutomationProperties.Name="Roll curve" />
                             <Border Grid.Column="2"
                                     Classes="CurveValueBadge">
                                 <TextBlock Classes="CurveValueBadge"
@@ -251,7 +256,8 @@
                                     Classes="CurveReset"
                                     Content="Reset"
                                     Command="{Binding ResetFenixAxisSettingCommand}"
-                                    CommandParameter="roll-curve" />
+                                    CommandParameter="roll-curve"
+                                    AutomationProperties.Name="Reset roll curve" />
                         </Grid>
 
                         <Grid ColumnDefinitions="96,*,54,58"
@@ -263,7 +269,8 @@
                                     Minimum="0"
                                     Maximum="0.20"
                                     TickFrequency="0.01"
-                                    Value="{Binding FenixRollDeadzone}" />
+                                    Value="{Binding FenixRollDeadzone}"
+                                    AutomationProperties.Name="Roll dead zone" />
                             <Border Grid.Column="2"
                                     Classes="CurveValueBadge">
                                 <TextBlock Classes="CurveValueBadge"
@@ -273,7 +280,8 @@
                                     Classes="CurveReset"
                                     Content="Reset"
                                     Command="{Binding ResetFenixAxisSettingCommand}"
-                                    CommandParameter="roll-deadzone" />
+                                    CommandParameter="roll-deadzone"
+                                    AutomationProperties.Name="Reset roll dead zone" />
                         </Grid>
 
                         <CheckBox IsChecked="{Binding FenixInvertRoll}"
@@ -336,7 +344,8 @@
                                     Minimum="0.25"
                                     Maximum="2.00"
                                     TickFrequency="0.05"
-                                    Value="{Binding FenixPitchSensitivity}" />
+                                    Value="{Binding FenixPitchSensitivity}"
+                                    AutomationProperties.Name="Pitch sensitivity" />
                             <Border Grid.Column="2"
                                     Classes="CurveValueBadge">
                                 <TextBlock Classes="CurveValueBadge"
@@ -346,7 +355,8 @@
                                     Classes="CurveReset"
                                     Content="Reset"
                                     Command="{Binding ResetFenixAxisSettingCommand}"
-                                    CommandParameter="pitch-sensitivity" />
+                                    CommandParameter="pitch-sensitivity"
+                                    AutomationProperties.Name="Reset pitch sensitivity" />
                         </Grid>
 
                         <Grid ColumnDefinitions="96,*,54,58"
@@ -358,7 +368,8 @@
                                     Minimum="0"
                                     Maximum="1.00"
                                     TickFrequency="0.05"
-                                    Value="{Binding FenixPitchExpo}" />
+                                    Value="{Binding FenixPitchExpo}"
+                                    AutomationProperties.Name="Pitch curve" />
                             <Border Grid.Column="2"
                                     Classes="CurveValueBadge">
                                 <TextBlock Classes="CurveValueBadge"
@@ -368,7 +379,8 @@
                                     Classes="CurveReset"
                                     Content="Reset"
                                     Command="{Binding ResetFenixAxisSettingCommand}"
-                                    CommandParameter="pitch-curve" />
+                                    CommandParameter="pitch-curve"
+                                    AutomationProperties.Name="Reset pitch curve" />
                         </Grid>
 
                         <Grid ColumnDefinitions="96,*,54,58"
@@ -380,7 +392,8 @@
                                     Minimum="0"
                                     Maximum="0.20"
                                     TickFrequency="0.01"
-                                    Value="{Binding FenixPitchDeadzone}" />
+                                    Value="{Binding FenixPitchDeadzone}"
+                                    AutomationProperties.Name="Pitch dead zone" />
                             <Border Grid.Column="2"
                                     Classes="CurveValueBadge">
                                 <TextBlock Classes="CurveValueBadge"
@@ -390,7 +403,8 @@
                                     Classes="CurveReset"
                                     Content="Reset"
                                     Command="{Binding ResetFenixAxisSettingCommand}"
-                                    CommandParameter="pitch-deadzone" />
+                                    CommandParameter="pitch-deadzone"
+                                    AutomationProperties.Name="Reset pitch dead zone" />
                         </Grid>
 
                         <CheckBox IsChecked="{Binding FenixInvertPitch}"

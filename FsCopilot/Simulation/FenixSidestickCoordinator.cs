@@ -97,6 +97,8 @@ public sealed class FenixSidestickCoordinator : IDisposable
     private long _foNativeTakeoverPassthroughUntilMs;
     private long _lastStickVisualWriteMs = -1_000_000;
     private bool _forceStickVisualWrite = true;
+    private long _stickAwayMs = -1_000_000;
+    private double _trim, _height;
 
     public FenixSidestickCoordinator(
         SimClient sim,
@@ -140,7 +142,7 @@ public sealed class FenixSidestickCoordinator : IDisposable
             .DistinctUntilChanged()
             .Replay(1).RefCount();
         var sessionConnected = net.Peers
-            .Select(peers => peers.Any(p => p.Connected))
+            .Select(peers => !net.IsPassenger && peers.Any(p => p is { Connected: true, Passenger: false }))
             .DistinctUntilChanged()
             .Replay(1).RefCount();
         var bridgeReady = sim.WasmReady
@@ -249,6 +251,8 @@ public sealed class FenixSidestickCoordinator : IDisposable
                     });
             }));
 
+        _d.Add(localJoystickService.Devices.Subscribe(FollowJoystick));
+
         _d.Add(net.Stream<SidestickInputPacket>()
             .Subscribe(packet =>
             {
@@ -347,6 +351,10 @@ public sealed class FenixSidestickCoordinator : IDisposable
                     _lastStickVisuals = state;
             }));
 
+        // Only for the log: what the trim did, and how high.
+        _d.Add(OnFenix("L:A_FC_ELEVATOR_TRIM", "Number").Subscribe(v => _trim = ToDouble(v)));
+        _d.Add(OnFenix("A:PLANE ALT ABOVE GROUND", "Feet").Subscribe(v => _height = ToDouble(v)));
+
         _d.Add(OnFenix("L:FSC_CONTROL", "Number")
             .Select(value => Convert.ToInt32(Math.Round(ToDouble(value), MidpointRounding.AwayFromZero)))
             .StartWith(0)
@@ -366,6 +374,17 @@ public sealed class FenixSidestickCoordinator : IDisposable
         _behaviorControlOverrideState.UseCapturedControl = false;
         _d.Dispose();
         _localStream.Dispose();
+    }
+
+    // Windows moved the chosen joystick to another number: go after it.
+    private void FollowJoystick(IReadOnlyList<LocalJoystickService.JoystickDeviceInfo> devices)
+    {
+        var index = LocalJoystickService.Locate(devices, _profileState.ControllerModel, _profileState.ControllerIndex);
+        if (devices.FirstOrDefault(d => d.Index == index) is not { Model.Length: > 0 } found) return;
+        if (_profileState.ControllerModel.Length == 0) _profileState.ControllerModel = found.Model;
+        if (_profileState.ControllerModel != found.Model || index == _profileState.ControllerIndex) return;
+        Log.Information("[Sidestick] The chosen joystick is now {Name}, it was number {Old}", found.Name, _profileState.ControllerIndex);
+        _profileState.ControllerIndex = index;
     }
 
     private IObservable<SidestickInputPacket> CreateLocalInputStream(CrewSide side, int controllerIndex, int takeoverButtonIndex)
@@ -397,7 +416,7 @@ public sealed class FenixSidestickCoordinator : IDisposable
                 var localButtonAvailable = takeoverButtonIndex >= 0;
                 var localButtons = 0;
 
-                if (_localJoystickService.TryReadSample(controllerIndex, out var sample))
+                if (_localJoystickService.TryReadSample(controllerIndex, _profileState.ControllerModel, out var sample))
                 {
                     localSampleAvailable = true;
                     localButtons = sample.Buttons;
@@ -821,7 +840,11 @@ public sealed class FenixSidestickCoordinator : IDisposable
             }
 
             var visualWriteDue = nowMs - _lastStickVisualWriteMs >= (long)StickVisualWriteInterval.TotalMilliseconds;
-            shouldWriteStickVisuals = (_forceStickVisualWrite || HaveStickVisualsChanged(_lastWrittenStickVisuals, output))
+            // The Fenix shows the summed stick on this pilot's side and writes it again and again while it moves there.
+            // Written only on a change, both sticks went along with one pilot, so keep at it until all is centred.
+            if (Math.Abs(output.MergedPitch) > 0.0005 || Math.Abs(output.MergedRoll) > 0.0005) _stickAwayMs = nowMs;
+            shouldWriteStickVisuals = (_forceStickVisualWrite || nowMs - _stickAwayMs < 500
+                || HaveStickVisualsChanged(_lastWrittenStickVisuals, output))
                 && visualWriteDue;
             if (shouldWriteStickVisuals)
             {
@@ -848,6 +871,7 @@ public sealed class FenixSidestickCoordinator : IDisposable
         var injectedAileronRaw = -surfaces.AilPos;
         var injectedElevatorRaw = -surfaces.ElevPos;
         _sim.SetLatestHighPriority(surfaces);
+        _behaviorControlOverrideState.SetMerged(injectedAileronRaw, injectedElevatorRaw);
 
         var useDelayedSyntheticPriorityAudio = useAutomaticTakeoverSource;
         if (output.PriorityLeftAudioPulse)
@@ -1262,7 +1286,7 @@ public sealed class FenixSidestickCoordinator : IDisposable
             "LocalRoll={LocalRollRaw}/{LocalRollNorm:0.###}/ign:{LocalRollIgnored} " +
             "Capt=({CaptPitch:0.###},{CaptRoll:0.###},PB:{CaptPb}) Fo=({FoPitch:0.###},{FoRoll:0.###},PB:{FoPb}) " +
             "Merged=({MergedPitch:0.###},{MergedRoll:0.###}) Alerts=(Cg:{CaptGreen},Fg:{FoGreen},Ca:{CaptArrow},Fa:{FoArrow},Pl:{PriorityLeft},Pr:{PriorityRight},Di:{DualAudio}) Inj={InjectedElev}/{InjectedAil} " +
-            "Sim=({SimPitch:0.###},{SimRoll:0.###}) VisualC=({VisualCaptPitch:0.###},{VisualCaptRoll:0.###}) VisualF=({VisualFoPitch:0.###},{VisualFoRoll:0.###})",
+            "Trim={Trim:0.###} Height={Height:0} Sim=({SimPitch:0.###},{SimRoll:0.###}) VisualC=({VisualCaptPitch:0.###},{VisualCaptRoll:0.###}) VisualF=({VisualFoPitch:0.###},{VisualFoRoll:0.###})",
             seat,
             isMaster,
             bridgeControlState,
@@ -1291,6 +1315,8 @@ public sealed class FenixSidestickCoordinator : IDisposable
             applied.DualInputAudioPulse,
             applied.InjectedElevatorRaw,
             applied.InjectedAileronRaw,
+            _trim,
+            _height,
             simAxis.Pitch,
             simAxis.Roll,
             visuals.CaptPitch,

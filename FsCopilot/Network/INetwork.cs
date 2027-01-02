@@ -35,4 +35,9 @@ public interface INetwork
     IObservable<TPacket> Stream<TPacket>(Func<TPacket, bool> mine) => Stream<TPacket>().Where(mine);
     
     void ResetPacketLoss();
+
+    /// <summary>This PC joined with a passenger code: it gets everything and sends next to nothing.</summary>
+    bool IsPassenger => false;
+
+    bool IsPassengerPeer(string peerId) => false;
 }

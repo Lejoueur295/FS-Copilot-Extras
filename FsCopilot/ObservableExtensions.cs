@@ -44,6 +44,12 @@ public static class ObservableExtensions
             );
         });
 
+    /// <summary>
+    /// One source for all who listen, without the last one again for who comes later: a button pressed an hour ago isn't
+    /// pressed when a profile is loaded again.
+    /// </summary>
+    public static IObservable<T> Presses<T>(this IObservable<T> source) => source.Publish().RefCount();
+
     public static IDisposable Record<T>(this IObservable<T> source, IList<Recorded<T>> buffer, long? startedAt = null)
         where T : notnull
     {

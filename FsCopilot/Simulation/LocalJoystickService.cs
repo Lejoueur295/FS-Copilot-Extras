@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 
 public sealed class LocalJoystickService : IDisposable
 {
-    public const int MaxSupportedJoysticks = 8;
+    public const int MaxSupportedJoysticks = 16;   // winmm's own limit
     private const int JoyReturnX = 0x00000001;
     private const int JoyReturnY = 0x00000002;
     private const int JoyReturnButtons = 0x00000080;
@@ -50,6 +50,14 @@ public sealed class LocalJoystickService : IDisposable
     }
 
     public IReadOnlyList<JoystickDeviceInfo> GetSnapshot() => _devices.Value;
+
+    /// <summary>Nothing when another model sits at that index: a throttle must not fly the aircraft.</summary>
+    public bool TryReadSample(int index, string model, out LocalJoystickSample sample)
+    {
+        sample = default;
+        return (model.Length == 0 || TryGetDeviceSnapshot(index, out var device) && device.Info.Model == model)
+            && TryReadSample(index, out sample);
+    }
 
     public bool TryReadSample(int index, out LocalJoystickSample sample)
     {
@@ -146,7 +154,7 @@ public sealed class LocalJoystickService : IDisposable
         if (posResult != JoyErrorNoError)
             return false;
 
-        snapshot = new DeviceSnapshot(new JoystickDeviceInfo(index, GetDisplayName(index, caps)), caps);
+        snapshot = new DeviceSnapshot(new JoystickDeviceInfo(index, GetDisplayName(index, caps), $"{caps.wMid:X4}:{caps.wPid:X4}"), caps);
         return true;
     }
 
@@ -159,7 +167,7 @@ public sealed class LocalJoystickService : IDisposable
         {
             if (left[index].Index != right[index].Index)
                 return false;
-            if (!string.Equals(left[index].Name, right[index].Name, StringComparison.Ordinal))
+            if (!string.Equals(left[index].Name, right[index].Name, StringComparison.Ordinal) || left[index].Model != right[index].Model)
                 return false;
         }
 
@@ -237,7 +245,23 @@ public sealed class LocalJoystickService : IDisposable
     private static bool IsHardRail(uint rawValue, uint minValue, uint maxValue) =>
         maxValue > minValue && (rawValue <= minValue || rawValue >= maxValue);
 
-    public readonly record struct JoystickDeviceInfo(int Index, string Name);
+    /// <param name="Model">USB vendor and product ID. Stays the same on any port, the index doesn't.</param>
+    public readonly record struct JoystickDeviceInfo(int Index, string Name, string Model = "");
+
+    /// <summary>
+    /// The index the chosen joystick has now. Windows hands them out again after replugging or a restart, so go by the
+    /// model. Two of the same: keep the index if it's still one of them, else take the first.
+    /// </summary>
+    internal static int Locate(IReadOnlyList<JoystickDeviceInfo> devices, string? model, int index)
+    {
+        var at = devices.Where(d => d.Index == index).ToArray();
+        if (string.IsNullOrEmpty(model))
+            // Saved before the model was: trust the index, unless nothing is there and only one joystick is plugged in.
+            return at.Length == 0 && devices.Count == 1 ? devices[0].Index : index;
+        if (at.Length > 0 && at[0].Model == model) return index;
+        var same = devices.Where(d => d.Model == model).ToArray();
+        return same.Length > 0 ? same[0].Index : index;
+    }
 
     private readonly record struct DeviceSnapshot(JoystickDeviceInfo Info, JoyCaps Caps);
 

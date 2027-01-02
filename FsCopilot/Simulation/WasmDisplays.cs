@@ -3,7 +3,8 @@ namespace FsCopilot.Simulation;
 using Connection;
 
 // What the bridge is told about one of them.
-public sealed record WasmDisplay(string Key, string? Page, bool Hover, bool Clicks = true);
+public sealed record WasmDisplay(string Key, string? Page, bool Hover, bool Clicks = true, bool Follow = false,
+    string? Captain = null, string? FirstOfficer = null);
 
 public static class WasmDisplays
 {
@@ -17,7 +18,7 @@ public static class WasmDisplays
         var found = new Dictionary<string, WasmDisplay>(StringComparer.OrdinalIgnoreCase);
         foreach (var s in ordered)
             if (Seen(s) && wanted.FirstOrDefault(w => w.Has(s.Gauge, s.Order)) is { } w)
-                found[s.Instrument] = new WasmDisplay(Screens.PortableKey(s), w.Page?.Replace("{number}", s.Order.ToString()), w.Hover, w.Clicks);
+                found[s.Instrument] = new WasmDisplay(Screens.PortableKey(s), w.Page?.Replace("{number}", s.Order.ToString()), w.Hover, w.Clicks, w.Follow, w.Captain, w.FirstOfficer);
         return found;
     }
 
