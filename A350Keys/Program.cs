@@ -43,6 +43,9 @@ static class App
         0x6F or 0xBF => Ix("SLASH"), 0x6E or 0xBE => Ix("DECIMAL"), _ => -1
     };
     static int Ix(string n) => Array.IndexOf(Keys, n);
+    // Shift+WASD moves the cockpit camera: with a field open those letters ended up in the other pilot's FMS.
+    // Letters only, digits need Shift on a French keyboard.
+    internal static bool Shortcut(int vk, bool shift, bool ctrlOrAlt) => vk is >= 0x41 and <= 0x5A && (shift || ctrlOrAlt);
     // The A380 may also press the cockpit key for a key typed on the real keyboard: that one was sent already.
     static readonly List<(int side, int key, long at)> _typed = new();
     static bool JustTyped(int side, int key)
@@ -146,7 +149,7 @@ static class App
         {
             if (!Settings.Typing || !RawKeys.SimInFront()) return;
             int key = FromVk(vk);
-            if (key < 0) return;
+            if (key < 0 || Shortcut(vk, RawKeys.Down(0x10), RawKeys.Down(0x11) || RawKeys.Down(0x12))) return;
             // Typing into a tablet field goes to that tablet, never to the cockpit keyboard.
             if (srv.TabletTyping) { srv.Tablet(key); return; }
             int side = sim.FieldSide;
@@ -440,6 +443,8 @@ static unsafe class RawKeys
     [DllImport("user32")] static extern int GetMessageW(out MSG m, IntPtr h, uint a, uint b);
     [DllImport("user32")] static extern IntPtr DispatchMessageW(ref MSG m);
     [DllImport("user32")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32")] static extern short GetAsyncKeyState(int vk);
+    public static bool Down(int vk) => (GetAsyncKeyState(vk) & 0x8000) != 0;
     [DllImport("user32")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
     [DllImport("kernel32", CharSet = CharSet.Unicode)] static extern IntPtr GetModuleHandleW(string? n);
 

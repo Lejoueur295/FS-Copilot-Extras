@@ -62,10 +62,7 @@ public sealed class RelayNetwork : INetwork, IDisposable
     private readonly ConcurrentDictionary<Type, object> _streams = new();
     private readonly ConcurrentDictionary<string, TaskCompletionSource<ConnectionResult>> _connectWaiters = new(StringComparer.Ordinal);
 
-    private readonly Codecs _codecs = new Codecs()
-        .Add<PeerTags, PeerTags.Codec>()
-        .Add<Ping, Ping.Codec>()
-        .Add<Pong, Pong.Codec>();
+    private readonly Codecs _codecs;
 
     // Per-peer packet loss tracking (local, no wire format change)
     private readonly ConcurrentDictionary<string, PacketLossTracker> _lossTrackers = new(StringComparer.Ordinal);
@@ -97,8 +94,12 @@ public sealed class RelayNetwork : INetwork, IDisposable
 
     internal static bool StaysTaken(DateTime? since, DateTime now) => now - since >= TakenAfter;
 
-    public RelayNetwork(string host, string peerId, string name, bool autoConnect = true)
+    public RelayNetwork(string host, string peerId, string name, bool autoConnect = true, SessionKeys? keys = null)
     {
+        _codecs = new Codecs(keys)
+            .Add<PeerTags, PeerTags.Codec>()
+            .Add<Ping, Ping.Codec>()
+            .Add<Pong, Pong.Codec>();
         _host = host;
         _peerId = peerId;
         _selfName = name;
@@ -286,6 +287,8 @@ public sealed class RelayNetwork : INetwork, IDisposable
         _net.TriggerUpdate();
         Thread.Sleep(grace < RelaySettle ? grace : RelaySettle);
     }
+
+    public bool IsLinked(string id) => _peers.ContainsKey(id);
 
     // Someone is connected to the relay who isn't one of these.
     public bool HasOther(IReadOnlyCollection<string> reached) => _peers.Keys.Any(id => id != _peerId && !reached.Contains(id));
@@ -572,6 +575,7 @@ public sealed class RelayNetwork : INetwork, IDisposable
             tcs.TrySetResult(ConnectionResult.Success);
 
         Log.Debug("[Relay] CON {Peer}", otherPeerId);
+        if (_codecs.Sealed) return;   // CrewNetwork says who is on board, once they're in
 
         var peerList = new PeerTags(_peers.Values
             .Where(p => p.PeerId != otherPeerId)
@@ -616,7 +620,7 @@ public sealed class RelayNetwork : INetwork, IDisposable
             while (true)
             {
                 if (!_peers.TryGetValue(tag.PeerId, out var oldValue)) break;
-                if (_peers.TryUpdate(tag.PeerId, oldValue with { Name = tag.Name }, oldValue)) break;
+                if (tag.Name.Length == 0 || _peers.TryUpdate(tag.PeerId, oldValue with { Name = tag.Name }, oldValue)) break;
             }
             
             if (_autoConnect && !_peers.ContainsKey(tag.PeerId)) SendConnectIntent(tag.PeerId);
@@ -660,7 +664,7 @@ public sealed class RelayNetwork : INetwork, IDisposable
     }
     
     // Ping/Pong wire format – UNCHANGED from original for backward compatibility
-    private record Ping(string From, long TicksUtc)
+    private record Ping(string From, long TicksUtc) : IFromPassenger
     {
         public sealed class Codec : IPacketCodec<Ping>
         {
@@ -674,7 +678,7 @@ public sealed class RelayNetwork : INetwork, IDisposable
         }
     }
     
-    private record Pong(string From, string To, long TicksUtc)
+    private record Pong(string From, string To, long TicksUtc) : IFromPassenger
     {
         public sealed class Codec : IPacketCodec<Pong>
         {

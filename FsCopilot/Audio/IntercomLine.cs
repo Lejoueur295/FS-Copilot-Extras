@@ -4,8 +4,8 @@ using Concentus;
 using Concentus.Enums;
 using Network;
 
-// 20 ms of somebody's voice for everybody aboard.
-public record IntercomFrame(string From, uint Seq, byte[] Opus)
+// 20 ms of somebody's voice for everybody in the cockpit. A pilot who takes a passenger seat for a while stays on it.
+public record IntercomFrame(string From, uint Seq, byte[] Opus) : INotForPassengers, IFromHost
 {
     public class Codec : IPacketCodec<IntercomFrame>
     {
@@ -20,7 +20,7 @@ public record IntercomFrame(string From, uint Seq, byte[] Opus)
 }
 
 // Somebody switched their intercom on or off.
-public record IntercomOn(string From, bool On)
+public record IntercomOn(string From, bool On) : INotForPassengers, IFromHost
 {
     public class Codec : IPacketCodec<IntercomOn>
     {

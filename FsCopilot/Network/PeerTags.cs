@@ -1,6 +1,6 @@
 ﻿namespace FsCopilot.Network;
 
-public record PeerTags(PeerTags.Tag[] Peers)
+public record PeerTags(PeerTags.Tag[] Peers) : IFromPassenger
 {
     public sealed class Codec : IPacketCodec<PeerTags>
     {

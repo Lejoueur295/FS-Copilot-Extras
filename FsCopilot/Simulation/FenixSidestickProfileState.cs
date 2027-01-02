@@ -22,6 +22,7 @@ public sealed class FenixSidestickProfileState : ReactiveObject
     private bool _invertPitch;
     private bool _invertRoll;
     private int _controllerIndex;
+    private string _controllerModel;
     private int _takeoverButtonIndex;
     private bool _dynamicAuthorityEnabled;
 
@@ -50,6 +51,7 @@ public sealed class FenixSidestickProfileState : ReactiveObject
         _invertPitch = settings.InvertPitch;
         _invertRoll = settings.SettingsVersion < RollMigrationVersion ? false : settings.InvertRoll;
         _controllerIndex = settings.ControllerIndex;
+        _controllerModel = settings.ControllerModel ?? string.Empty;
         _takeoverButtonIndex = settings.TakeoverButtonIndex;
         _dynamicAuthorityEnabled = settings.DynamicAuthorityEnabled;
 
@@ -200,10 +202,23 @@ public sealed class FenixSidestickProfileState : ReactiveObject
         get => _controllerIndex;
         set
         {
-            var next = Clamp(value, 0, 7);
+            var next = Clamp(value, 0, LocalJoystickService.MaxSupportedJoysticks - 1);
             if (_controllerIndex == next)
                 return;
             this.RaiseAndSetIfChanged(ref _controllerIndex, next);
+            Save();
+        }
+    }
+
+    /// <summary>USB vendor and product ID of the chosen joystick, empty in settings from before it was kept.</summary>
+    public string ControllerModel
+    {
+        get => _controllerModel;
+        set
+        {
+            if (_controllerModel == value)
+                return;
+            this.RaiseAndSetIfChanged(ref _controllerModel, value);
             Save();
         }
     }
@@ -249,7 +264,8 @@ public sealed class FenixSidestickProfileState : ReactiveObject
         InvertRoll: _invertRoll,
         ControllerIndex: _controllerIndex,
         TakeoverButtonIndex: _takeoverButtonIndex,
-        DynamicAuthorityEnabled: _dynamicAuthorityEnabled), FenixStorage.Default.PersistedSettings);
+        DynamicAuthorityEnabled: _dynamicAuthorityEnabled,
+        ControllerModel: _controllerModel), FenixStorage.Default.PersistedSettings);
 
     private static double Clamp01(double value) => Clamp(value, 0.0, 1.0);
 
@@ -275,7 +291,8 @@ public sealed class FenixSidestickProfileState : ReactiveObject
         bool InvertRoll,
         int ControllerIndex,
         int TakeoverButtonIndex,
-        bool DynamicAuthorityEnabled)
+        bool DynamicAuthorityEnabled,
+        string? ControllerModel = null)
     {
         public static PersistedSettings Default => new(
             SettingsVersion: CurrentSettingsVersion,

@@ -132,6 +132,7 @@ public sealed class Intercom : IDisposable
         get
         {
             if (Mode == IntercomMode.Off) return "The intercom is off.";
+            if (_net is CrewNetwork { IsGuest: true }) return "The intercom is for the cockpit, passengers aren't on it.";
             if (Mode == IntercomMode.PushToTalk && None(Key)) return "Choose a push-to-talk for the intercom.";
             if (Mode == IntercomMode.PushToTalk && Same(Key, AtcKey)) return "That push-to-talk is ATC's now. Choose another one for the intercom.";
             bool nobody, alone;

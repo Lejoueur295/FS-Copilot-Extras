@@ -13,6 +13,16 @@ public struct Surfaces
     public ulong SessionId;
     public uint TimeMs;
 
+    // In RudPos, for a Fenix: AilPos and ElevPos are the flying pilot's stick, not the surfaces. Older versions send
+    // the surfaces there and ignore what they get.
+    public const int Stick = 0x4B495453;
+
+    /// <summary>From the raw axis events: the bridge plays both with the sign turned round.</summary>
+    public static Surfaces FromStick(int roll, int pitch) => new()
+    {
+        AilPos = -Math.Clamp(roll, -16383, 16383), ElevPos = -Math.Clamp(pitch, -16383, 16383), RudPos = Stick
+    };
+
     public class Codec : IPacketCodec<Surfaces>
     {
         public void Encode(Surfaces packet, BinaryWriter bw)

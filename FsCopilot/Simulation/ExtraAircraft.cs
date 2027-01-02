@@ -528,14 +528,22 @@ public sealed class ExtraAircraft
         if (names.Length > 0) return names.Select(x => new ExtraWasm(x, [])).ToList();
         foreach (var w in r.Each(n, "wasm", "gauge"))
         {
-            r.Words(w, "wasm", "gauge", "numbers", "page", "hover", "clicks");
+            r.Words(w, "wasm", "gauge", "numbers", "page", "hover", "clicks", "follow", "captain", "first_officer");
             if (r.Text(w, "gauge") is not { } gauge) { r.Say(w, "gauge", "each one needs 'gauge:', the name after wasm_gauge= in the log"); continue; }
             var numbers = r.List(w, "numbers").Select(x => int.TryParse(x, out var i) ? i : 0).ToArray();
             if (numbers.Any(i => i < 1)) { r.Say(w, "numbers", "'numbers:' are whole numbers from 1: [1, 2]"); continue; }
             var page = r.Text(w, "page");
             if (page is not null && !page.StartsWith("L:", StringComparison.OrdinalIgnoreCase)) { r.Say(w, "page", "'page:' is a variable: L:NAME"); page = null; }
+            string? Light(string key)
+            {
+                var name = r.Text(w, key);
+                if (name is null || name.StartsWith("L:", StringComparison.OrdinalIgnoreCase)) return name;
+                r.Say(w, key, $"'{key}:' is the variable of a light: L:NAME");
+                return null;
+            }
             bool Yes(string key) => r.Text(w, key)?.ToLowerInvariant() is not ("no" or "false" or "off");
-            all.Add(new ExtraWasm(gauge, numbers, page, Yes("hover"), Yes("clicks")));
+            all.Add(new ExtraWasm(gauge, numbers, page, Yes("hover"), Yes("clicks"),
+                r.Text(w, "follow")?.ToLowerInvariant() is "yes" or "true" or "on", Light("captain"), Light("first_officer")));
         }
         return all;
     }
@@ -818,7 +826,7 @@ public sealed class ExtraAircraft
         foreach (var x in Switches) yield return $"Switch \"{x.Name}\": {x.Variables.Count} variable(s), {(x.On ? "on" : "off")} until the pilot changes it";
         if (Screens is { } sc) yield return $"Screens: the other pilot's mouse on {(sc.Mouse.Count > 0 ? string.Join(", ", sc.Mouse) : "none")}; {sc.Pages.Count} page value(s) kept the same";
         if (Screens?.Wasm.Count > 0) yield return "Displays drawn by the aircraft itself (WASM), mouse and clicks: " + string.Join(", ", Screens.Wasm.Select(w =>
-            (w.Gauge == ExtraWasm.All ? "all of them" : w.Gauge) + (w.Numbers.Count > 0 ? " " + string.Join("+", w.Numbers) : "") + (w.Clicks ? w.Page is null ? "" : $" (waits for the page in {w.Page})" : " (the mouse only)")));
+            (w.Gauge == ExtraWasm.All ? "all of them" : w.Gauge) + (w.Numbers.Count > 0 ? " " + string.Join("+", w.Numbers) : "") + (w.Clicks ? w.Page is null ? "" : $" (waits for the page in {w.Page})" : " (the mouse only)") + (w.Follow ? " (its own cursor follows)" : "") + ((w.Captain ?? w.FirstOfficer) is not null ? " (for the pilot whose light is on)" : "")));
         if (Screens?.Tabs.Count > 0) yield return $"The same tab open on both PCs: {string.Join(", ", Screens.Tabs.Select(x => x.Screen).Distinct())}";
         if (Screens?.Avionics is { } av) yield return $"Displays compared with the other pilot's: {av.Settings.Count} setting(s) ({av.Own.Count} your own again after the session), {av.Values.Count} kind(s) of values, flight plans: {(av.Plans.Count > 0 ? "yes" : "no")}";
         if (Screens?.Typed is { } kb) yield return kb.Fields.Count > 0

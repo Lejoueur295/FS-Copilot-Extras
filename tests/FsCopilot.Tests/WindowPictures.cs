@@ -14,6 +14,9 @@ using Xunit;
 // no sim, no network, no bridge.
 public class WindowPictures
 {
+    private static readonly List<OverlayWindow> Open = [];
+    private static List<OverlayWindow> OverlaysOpen() => Open;
+
     [Fact]
     public void Every_tab_opens()
     {
@@ -34,6 +37,8 @@ public class WindowPictures
                 var tug = new GsxTug();
                 var gsx = new GsxSync(new PretendNet(), settings, tug, Path.GetTempFileName(), (_, _) => Observable.Never<object>(),
                     Observable.Never<string>(), () => true, _ => GsxAircraft.None, 1);
+                Window.WindowOpenedEvent.AddClassHandler<OverlayWindow>((w, _) => Open.Add(w));
+                Window.WindowClosedEvent.AddClassHandler<OverlayWindow>((w, _) => Open.Remove(w));
                 Locator.CurrentMutable.RegisterConstant(settings, typeof(Settings));
                 Locator.CurrentMutable.RegisterConstant(tug, typeof(GsxTug));
                 Locator.CurrentMutable.RegisterConstant(gsx, typeof(GsxSync));
@@ -64,7 +69,48 @@ public class WindowPictures
                         picture.Save(Path.Combine(folder, $"{tab.Name}{part}.png"));
                     }
                 }
+                // The overlay goes with the window: left open, it would keep the app running.
+                var overlay = window.FindControl<ToggleSwitch>("OverlaySwitch")!;
+                overlay.IsChecked = true;
+                Assert.True(settings.Overlay);
+                var box = Assert.Single(OverlaysOpen());
+                Assert.True(box is { Topmost: true, ShowInTaskbar: false, ShowActivated: false });
+                box.Pointer();   // asks Windows: threw once
+                // Pulled: as much bigger as the mouse went, the side across stays where it is.
+                void Settle() { for (var i = 0; i < 10; i++) { Dispatcher.UIThread.RunJobs(); Thread.Sleep(5); } }
+                Settle();
+                var (at, z) = (box.Position, box.DesktopScaling);
+                var (wide, high) = (box.Width, box.Height);
+                box.Pull(at, OverlayWindow.Side.Left | OverlayWindow.Side.Top);
+                for (var by = 20; by <= 100; by += 20) { box.PullTo(new PixelPoint(at.X - by, at.Y + by / 10)); Settle(); }
+                box.LetGo();
+                Assert.Equal((wide + 100 / z, high - 10 / z), (box.Width, box.Height));
+                Assert.Equal(new PixelPoint(at.X - 100, at.Y + 10), box.Position);
+                box.Pull(at, OverlayWindow.Side.Right);
+                box.PullTo(new PixelPoint(at.X - 5000, at.Y + 300));
+                Assert.Equal((OverlayWindow.LeastWidth, high - 10 / z), (box.Width, box.Height));
+                Assert.Equal(at.X - 100, box.Position.X);
+                box.LetGo();
+                Assert.Equal((box.Width, box.Height), (settings.OverlayWidth, settings.OverlayHeight));
+                // Each shape its own arrangement.
+                box.FindControl<TextBlock>("Who")!.Text = "Ben has control";
+                (double, double, OverlayWindow.Shape)[] shapes = [(300, 48, OverlayWindow.Shape.Row), (600, 30, OverlayWindow.Shape.Line), (150, 26, OverlayWindow.Shape.Short), (160, 140, OverlayWindow.Shape.Column)];
+                foreach (var (w, h, shape) in shapes.Concat(shapes.Reverse()).Concat(shapes))
+                {
+                    (box.Width, box.Height) = (w, h);
+                    Settle();
+                    Assert.Equal((w, h, shape), (box.Bounds.Width, box.Bounds.Height, box.Now));
+                    // All of it inside the box, the button too.
+                    var take = box.FindControl<Button>("Take")!;
+                    Assert.True(take.Bounds.Width > 50);
+                    var end = take.TranslatePoint(new Point(take.Bounds.Width, take.Bounds.Height), box)!.Value;
+                    Assert.True(end.X <= w && end.Y <= h, $"{w}x{h}: button ends at {end}");
+                }
+                overlay.IsChecked = false;
+                Assert.Empty(OverlaysOpen());
+                overlay.IsChecked = true;
                 window.Close();
+                Assert.Empty(OverlaysOpen());
                 gsx.Dispose();
             }
             catch (Exception e) { failed = e; }
@@ -73,6 +119,6 @@ public class WindowPictures
         ui.Start();
         Assert.True(ui.Join(TimeSpan.FromSeconds(40)));
         Assert.Null(failed);
-        Assert.Equal(["Main", Environment.GetEnvironmentVariable("FSC_AIRCRAFT") is { } p ? MainWindow.AircraftName(p) : "Aircraft", "GSX", "BATC", "Hoppie"], headers);
+        Assert.Equal(["Main", Environment.GetEnvironmentVariable("FSC_AIRCRAFT") is { } p ? MainWindow.AircraftName(p) : "Aircraft", "GSX", "BATC", "Hoppie", "Passengers"], headers.Except(["Crew", "Intercom"]));
     }
 }
