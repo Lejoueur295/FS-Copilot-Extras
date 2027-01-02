@@ -11,16 +11,16 @@ using Network;
 using Simulation;
 
 /// <summary>
-/// Talking to the ATC app (BeyondATC…) from both PCs. The ATC app runs on the PC that shares ATC
+/// Talking to the ATC app (BeyondATC…) from every PC in the session. The ATC app runs on the PC that shares ATC
 /// and listens to one microphone, so that PC plays a mix into a virtual microphone (by default
 /// Steam's "Steam Streaming Microphone", already installed with Steam) that the ATC app uses:
 /// <list type="bullet">
 /// <item>its own pilot's microphone while that pilot holds push-to-talk;</item>
-/// <item>the other pilot's microphone, sent over the session while they hold theirs, and the
-/// ATC app's push-to-talk key held down for them meanwhile.</item>
+/// <item>the microphone of whoever else has the radio (<see cref="AtcRadio"/>), sent over the session while they hold
+/// theirs, and the ATC app's push-to-talk key held down for them meanwhile.</item>
 /// </list>
-/// The other PC only records while its pilot holds push-to-talk. ATC's answers already come back
-/// through the ATC audio sharing.
+/// The other PCs only send while their pilot holds push-to-talk. ATC's answers already come back
+/// through the ATC audio sharing, and everybody hears the crew's own calls too.
 /// </summary>
 public sealed class AtcVoice : IDisposable
 {
@@ -31,7 +31,6 @@ public sealed class AtcVoice : IDisposable
     private readonly ShareSwitch _share;
     private readonly Settings _settings;
     private readonly CompositeDisposable _d = new();
-    private readonly Lock _lock = new();
     private volatile bool _stop;
     private readonly Thread _thread;
 
@@ -48,10 +47,14 @@ public sealed class AtcVoice : IDisposable
     private WasapiOut? _out;
     private BufferedWaveProvider? _ownToOut, _otherToOut;
     private IOpusDecoder? _decoder;
-    private readonly SortedDictionary<uint, byte[]> _jitter = new();
-    private uint _nextSeq; private bool _playing;
-    private bool _otherTalking, _keyHeldForOther;
-    private long _otherLastFrame;
+    private bool _keyHeldForOther;
+    private readonly AtcRadio _radio;
+    private readonly Crew? _crew;
+
+    // The crew's calls to ATC, in this pilot's headphones: only while there is one.
+    private AtcPlayer? _calls;
+    private long _callAt;
+    private readonly ConcurrentQueue<(VoiceFrame Frame, bool Another)> _heard = new();
 
     // relay through BeyondATC Bridge (BeyondATC on another PC): voice and push-to-talk go to the bridge
     private System.Net.Sockets.UdpClient? _bridge;
@@ -60,8 +63,8 @@ public sealed class AtcVoice : IDisposable
 
     // talker
     private IOpusEncoder? _encoder;
-    private uint _seq;
     private bool _wasTalking;
+    private AtcRadio.Answer _was;
 
     public event Action<string>? Status;
     public string LastStatus { get; private set; } = "";
@@ -72,17 +75,16 @@ public sealed class AtcVoice : IDisposable
     private bool _siHeld, _si;
     private long _siCheck;
 
-    public AtcVoice(INetwork net, ShareSwitch share, Settings settings, Connection.SimClient sim)
+    public AtcVoice(INetwork net, ShareSwitch share, Settings settings, Connection.SimClient sim, Crew? crew = null)
     {
+        _crew = crew;
         _sim = sim;
         _net = net;
         _share = share;
         _settings = settings;
-        net.RegisterPacket<VoiceFrame, VoiceFrame.Codec>();
-        net.RegisterPacket<VoicePtt, VoicePtt.Codec>();
-
-        _d.Add(net.Stream<VoiceFrame>().Subscribe(OnFrame));
-        _d.Add(net.Stream<VoicePtt>().Subscribe(OnPtt));
+        _radio = new AtcRadio(net, share.SelfId, () => share.CurrentHost(ShareSwitch.Feature.Atc), peer => crew?.May(peer, CrewArea.Atc) ?? true);
+        _d.Add(_radio);
+        _radio.Heard += OnCall;
         _thread = new Thread(Loop) { IsBackground = true, Name = "ATC voice" };
         _thread.Start();
     }
@@ -93,6 +95,7 @@ public sealed class AtcVoice : IDisposable
         _d.Dispose();
         if (_thread.IsAlive) _thread.Join(500);
         Teardown();
+        _calls?.Dispose(); _calls = null;
     }
 
     private void Say(string s) { if (s == LastStatus) return; LastStatus = s; Status?.Invoke(s); }
@@ -211,6 +214,7 @@ public sealed class AtcVoice : IDisposable
             {
                 next += 20;
                 if (next < now - 500) next = now;
+                Listen();
                 try { if (_role == Part.Relay) RelayTick(); else if (_role == Part.Talker) TalkerTick(); }
                 catch (Exception e) { Log.Warning(e, "[Voice] Audio error; starting again"); Teardown(); _role = Part.None; }
             }
@@ -223,6 +227,7 @@ public sealed class AtcVoice : IDisposable
         var host = _share.CurrentHost(ShareSwitch.Feature.Atc);
         var want = !_settings.AtcTalk || host is null ? Part.None
             : host == _share.SelfId ? Part.Relay : Part.Talker;
+        if (want == Part.None) _radio.Open = false;      // the others are told
         if (want == _role) return;
         Teardown();
         _role = want;
@@ -250,7 +255,9 @@ public sealed class AtcVoice : IDisposable
             if (_bridgePtt) try { _bridge.Send([(byte)'F', (byte)'S', (byte)'C', (byte)'V', 3], 5); } catch { }
             _bridge.Dispose(); _bridge = null; _bridgePtt = false;
         }
-        if (_wasTalking) { try { _net.SendAll(new VoicePtt(_share.SelfId, false)); } catch { } _wasTalking = false; }
+        _radio.Open = false;
+        if (_role == Part.Talker) _radio.Press(false); else _radio.Own(false);
+        _wasTalking = false; _was = AtcRadio.Answer.Silent;
         var (mic, output) = (_mic, _out);
         _mic = null; _out = null;          // first: stopping them here isn't losing them
         try { mic?.StopRecording(); mic?.Dispose(); } catch { }
@@ -258,7 +265,6 @@ public sealed class AtcVoice : IDisposable
         _deviceLost = false;
         _micRaw = null; _mic48 = null; _ownToOut = _otherToOut = null;
         _decoder = null; _encoder = null;
-        lock (_lock) { _jitter.Clear(); _playing = false; _otherTalking = false; }
     }
 
     // Unplugged, or its format changed: Windows only ends the recording or playback, nothing else fails.
@@ -327,13 +333,14 @@ public sealed class AtcVoice : IDisposable
             _decoder = OpusCodecFactory.CreateDecoder(Rate, 1);
             Log.Information("[Voice] Relaying through BeyondATC Bridge (port {Port})", _settings.AtcBridgePort);
             Say("Relaying through BeyondATC Bridge: your own microphone and push-to-talk stay in the bridge");
+            _radio.Open = true;
             return;
         }
         var name = string.IsNullOrWhiteSpace(_settings.AtcVirtualMic) ? "Steam Streaming Microphone" : _settings.AtcVirtualMic!;
         var dev = FindRender(name);
         if (dev == null)
         {
-            Say($"No \"{name}\" output found: install Steam (or a virtual cable) for the other pilot to talk to ATC");
+            Say($"No \"{name}\" output found: install Steam (or a virtual cable) for the rest of the crew to talk to ATC");
             _role = Part.None;
             return;
         }
@@ -345,7 +352,10 @@ public sealed class AtcVoice : IDisposable
         _out.Init(mix);
         _out.Play();
         _decoder = OpusCodecFactory.CreateDecoder(Rate, 1);
+        _encoder = OpusCodecFactory.CreateEncoder(Rate, 1, OpusApplication.OPUS_APPLICATION_VOIP);
+        _encoder.Bitrate = 32_000;
         OpenMic();
+        _radio.Open = true;
         Log.Information("[Voice] Relaying to {Device}", dev.FriendlyName);
         Say($"Set the ATC app's microphone to \"{name}\". Your push-to-talk: {MyPtt.Name}");
     }
@@ -362,26 +372,22 @@ public sealed class AtcVoice : IDisposable
             _bridgeCheck = Environment.TickCount64;
             if (BridgeAnswers() != (_bridge != null)) { Teardown(); _role = Part.None; return; }
         }
+        _radio.Tick();
         if (_bridge != null) { BridgeTick(); return; }
 
-        // Our own pilot: into the virtual microphone while they hold push-to-talk.
+        // Our own pilot: into the virtual microphone while they hold push-to-talk and have the radio.
         var n = ReadMic(_micBuf);
-        if (n > 0 && PttHeld && _ownToOut != null)
-            _ownToOut.AddSamples(ToBytes(_micBuf, n), 0, n * 4);
-
-        // The other pilot: one 20 ms frame from the jitter buffer.
-        byte[]? opus = null; var conceal = false;
-        lock (_lock)
+        var own = _radio.Own(PttHeld);
+        if (own != _wasTalking) { _wasTalking = own; _frameFill = 0; }
+        if (n > 0 && own && _ownToOut != null)
         {
-            if (!_playing && _jitter.Count >= 3) { _nextSeq = _jitter.Keys.First(); _playing = true; }
-            if (_playing)
-            {
-                if (_jitter.Remove(_nextSeq, out opus)) { }
-                else if (_jitter.Count > 0) conceal = true;
-                else _playing = false;
-                if (opus != null || conceal) _nextSeq++;
-            }
+            _ownToOut.AddSamples(ToBytes(_micBuf, n), 0, n * 4);
+            if (_settings.AtcHearCrew) Encode(n, _radio.Share);      // the crew hears it too
         }
+        Refused();
+
+        // Whoever else has the radio: their next 20 ms.
+        var (opus, conceal) = _radio.Next();
         if ((opus != null || conceal) && _decoder != null && _otherToOut != null)
         {
             var got = conceal ? _decoder.Decode(ReadOnlySpan<byte>.Empty, _pcm, Frame) : _decoder.Decode(opus, _pcm, Frame);
@@ -390,7 +396,7 @@ public sealed class AtcVoice : IDisposable
         }
 
         // Hold the ATC app's push-to-talk for the other pilot (released if they go quiet).
-        var want = OtherTalks();
+        var want = _radio.KeyDown;
         if (Environment.TickCount64 - _siCheck > 5000)
         {
             _siCheck = Environment.TickCount64;
@@ -405,7 +411,7 @@ public sealed class AtcVoice : IDisposable
                 SiPress(want);
                 _siHeld = want;
                 Log.Information("[Voice] Other pilot {State} ({Var})", want ? "talking" : "done", SiPtt);
-                Say(want ? "Other pilot talking to ATC (SayIntentions)" : $"Relaying. Your push-to-talk: {MyPtt.Name}");
+                Say(want ? $"{OnRadio} is talking to ATC (SayIntentions)" : $"Relaying. Your push-to-talk: {MyPtt.Name}");
             }
             return;
         }
@@ -416,22 +422,7 @@ public sealed class AtcVoice : IDisposable
             else Key(_settings.AtcPttKey, want);
             _keyHeldForOther = want;
             Log.Information("[Voice] Other pilot {State} ({Key})", want ? "talking" : "done", KeyName(_settings.AtcPttKey));
-            Say(want ? "Other pilot talking to ATC" : $"Relaying. Your push-to-talk: {MyPtt.Name}");
-        }
-    }
-
-    private const long LongestPress = 60_000;
-    private long _otherSince;
-
-    // Longer than a minute is no call to ATC: the key is let go until they have been quiet.
-    private bool OtherTalks()
-    {
-        lock (_lock)
-        {
-            var now = Environment.TickCount64;
-            if (!_otherTalking || now - _otherLastFrame >= 1500) { _otherSince = 0; return false; }
-            if (_otherSince == 0) _otherSince = now;
-            return now - _otherSince < LongestPress;
+            Say(want ? $"{OnRadio} is talking to ATC" : $"Relaying. Your push-to-talk: {MyPtt.Name}");
         }
     }
 
@@ -446,7 +437,7 @@ public sealed class AtcVoice : IDisposable
     // Relay through BeyondATC Bridge: the other pilot's voice (PCM) and push-to-talk.
     private void BridgeTick()
     {
-        var (opus, conceal) = NextOtherFrame();
+        var (opus, conceal) = _radio.Next();
         if ((opus != null || conceal) && _decoder != null)
         {
             var got = conceal ? _decoder.Decode(ReadOnlySpan<byte>.Empty, _pcm, Frame) : _decoder.Decode(opus, _pcm, Frame);
@@ -454,7 +445,7 @@ public sealed class AtcVoice : IDisposable
             Buffer.BlockCopy(_pcm, 0, _bridgeMsg, 5, got * 2);
             try { _bridge!.Send(_bridgeMsg, 5 + got * 2); } catch { }
         }
-        var want = OtherTalks();
+        var want = _radio.KeyDown;
         var now = Environment.TickCount64;
         // Repeated while held: the bridge lets go by itself if FS Copilot goes quiet.
         if (want != _bridgePtt || (want && now - _pttSent > 500))
@@ -465,45 +456,54 @@ public sealed class AtcVoice : IDisposable
             {
                 _bridgePtt = want;
                 Log.Information("[Voice] Other pilot {State} (through the bridge)", want ? "talking" : "done");
-                Say(want ? "Other pilot talking to ATC (through BeyondATC Bridge)" : "Relaying through BeyondATC Bridge");
+                Say(want ? $"{OnRadio} is talking to ATC (through BeyondATC Bridge)" : "Relaying through BeyondATC Bridge");
             }
         }
     }
 
-    private (byte[]? opus, bool conceal) NextOtherFrame()
+    // ---- everybody: who is on the radio, and what they say ---------------------------------
+
+    private string OnRadio => _radio.OnAir is { } p ? p == _share.SelfId ? "You" : Name(p) : "Nobody";
+    private string Name(string peer) => _crew?.Others.FirstOrDefault(o => o.Id == peer).Name is { Length: > 0 } name ? name : peer;
+
+    // A colleague calls ATC. ATC's own voice comes another way.
+    private void OnCall(VoiceFrame f, bool another)
     {
-        byte[]? opus = null; var conceal = false;
-        lock (_lock)
-        {
-            if (!_playing && _jitter.Count >= 3) { _nextSeq = _jitter.Keys.First(); _playing = true; }
-            if (_playing)
-            {
-                if (_jitter.Remove(_nextSeq, out opus)) { }
-                else if (_jitter.Count > 0) conceal = true;
-                else _playing = false;
-                if (opus != null || conceal) _nextSeq++;
-            }
-        }
-        return (opus, conceal);
+        if (_settings.AtcHearCrew && _heard.Count < 100) _heard.Enqueue((f, another));
     }
 
-    private void OnFrame(VoiceFrame f)
+    // Not where the frames come in: opening the output takes a moment, and everything else from the network would wait.
+    private void Listen()
     {
-        if (_role != Part.Relay || f.From == _share.SelfId) return;
-        lock (_lock)
+        while (_heard.TryDequeue(out var h))
         {
-            _otherLastFrame = Environment.TickCount64;
-            _otherTalking = true;
-            if (_playing && f.Seq < _nextSeq) return;
-            _jitter[f.Seq] = f.Opus;
-            while (_jitter.Count > 50) _jitter.Remove(_jitter.Keys.First());
+            _callAt = Environment.TickCount64;
+            _calls ??= new AtcPlayer();
+            _calls.Volume = (float)_settings.AtcVolume;
+            _calls.Muted = _settings.AtcMuted;
+            if (h.Another) _calls.Restart();
+            _calls.Enqueue(h.Frame.Seq, h.Frame.Opus);
         }
+        // Half a minute without a call: the output isn't kept open for nothing.
+        if (_calls != null && Environment.TickCount64 - _callAt > 30_000) { _calls.Dispose(); _calls = null; }
     }
 
-    private void OnPtt(VoicePtt p)
+    // They hold the key and nothing goes out: a sound and why, once.
+    private void Refused()
     {
-        if (_role != Part.Relay || p.From == _share.SelfId) return;
-        lock (_lock) { _otherTalking = p.Down; _otherLastFrame = Environment.TickCount64; }
+        var now = _radio.State;
+        if (now == _was) return;
+        _was = now;
+        if (now is AtcRadio.Answer.Silent or AtcRadio.Answer.Talking) return;
+        var why = now switch
+        {
+            AtcRadio.Answer.Busy => $"{OnRadio} is talking to ATC. Press again when they are done.",
+            AtcRadio.Answer.Closed => "The PC with the ATC app can't take other voices: it has no virtual microphone, or the crew's voices are off there.",
+            _ => "Talking to ATC isn't one of your areas. The captain or the host can change that in the Crew tab."
+        };
+        Say(why);
+        UiSounds.Play("disconnect");
+        Accessibility.Announcer.Say(why);
     }
 
     // ---- this PC talks to the other PC's ATC app -------------------------------------------
@@ -522,17 +522,24 @@ public sealed class AtcVoice : IDisposable
 
     private void TalkerTick()
     {
-        var talking = PttHeld;
         var n = ReadMic(_micBuf);
+        var talking = _radio.Press(PttHeld);
         if (talking != _wasTalking)
         {
             _wasTalking = talking;
             _frameFill = 0;
-            try { _net.SendAll(new VoicePtt(_share.SelfId, talking)); } catch (Exception e) { Log.Warning(e, "[Voice] Could not send push-to-talk"); }
-            Log.Information("[Voice] Push-to-talk {State}", talking ? "down" : "up");
-            Say(talking ? "Talking to ATC…" : $"Hold {MyPtt.Name} to talk to ATC");
+            Log.Information("[Voice] On the radio: {State}", talking ? "yes" : "no");
         }
-        if (!talking || _encoder == null) return;
+        Refused();
+        if (talking) Say("Talking to ATC…");
+        else if (_radio.State == AtcRadio.Answer.Silent) Say(_radio.OnAir is { } p && p != _share.SelfId ? $"{Name(p)} is talking to ATC"
+            : _radio.MayTalk ? $"Hold {MyPtt.Name} to talk to ATC" : "You hear ATC. Talking to it isn't one of your areas (Crew tab).");
+        if (talking) Encode(n, _radio.Speak);
+    }
+
+    private void Encode(int n, Action<byte[]> send)
+    {
+        if (_encoder == null) return;
         for (int i = 0; i < n; i++)
         {
             _frameBuf[_frameFill++] = _micBuf[i];
@@ -540,9 +547,7 @@ public sealed class AtcVoice : IDisposable
             _frameFill = 0;
             for (int k = 0; k < Frame; k++) _pcm[k] = (short)Math.Clamp(_frameBuf[k] * 32767f, -32768, 32767);
             var len = _encoder.Encode(_pcm, Frame, _encoded, _encoded.Length);
-            if (len <= 0) continue;
-            try { _net.SendAll(new VoiceFrame(_share.SelfId, _seq++, _encoded.AsSpan(0, len).ToArray()), unreliable: true); }
-            catch (Exception e) { Log.Debug(e, "[Voice] Could not send a frame"); }
+            if (len > 0) send(_encoded.AsSpan(0, len).ToArray());
         }
     }
 

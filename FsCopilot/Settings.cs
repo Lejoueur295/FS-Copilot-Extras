@@ -45,6 +45,8 @@ public sealed class Settings : IDisposable
 
     // ATC: both pilots talk to the ATC app on the PC that shares ATC.
     public bool AtcTalk { get; set; } = true;
+    // ATC: this pilot hears the crew's calls to ATC, and the crew hears theirs.
+    public bool AtcHearCrew { get; set; } = true;
     // ATC: the ATC app's push-to-talk key (Windows virtual-key code), pressed for the other pilot.
     public int AtcPttKey { get; set; } = 0xA2;   // Left Ctrl
     // ATC: this pilot's push-to-talk: "key:VK" or "joy:JOYSTICK:BUTTON", empty = the ATC app's key.

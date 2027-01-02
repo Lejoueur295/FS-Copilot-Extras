@@ -262,6 +262,14 @@ public sealed class Crew : IDisposable
         lock (_gate) return !_live.Keys.Any(p => (_access.Value.Of(p, _roles.GetValueOrDefault(p, CrewRole.Pilot)) & area) != 0);
     }
 
+    /// <summary>The same for anybody aboard: every PC gives the same answer.</summary>
+    public bool May(string peer, CrewArea area)
+    {
+        if (peer == _self) return May(area);
+        if (Has(peer, area)) return true;
+        return !Has(_self, area) && !Others.Any(o => o.Id != peer && Has(o.Id, area));
+    }
+
     /// <summary>They worked something that isn't theirs: said once, not for every click.</summary>
     public void Refused(CrewArea area)
     {

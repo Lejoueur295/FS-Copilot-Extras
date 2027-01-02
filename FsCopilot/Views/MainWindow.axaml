@@ -597,7 +597,7 @@
                                        Text="ATC app on this PC" />
                             <TextBlock Classes="Note"
                                        TextWrapping="Wrap"
-                                       Text="BeyondATC or SayIntentions.AI: shares its voice and your traffic, and the other pilot talks through it. Only the pilot who runs it switches this on." />
+                                       Text="BeyondATC or SayIntentions.AI: shares its voice and your traffic, and everybody in the session hears it and can talk to it. Only whoever runs it switches this on, pilot or not." />
                             <TextBlock Classes="Note"
                                        TextWrapping="Wrap"
                                        Text="{Binding Share.AtcAppFound}" />
@@ -685,15 +685,18 @@
                                    IsVisible="False" />
                     </StackPanel>
 
-                    <!-- Both pilots talk to the ATC app (voice relay). -->
+                    <!-- The crew talks to the ATC app (voice relay). -->
                     <Separator />
                     <TextBlock Classes="SubHeading"
                                AutomationProperties.HeadingLevel="3"
                                Text="Talking to ATC" />
                     <StackPanel Spacing="4">
                         <CheckBox x:Name="AtcTalkBox"
-                                  Content="Both pilots can talk to ATC"
-                                  AutomationProperties.Name="Both pilots can talk to ATC" />
+                                  Content="The crew can talk to ATC, one at a time"
+                                  AutomationProperties.Name="The crew can talk to ATC, one at a time" />
+                        <CheckBox x:Name="AtcHearBox"
+                                  Content="Hear each other's calls to ATC"
+                                  AutomationProperties.Name="Hear each other's calls to ATC" />
                         <DockPanel>
                             <Button x:Name="AtcMyPttButton"
                                     DockPanel.Dock="Right"

@@ -23,7 +23,8 @@ public enum CrewArea
     Screens = 1024,
     Other = 2048,
     Yoke = 4096,
-    All = 8191
+    Atc = 8192,
+    All = 16383
 }
 
 /// <summary>
@@ -37,7 +38,7 @@ public sealed record CrewAccess(CrewArea Engineer, CrewArea Navigator, CrewArea 
     public static readonly CrewAccess Usual = new(
         Everyone | CrewArea.Engines | CrewArea.Fuel | CrewArea.Electrics | CrewArea.Systems | CrewArea.Doors,
         Everyone | CrewArea.Navigation,
-        Everyone | CrewArea.Radios);
+        Everyone | CrewArea.Radios | CrewArea.Atc);
 
     /// <summary>Who doesn't have what comes with the role. For this session only, so never saved.</summary>
     [JsonIgnore]
@@ -90,6 +91,7 @@ public static partial class CrewAreas
         (CrewArea.Systems, "Air, hydraulics, ice", "bleed, pressurization, hydraulics, anti-ice, fire"),
         (CrewArea.Navigation, "Navigation", "NAV radios, FMS, GPS, INS, altimeters"),
         (CrewArea.Radios, "Radios", "COM, transponder, audio panels"),
+        (CrewArea.Atc, "Talking to ATC", "through BeyondATC or another ATC app in the session"),
         (CrewArea.Autopilot, "Autopilot", "autopilot, flight director, autothrottle"),
         (CrewArea.Flight, "Flaps, gear, trim", "and spoilers"),
         (CrewArea.Lights, "Lights", "inside and outside"),

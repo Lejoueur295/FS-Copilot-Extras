@@ -377,6 +377,23 @@ public class CrewTests : IDisposable
     }
 
     [Fact]
+    public void EveryPcAgreesOnWhoMayTalkToAtc()
+    {
+        var (cpt, fo, eng) = Three();
+        var radio = Pc("rad", CrewRole.Radio);
+        Board(radio, cpt, fo, eng);
+        Agree(_pcs, p => p.Crew.May("rad", CrewArea.Atc) && p.Crew.May("fo", CrewArea.Atc) && !p.Crew.May("eng", CrewArea.Atc));
+        cpt.Crew.SetAccess("eng", CrewArea.Atc, true);
+        cpt.Crew.SetAccess(CrewRole.Radio, CrewArea.Atc, false);
+        Agree(_pcs, p => p.Crew.May("eng", CrewArea.Atc) && !p.Crew.May("rad", CrewArea.Atc));
+        // Only the engineer and the radio operator left, and only one of them is ticked.
+        cpt.Net.Disconnect(); fo.Net.Disconnect();
+        Agree([eng, radio], p => p.Crew.May("eng", CrewArea.Atc) && !p.Crew.May("rad", CrewArea.Atc));
+        eng.Net.Disconnect();
+        Wait(() => radio.Crew.May("rad", CrewArea.Atc));
+    }
+
+    [Fact]
     public void UntickedEnginesGoBackToThePilotInControl()
     {
         var (cpt, _, eng) = Three();

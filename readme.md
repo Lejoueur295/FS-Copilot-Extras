@@ -81,6 +81,9 @@ Engineer**, **Navigator** or **Radio Operator**.
   doors; the navigator the navigation; the radio operator the radios. Lights, displays and what fits nowhere are everybody's. A
   switch that isn't yours goes back by itself, and the app says why.
 - **The Crew tab.** The captain, or whoever made the session, ticks what each role or each person may work.
+- **ATC.** One person runs BeyondATC (or another ATC app) and switches on **ATC app on this PC** in the BATC tab. Everybody hears it and
+  each other's calls, and talks to it with their own push-to-talk, one at a time. Pilots and the radio operator may talk; the Crew tab
+  changes that. For this, that PC needs a virtual microphone: the one that comes with Steam, or a virtual cable.
 - **FLIGHT, ENGINE and MASTER.** On some aircraft the flight controls and the engines can be with two people: the engineer takes
   ENGINE and has the throttles, the pilot keeps flying. MASTER takes both. In the list of who is aboard, **Give** hands them over.
 - So far: PMDG DC-6, Tu-154M, Boeing 727 (FSS), L-1011 (iniBuilds) and Latecoere 631. On other aircraft the throttles stay with the
@@ -92,7 +95,7 @@ Engineer**, **Navigator** or **Radio Operator**.
 somebody else than the pilot in control can have the engines. Everything in it works as in `master:`.
 
 **`area:`** on a line says whose control it is when the name doesn't: `engines`, `fuel`, `electrics`, `systems`, `autopilot`,
-`navigation`, `radios`, `flight`, `yoke`, `lights`, `doors`, `screens` or `other`.
+`navigation`, `radios`, `atc`, `flight`, `yoke`, `lights`, `doors`, `screens` or `other`.
 
 
 What a normal profile can't do goes in one text file per aircraft in the `Extras` folder: joined controls, throttles, shared

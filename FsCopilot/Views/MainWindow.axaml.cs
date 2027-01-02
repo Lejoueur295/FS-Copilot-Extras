@@ -153,6 +153,8 @@ public partial class MainWindow : Window
             }
             AtcTalkBox.IsChecked = s2.AtcTalk;
             AtcTalkBox.IsCheckedChanged += (_, _) => { s2.AtcTalk = AtcTalkBox.IsChecked == true; s2.Save(); };
+            AtcHearBox.IsChecked = s2.AtcHearCrew;
+            AtcHearBox.IsCheckedChanged += (_, _) => { s2.AtcHearCrew = AtcHearBox.IsChecked == true; s2.Save(); };
             ShowKey();
             AtcMyPttButton.Click += async (_, _) =>
             {

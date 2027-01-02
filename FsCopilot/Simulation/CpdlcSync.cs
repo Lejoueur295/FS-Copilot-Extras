@@ -38,7 +38,7 @@ public sealed class CpdlcSync : IDisposable
     private readonly CancellationTokenSource _cts = new();
     private readonly HttpClient _http;
     private readonly ConcurrentDictionary<uint, TaskCompletionSource<string>> _pending = new();
-    private readonly ConcurrentDictionary<string, Watch> _watch = new();            // per callsign the other pilot uses
+    private readonly ConcurrentDictionary<(string Peer, string Callsign), Watch> _watch = new();   // each gets every message once
 
     // BeyondATC keeps a message only until this PC's aircraft collects it (its next poll, seconds later). So while
     // the other pilot's aircraft is polling, this PC peeks every 2 s and keeps each new message for it until it
@@ -176,12 +176,12 @@ public sealed class CpdlcSync : IDisposable
     {
         if (req.From == _share.SelfId || !_localBeyond || !Mine() || !_settings.CpdlcShare) return;
         string body;
-        try { body = await Answer(req.PathAndQuery); }
+        try { body = await Answer(req.From, req.PathAndQuery); }
         catch (Exception e) { body = "error {FS Copilot: " + e.Message + "}"; }
         try { _net.SendAll(new CpdlcReply(req.From, req.Id, body)); } catch { }
     }
 
-    private async Task<string> Answer(string pathAndQuery)
+    private async Task<string> Answer(string peer, string pathAndQuery)
     {
         var i = pathAndQuery.IndexOf('?');
         var q = i >= 0 ? HttpUtility.ParseQueryString(pathAndQuery[(i + 1)..]) : new System.Collections.Specialized.NameValueCollection();
@@ -196,7 +196,7 @@ public sealed class CpdlcSync : IDisposable
             case "poll":
             case "peek":
             {
-                var w = _watch.GetOrAdd(from, _ => new Watch { Path = path, Logon = q["logon"] ?? "" });
+                var w = _watch.GetOrAdd((peer, from), _ => new Watch { Path = path, Logon = q["logon"] ?? "" });
                 w.AskedAt = DateTime.UtcNow;
                 await Look(from, w);
                 if (type == "peek") return "ok " + string.Join(" ", w.LastVisible);
@@ -246,10 +246,10 @@ public sealed class CpdlcSync : IDisposable
     private void LookAll()
     {
         if (!_localBeyond || !_settings.CpdlcShare) return;
-        foreach (var (callsign, w) in _watch)
+        foreach (var (who, w) in _watch)
         {
-            if (DateTime.UtcNow - w.AskedAt > TimeSpan.FromMinutes(10)) { _watch.TryRemove(callsign, out _); continue; }
-            _ = Look(callsign, w);
+            if (DateTime.UtcNow - w.AskedAt > TimeSpan.FromMinutes(10)) { _watch.TryRemove(who, out _); continue; }
+            _ = Look(who.Callsign, w);
         }
     }
 
