@@ -53,17 +53,7 @@ master:
 
 
 
-shared:
-  # flight controls
-  - get: A:ELEVATOR TRIM POSITION, Degree # RPN code only works in shared section, Do not override trim if AP is active, manual trimming synced only
-    set: |
-        return `(A:AUTOPILOT MASTER, Bool) 0 == if{ ${value} (>A:ELEVATOR TRIM POSITION, Degree) } els{}`
-  - get: A:FLAPS HANDLE PERCENT:1, position 16k
-    set: (>K:FLAPS_CONTINUOUS_SET)
-  - get: A:SPOILERS HANDLE POSITION # There is no unit for this simvar
-  - get: A:RUDDER TRIM PCT, percent over 100
-  - get: A:AILERON TRIM PCT, percent over 100
-  # allow other crew members to manipulate throttle
+engine:
   - get: B:ENGINE_THROTTLE_1
     set: (>B:ENGINE_THROTTLE_1_Set)
   - get: B:ENGINE_THROTTLE_REVERSER_1
@@ -80,6 +70,17 @@ shared:
     set: (>B:ENGINE_THROTTLE_4_Set)
   - get: B:ENGINE_THROTTLE_REVERSER_4
     set: (>B:ENGINE_THROTTLE_REVERSER_4_Set)
+
+shared:
+  # flight controls
+  - get: A:ELEVATOR TRIM POSITION, Degree # RPN code only works in shared section, Do not override trim if AP is active, manual trimming synced only
+    set: |
+        return `(A:AUTOPILOT MASTER, Bool) 0 == if{ ${value} (>A:ELEVATOR TRIM POSITION, Degree) } els{}`
+  - get: A:FLAPS HANDLE PERCENT:1, position 16k
+    set: (>K:FLAPS_CONTINUOUS_SET)
+  - get: A:SPOILERS HANDLE POSITION # There is no unit for this simvar
+  - get: A:RUDDER TRIM PCT, percent over 100
+  - get: A:AILERON TRIM PCT, percent over 100
 
 
 
