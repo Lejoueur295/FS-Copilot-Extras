@@ -55,9 +55,7 @@ public sealed class CrewCheck : IDisposable
         Evaluate();
     }
 
-    private string MySeat => _settings.Seat is "fo" or "fe" ? _settings.Seat : "cpt";
-
-    private static string Called(string seat) => seat switch { "fo" => "First Officer", "fe" => "Flight Engineer", _ => "Captain" };
+    private string MySeat => _settings.Station;
 
     private void Announce()
     {
@@ -70,8 +68,9 @@ public sealed class CrewCheck : IDisposable
         foreach (var (peer, h) in _others)
         {
             var name = _names.GetValueOrDefault(peer, peer);
-            if (h.Seat == MySeat && !_net.IsPassenger && !_net.IsPassengerPeer(peer))
-                lines.Add($"You and {name} are both {Called(MySeat)}. One of you has to change seat.");
+            // Two flight engineers are fine, two captains aren't.
+            if (h.Seat == MySeat && _settings.Role == CrewPost.Pilot && !_net.IsPassenger && !_net.IsPassengerPeer(peer))
+                lines.Add($"You and {name} are both {(MySeat == "fo" ? "First Officer" : "Captain")}. One of you has to change seat.");
             if (h.Build < Build)
                 lines.Add($"{name} runs an older FS Copilot (build {h.Build}, yours is {Build}): they should install the latest copy.");
             else if (h.Build > Build)

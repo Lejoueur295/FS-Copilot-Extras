@@ -92,6 +92,13 @@ public sealed class Settings : IDisposable
 
     // A350 EFB: this pilot's seat ("cpt" or "fo"), set on the EFB's preferred seat option, null leaves it alone.
     public string? Seat { get; set; }
+    // What this pilot is on board. Pilot: the seat above. Anything else has no stick and no side of the cockpit.
+    public Simulation.CrewPost Role { get; set; }
+    // What each role may work, as last set here. Null: the usual.
+    public Simulation.CrewAccess? Access { get; set; }
+    // What the other PCs are told: "cpt", "fo", "engineer", "navigator" or "radio".
+    [JsonIgnore]
+    public string Station => Role == Simulation.CrewPost.Pilot ? Seat == "fo" ? "fo" : "cpt" : Role.ToString().ToLowerInvariant();
 
     public static Settings Load()
     {

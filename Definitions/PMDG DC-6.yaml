@@ -35,6 +35,9 @@ master:
     set: (>K:AILERON_TRIM_SET)
   - get: A:RUDDER TRIM PCT, percent # Rudder Trim
     set: (>K:RUDDER_TRIM_SET)
+
+# Who has the engines sends these: the pilot in control, or the flight engineer who took them.
+engine:
   - get: L:dc6_511_obj, percent # THROTTLE LEVER ENG 1
   - get: L:dc6_5111_obj, percent # THROTTLE LEVER ENG 1  
   - get: L:dc6_512_obj, percent # THROTTLE LEVER ENG 2

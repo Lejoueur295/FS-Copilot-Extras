@@ -35,11 +35,13 @@ public class AircraftStateSync : IDisposable
     private readonly MasterSwitch _master;
     private readonly EnvironmentSync _env;
     private readonly Coordinator _coordinator;
+    private readonly Crew? _roles;
     private readonly CompositeDisposable _d = new();
     private readonly Item[] _items;
 
-    public AircraftStateSync(SimClient sim, INetwork net, MasterSwitch master, EnvironmentSync env, Coordinator coordinator)
+    public AircraftStateSync(SimClient sim, INetwork net, MasterSwitch master, EnvironmentSync env, Coordinator coordinator, Crew? roles = null)
     {
+        _roles = roles;
         _sim = sim;
         _net = net;
         _master = master;
@@ -125,6 +127,7 @@ public class AircraftStateSync : IDisposable
         if (!_master.IsMaster && _env.Loading) return;   // this PC gets the weights and covers of the pilot in control
 
         if (!send || _env.PeerCount == 0 || InProfile(item)) return;
+        if (_roles?.May(CrewArea.Doors) == false) { _roles.Refused(CrewArea.Doors); return; }
         if (item.Kind == Kind.Cover)
             _env.Write(SyncLevel.Info, $"You {(value >= 0.5 ? "placed" : "removed")} the {item.Label}");
         Send([(item.Name, value)], snapshot: false);

@@ -2679,9 +2679,6 @@ master:
     set: "`${(value * 32767 - 16384)} (>K:AXIS_LEFT_BRAKE_SET)`"
   - get: L:RIGHT_BRAKE_PEDAL_INPUT
     set: "`${(value * 32767 - 16384)} (>K:AXIS_RIGHT_BRAKE_SET)`"
-  - get: L:INI_EVENT_THROTTLE1
-  - get: L:INI_EVENT_THROTTLE2
-  - get: L:INI_EVENT_THROTTLE3
   #sync fuel levels, may be causing lag, disable for now
   # - get: A:FUELSYSTEM TANK LEVEL:1, kilograms
   # - get: A:FUELSYSTEM TANK LEVEL:2, kilograms
@@ -2691,3 +2688,9 @@ master:
   # - get: A:FUELSYSTEM TANK LEVEL:6, kilograms
   # - get: A:FUELSYSTEM TANK LEVEL:7, kilograms
   # - get: A:FUELSYSTEM TANK LEVEL:8, kilograms
+
+# Who has the engines sends these: the pilot in control, or the flight engineer who took them.
+engine:
+  - get: L:INI_EVENT_THROTTLE1
+  - get: L:INI_EVENT_THROTTLE2
+  - get: L:INI_EVENT_THROTTLE3
