@@ -62,11 +62,7 @@ public sealed class RelayNetwork : INetwork, IDisposable
     private readonly ConcurrentDictionary<Type, object> _streams = new();
     private readonly ConcurrentDictionary<string, TaskCompletionSource<ConnectionResult>> _connectWaiters = new(StringComparer.Ordinal);
 
-    private readonly Codecs _codecs = new Codecs()
-        .Add<PeerTags, PeerTags.Codec>()
-        .Add<Ping, Ping.Codec>()
-        .Add<Pong, Pong.Codec>();
-    private readonly Cipher _cipher = new();
+    private readonly Codecs _codecs;
 
     // Per-peer packet loss tracking (local, no wire format change)
     private readonly ConcurrentDictionary<string, PacketLossTracker> _lossTrackers = new(StringComparer.Ordinal);
@@ -98,13 +94,12 @@ public sealed class RelayNetwork : INetwork, IDisposable
 
     internal static bool StaysTaken(DateTime? since, DateTime now) => now - since >= TakenAfter;
 
-    private readonly int _port;
-
-    public RelayNetwork(string host, string peerId, string name, bool autoConnect = true) : this(host, peerId, name, autoConnect, RelayPort, false) { }
-
-    internal RelayNetwork(string host, string peerId, string name, bool autoConnect, int port, bool localOnly)
+    public RelayNetwork(string host, string peerId, string name, bool autoConnect = true, SessionKeys? keys = null)
     {
-        _port = port;
+        _codecs = new Codecs(keys)
+            .Add<PeerTags, PeerTags.Codec>()
+            .Add<Ping, Ping.Codec>()
+            .Add<Pong, Pong.Codec>();
         _host = host;
         _peerId = peerId;
         _selfName = name;
@@ -126,7 +121,7 @@ public sealed class RelayNetwork : INetwork, IDisposable
         _listener.PeerDisconnectedEvent += OnRelayDisconnected;
         _listener.NetworkReceiveEvent += OnReceive;
 
-        if (!(localOnly ? _net.Start(IPAddress.Loopback, IPAddress.IPv6Loopback, 0) : _net.Start()))
+        if (!_net.Start())
             throw new InvalidOperationException($"Failed to start relay client on port {_net.LocalPort}");
 
         Peers = _publish
@@ -293,6 +288,8 @@ public sealed class RelayNetwork : INetwork, IDisposable
         Thread.Sleep(grace < RelaySettle ? grace : RelaySettle);
     }
 
+    public bool IsLinked(string id) => _peers.ContainsKey(id);
+
     // Someone is connected to the relay who isn't one of these.
     public bool HasOther(IReadOnlyCollection<string> reached) => _peers.Keys.Any(id => id != _peerId && !reached.Contains(id));
 
@@ -309,13 +306,13 @@ public sealed class RelayNetwork : INetwork, IDisposable
 
             if (_legacy)
             {
-                var legacy = _cipher.Seal(_codecs.Encode(packet));
+                var legacy = _codecs.Encode(packet);
                 if (legacy.Length == 0) return;
                 peer.Send(legacy, LegacyDataChannel, LegacyMethod(delivery, legacy.Length));
                 return;
             }
 
-            var data = _cipher.Seal(_codecs.Encode(packet), (byte)FrameType.Data);
+            var data = _codecs.Encode(packet, (byte)FrameType.Data);
             if (data.Length == 0) return;
 
             var (channel, method) = Transport.Map(delivery);
@@ -325,14 +322,6 @@ public sealed class RelayNetwork : INetwork, IDisposable
         {
             Log.Error(e, "[Relay] Loop error");
         }
-    }
-
-    // The public keys, and the keys encrypted with them. The relay gives them to everyone linked to us.
-    private void SendPlain(byte[] data)
-    {
-        if (_relayPeer is not { ConnectionState: ConnectionState.Connected } peer) return;
-        if (_legacy) peer.Send(data, LegacyDataChannel, DeliveryMethod.ReliableOrdered);
-        else peer.Send([(byte)FrameType.Data, .. data], Transport.SessionChannel, DeliveryMethod.ReliableOrdered);
     }
 
     /// <summary>
@@ -393,7 +382,7 @@ public sealed class RelayNetwork : INetwork, IDisposable
         {
             var ips = await Dns.GetHostAddressesAsync(_host, ct).ConfigureAwait(false);
             var ip = ips.FirstOrDefault(x => x.AddressFamily is AddressFamily.InterNetworkV6 or AddressFamily.InterNetwork);
-            return ip is null ? null : new IPEndPoint(ip, _port);
+            return ip is null ? null : new IPEndPoint(ip, RelayPort);
         }
         catch (Exception e)
         {
@@ -413,7 +402,6 @@ public sealed class RelayNetwork : INetwork, IDisposable
     private void OnRelayDisconnected(NetPeer peer, DisconnectInfo info)
     {
         _relayPeer = null;
-        _cipher.Forget(peer);
         _peers.Clear();
         _lossTrackers.Clear();
         _lastPongTime.Clear();
@@ -510,7 +498,7 @@ public sealed class RelayNetwork : INetwork, IDisposable
         if (_legacy)
         {
             if (channel == Transport.ControlChannel) OnControl(reader);
-            else Take(peer, reader, method);
+            else Publish(reader);
             return;
         }
 
@@ -521,7 +509,7 @@ public sealed class RelayNetwork : INetwork, IDisposable
                 OnControl(reader);
                 break;
             case FrameType.Data:
-                Take(peer, reader, method);
+                Publish(reader);
                 break;
             default:
                 Log.Debug("[Relay] Dropped a frame of type {Type} on channel {Channel}", (byte)frame, channel);
@@ -529,16 +517,9 @@ public sealed class RelayNetwork : INetwork, IDisposable
         }
     }
 
-    private void Take(NetPeer peer, NetPacketReader reader, DeliveryMethod method)
+    private void Publish(NetPacketReader reader)
     {
-        var data = reader.GetRemainingBytes();
-        reader.Recycle();
-        _cipher.Take(peer, data, !Transport.Lossy(method), SendPlain, (_, message) => Publish(message));
-    }
-
-    private void Publish(byte[] message)
-    {
-        var obj = _codecs.Decode(message);
+        var obj = _codecs.Decode(reader);
         if (obj is null) return;
 
         if (!_streams.TryGetValue(obj.GetType(), out var subjObj)) return;
@@ -584,7 +565,6 @@ public sealed class RelayNetwork : INetwork, IDisposable
 
     private void OnLinkReady(string otherPeerId)
     {
-        SendPlain(_cipher.Hello());
         _peers.TryAdd(otherPeerId, new(otherPeerId, Name: string.Empty, Ping: 0, PacketLoss: 0f,
             Transport: Peer.TransportKind.Relay, Connected: true));
         _lossTrackers.TryAdd(otherPeerId, new PacketLossTracker());
@@ -595,6 +575,7 @@ public sealed class RelayNetwork : INetwork, IDisposable
             tcs.TrySetResult(ConnectionResult.Success);
 
         Log.Debug("[Relay] CON {Peer}", otherPeerId);
+        if (_codecs.Sealed) return;   // CrewNetwork says who is on board, once they're in
 
         var peerList = new PeerTags(_peers.Values
             .Where(p => p.PeerId != otherPeerId)
@@ -639,7 +620,7 @@ public sealed class RelayNetwork : INetwork, IDisposable
             while (true)
             {
                 if (!_peers.TryGetValue(tag.PeerId, out var oldValue)) break;
-                if (_peers.TryUpdate(tag.PeerId, oldValue with { Name = tag.Name }, oldValue)) break;
+                if (tag.Name.Length == 0 || _peers.TryUpdate(tag.PeerId, oldValue with { Name = tag.Name }, oldValue)) break;
             }
             
             if (_autoConnect && !_peers.ContainsKey(tag.PeerId)) SendConnectIntent(tag.PeerId);
@@ -683,7 +664,7 @@ public sealed class RelayNetwork : INetwork, IDisposable
     }
     
     // Ping/Pong wire format – UNCHANGED from original for backward compatibility
-    private record Ping(string From, long TicksUtc)
+    private record Ping(string From, long TicksUtc) : IFromPassenger
     {
         public sealed class Codec : IPacketCodec<Ping>
         {
@@ -697,7 +678,7 @@ public sealed class RelayNetwork : INetwork, IDisposable
         }
     }
     
-    private record Pong(string From, string To, long TicksUtc)
+    private record Pong(string From, string To, long TicksUtc) : IFromPassenger
     {
         public sealed class Codec : IPacketCodec<Pong>
         {

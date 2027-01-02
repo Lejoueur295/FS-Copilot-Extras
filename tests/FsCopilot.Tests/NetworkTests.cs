@@ -56,10 +56,10 @@ public class SchemaTests
     }
 
     [Fact]
-    public void Unreliable_packets_leave_room_for_the_relay_frame_byte_and_the_encryption()
+    public void Unreliable_packets_leave_room_for_the_relay_frame_byte()
     {
         // One byte of LiteNetLib's unreliable header and one of the v2 relay's frame type.
-        Assert.Equal(Transport.MtuFloor - 2 - Cipher.Overhead, Transport.MaxUnreliablePayload);
+        Assert.Equal(Transport.MtuFloor - 2 - SessionKeys.Overhead, Transport.MaxUnreliablePayload);
     }
 }
 
@@ -113,6 +113,13 @@ public class FirewallTests
             """;
 
         Assert.Equal(["fscopilot.exe"], Firewall.BlockRulesFor(netsh, Exe).ToArray());
+    }
+
+    [Fact]
+    public void A_folder_with_accents_is_read_as_it_is_called()
+    {
+        var (code, output) = Firewall.Run(@"/c cmd /c echo C:\Users\Zoé Müller\Łódź");
+        Assert.Equal((0, @"C:\Users\Zoé Müller\Łódź"), (code, output.Trim()));
     }
 
     [Fact]

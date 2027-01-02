@@ -11,7 +11,7 @@ using Microsoft.FlightSimulator.SimConnect;
 
 public class SimClient : IDisposable
 {
-    public const string WasmVersion = "1.4.2";
+    public const string WasmVersion = "1.4.3";
 
     // One that can't be read is left out: an exception here would end every message from the bridge until a restart.
     internal static JsonElement ReadMessage(string? json)
@@ -845,7 +845,7 @@ public class SimClient : IDisposable
                 sub.Dispose();
                 consumerConfig.Dispose();
             };
-        }).Replay(1).RefCount());
+        }).Presses());
 
     private IObservable<object> HVar(string name) =>
         (IObservable<object>)_streams.GetOrAdd(name, key => Observable.Create<object>(observer =>
@@ -855,7 +855,7 @@ public class SimClient : IDisposable
                 .Subscribe(row => observer.OnNext(DefaultHValue));
 
             return () => sub.Dispose();
-        }).Replay(1).RefCount());
+        }).Presses());
 
     private static string Envelope(string type, Action<Utf8JsonWriter> write)
     {

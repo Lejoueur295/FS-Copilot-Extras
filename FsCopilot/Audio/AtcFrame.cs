@@ -7,7 +7,7 @@ using Network;
 /// One 20 ms Opus frame of ATC audio from the hosting peer. Unreliable; <see cref="Seq"/> is
 /// what the receiver's jitter buffer orders by and conceals gaps in.
 /// </summary>
-public record AtcFrame(string Host, uint Seq, byte[] Opus)
+public record AtcFrame(string Host, uint Seq, byte[] Opus) : INotForPassengers, IFromHost
 {
     // Packet id, the 8-character peer id with its length byte, Seq, Len.
     private const int HeaderBytes = 1 + 9 + 4 + 2;

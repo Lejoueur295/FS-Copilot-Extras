@@ -58,7 +58,7 @@ public sealed class SimConnectConsumer : IDisposable
     private readonly TimeSpan _reconnectDelay = TimeSpan.FromSeconds(2);
 
     public IObservable<bool> Connected => _connected;
-    public IObservable<string> Aircraft => _aircraft.Where(a => a != null).Select(a => a!).DistinctUntilChanged();
+    public IObservable<string> Aircraft => _aircraft.DistinctUntilChanged().Where(a => a != null).Select(a => a!);
     public IObservable<SIMCONNECT_RECV_SIMOBJECT_DATA> SimObjectData => _simObjectData;
     public IObservable<SIMCONNECT_RECV_CLIENT_DATA> SimClientData => _simClientData;
     public IObservable<SIMCONNECT_RECV_EVENT> SimEventData => _simEventData;
@@ -187,9 +187,16 @@ public sealed class SimConnectConsumer : IDisposable
             if (_connected.Value)
             {
                 Log.Information("[SimConnect] Consumer disconnected");
-                _connected.OnNext(false);
+                Lost();
             }
         }
+    }
+
+    // The aircraft went with the sim: the same one loaded after a restart is announced again.
+    private void Lost()
+    {
+        _connected.OnNext(false);
+        _aircraft.OnNext(null);
     }
 
     private void PushAircraft(string path)

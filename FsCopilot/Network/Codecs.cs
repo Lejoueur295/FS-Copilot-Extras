@@ -1,9 +1,11 @@
 namespace FsCopilot.Network;
 
+using System.Buffers;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using LiteNetLib;
 
 internal interface IPacketCodecAdapter
 {
@@ -11,13 +13,15 @@ internal interface IPacketCodecAdapter
     object Decode(BinaryReader br);
 }
 
-internal sealed class Codecs
+/// <param name="keys">Null: everything goes as it is.</param>
+/// <param name="clearTags">A peer's own name and ID are taken unsealed too (IP direct: the address says nothing).</param>
+internal sealed class Codecs(SessionKeys? keys = null, bool clearTags = false)
 {
     private readonly List<IPacketCodecAdapter> _byId = [];
     private readonly Dictionary<Type, byte> _idByType = new();
     
     // Goes up when both PCs must share things in the same new way although the messages look the same (14: each
-    // pilot has an own typed line, 15: encrypted). Versions with another number can't join.
+    // pilot has an own typed line, 15: sealed with the session's keys). Versions with another number can't join.
     private readonly StringBuilder _schemaParts = new("15;");
 
     /// <summary>
@@ -59,29 +63,85 @@ internal sealed class Codecs
         return codec is not null;
     }
 
-    public byte[] Encode<TPacket>(TPacket packet) where TPacket: notnull
+    public byte[] Encode<TPacket>(TPacket packet) where TPacket: notnull => Encode(packet, null);
+
+    /// <summary>
+    /// Encode with one byte ahead of the packet id - the relay's frame type - so the whole frame
+    /// is still one allocation. <see cref="Decode"/> reads from wherever the reader stands, so
+    /// the receiver takes the prefix off first and decodes as usual.
+    /// </summary>
+    public byte[] Encode<TPacket>(TPacket packet, byte? prefix, bool clear = false) where TPacket: notnull
     {
         if (!TryGet<TPacket>(out var packetId, out var codec)) return [];
         using var ms = new MemoryStream();
         using var bw = new BinaryWriter(ms, Encoding.UTF8, true);
+        if (keys is null && prefix is { } p) bw.Write(p);
         bw.Write(packetId);
         codec.Encode(packet, bw);
         bw.Flush();
-        return ms.ToArray();
+        if (keys is null) return ms.ToArray();
+
+        var body = ms.GetBuffer().AsSpan(0, (int)ms.Length);
+        var data = clear || packet is IClear ? SessionKeys.Open(body) : keys.Seal(body, packet is INotForPassengers);
+        return data.Length == 0 || prefix is not { } first ? data : [first, .. data];
     }
 
-    public object? Decode(byte[] data)
+    public bool Sealed => keys is not null;
+
+    public object? Decode(NetPacketReader reader)
     {
-        using var ms = new MemoryStream(data, 0, data.Length, writable: false, publiclyVisible: true);
-        using var br = new BinaryReader(ms, Encoding.UTF8, true);
+        if (keys is not null)
+        {
+            var bytes = reader.GetRemainingBytes();
+            reader.Recycle();
+            return Unseal(bytes);
+        }
+        var length = reader.AvailableBytes;
+        var buffer = ArrayPool<byte>.Shared.Rent(length);
         try
         {
-            return TryGet(br.ReadByte(), out var codec) ? codec.Decode(br) : null;
+            reader.GetBytes(buffer, length);
+
+            using var ms = new MemoryStream(buffer, 0, length, writable: false, publiclyVisible: true);
+            using var br = new BinaryReader(ms, Encoding.UTF8, true);
+
+            var packetType = br.ReadByte();
+            if (!TryGet(packetType, out var codec)) return null;
+
+            try
+            {
+                return codec.Decode(br);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
         }
-        catch (Exception)
+        finally
         {
-            return null;
+            ArrayPool<byte>.Shared.Return(buffer);
+            reader.Recycle();
         }
+    }
+
+    internal object? Unseal(byte[] bytes)
+    {
+        if (keys!.Unseal(bytes, out var clear, out var byPassenger) is not { Length: > 0 } body) return null;
+        if (!TryGet(body[0], out var codec)) return null;
+        object packet;
+        try
+        {
+            using var br = new BinaryReader(new MemoryStream(body, 1, body.Length - 1, writable: false));
+            packet = codec.Decode(br);
+        }
+        catch (Exception) { return null; }
+
+        if (clear ? packet is not IClear && !(clearTags && packet is PeerTags { Peers.Length: 1 })
+                  : byPassenger && packet is not IFromPassenger) return null;
+        if (packet is IMarked marked) marked.ByPassenger = byPassenger;
+        // Here, not in a stream: the next message may already be sealed with these.
+        if (packet is JoinGrant grant) keys.Take(grant);
+        return packet;
     }
 
     private sealed class CodecAdapter<T>(IPacketCodec<T> inner) : IPacketCodecAdapter

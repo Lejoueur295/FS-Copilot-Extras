@@ -30,6 +30,7 @@ public class WeatherSync : IDisposable
     private readonly Lock _lock = new();
 
     private bool _bridgeSeen;
+    private bool _answered;                 // joiner: the bridge said which preset is selected here
     private bool _bridgeWarned;
     private bool _readWarned;
     private bool _disabled;
@@ -59,6 +60,7 @@ public class WeatherSync : IDisposable
             .Subscribe(_ => AskBridge()));
 
         _d.Add(env.SessionReady.Subscribe(_ => InitialSync()));
+        _d.Add(sim.Connected.Where(c => !c).Subscribe(_ => { lock (_lock) { _answered = false; _localName = null; } }));
         _d.Add(sim.Aircraft.Subscribe(_ =>
             _d.Add(Observable.Interval(PingInterval)
                 .Take(MaxPings)
@@ -180,6 +182,7 @@ public class WeatherSync : IDisposable
     private void OnLocalState(JsonElement msg)
     {
         if (!_settings.WeatherShare) return;
+        lock (_lock) _answered = true;
         var name = msg.StringOrNull("name");
         var live = msg.TryGetProperty("live", out var l) && l.ValueKind == JsonValueKind.True;
         Log.Debug("[Weather] Selected preset: {Name} (live: {Live}, {Count} presets)", name ?? "none", live,
@@ -232,6 +235,9 @@ public class WeatherSync : IDisposable
         {
             if (_disabled || !_settings.WeatherShare) return;
             _hostPreset = state;
+            // Joined from the menu: without a cockpit nothing can set the weather yet. Each try would count as a failed
+            // one, and three switch it off. The host's preset is kept and set once the bridge answers.
+            if (!_answered) return;
             if (_selecting != null || state.Name == _localName) return;
         }
         Select(state, $"Host weather is {DisplayName(state.Name, state.Live)}, switching to it");
@@ -304,7 +310,7 @@ public class WeatherSync : IDisposable
         return name.StartsWith("TT:") && i >= 0 ? name[(i + 1)..].Replace("DATA_", "").Replace('_', ' ').ToLowerInvariant() : name;
     }
 
-    private record WeatherState(string Name, bool Live)
+    private record WeatherState(string Name, bool Live) : IFromHost
     {
         public class Codec : IPacketCodec<WeatherState>
         {
@@ -318,7 +324,7 @@ public class WeatherSync : IDisposable
         }
     }
 
-    private record WeatherRequest(byte Reserved)
+    private record WeatherRequest(byte Reserved) : IFromPassenger
     {
         public class Codec : IPacketCodec<WeatherRequest>
         {

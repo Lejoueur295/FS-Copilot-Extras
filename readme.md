@@ -70,6 +70,19 @@ The full list is in the [Definitions](Definitions) folder. Is your aircraft miss
 - **Hoppie CPDLC** for both pilots with one logon, on every aircraft (optional).
 - **Connection:** a test picks the best route, and a lost connection pauses the sim only in flight.
 
+### Coming in the next version
+
+In the source here, not in the 1.5.3 download:
+
+- **Who can join:** the host picks between anyone with the code, or only pilots they accept.
+- **Encrypted sessions:** everything between the pilots, direct or through the relay. Only what it takes to join (names, IDs, public keys) is sent in the clear.
+- **Passengers:** they join with a code of their own and ride along. No cockpit, no Take Control, no ATC.
+- **Seats:** pick one from the menu, also a passenger seat to take a break.
+- **Walkaround (MSFS 2024):** whoever is on foot is seen by the others as their own character.
+- **Overlay:** a small box on top of the sim with who has control, the ping and Take Control. Off by default, on the Main tab.
+
+Everyone in a session will need it: it can't connect to 1.5.3 or older.
+
 ## For profile creators
 
 What a normal profile can't do goes in one text file per aircraft in the `Extras` folder: joined controls, throttles, shared
@@ -77,6 +90,21 @@ displays (HTML or WASM), settings for the session, weights and more. It works fo
 [Extras/README.txt](Extras/README.txt) and [Extras/New aircraft.txt](Extras/New%20aircraft.txt).
 
 `FsCopilotExtras.exe` is a helper next to the app. FS Copilot starts it by itself.
+
+### `passenger:`
+
+Lines like in `shared:`, that passengers may work too: window blinds, cabin lights, the toilet. Pilots share them as usual.
+A line that's in `shared:` already only needs its `get:` here. Everything else a passenger touches stays on their own PC,
+and the 30 second check puts it back.
+
+```yaml
+passenger:
+  - get: L:CABIN_BLIND_1
+  - get: L:CABIN_READING_LIGHT
+    set: (>L:CABIN_READING_LIGHT)
+```
+
+Versions up to 1.5.3 don't know the word and won't load a profile that uses it.
 
 ### New in 1.5.2: `local:`, `only:`, `ignore:` and `T:`
 
@@ -162,7 +190,6 @@ Everyone in the session must run **the same release of this build**. Before two 
   - strict firewalls;
   - a server that does not introduce the two peers.
 - The relay carries everything the direct link carries: cockpit sync, pointer sync, traffic and ATC audio. It only adds latency, roughly the round trip to the server (about 100 ms from Europe to `p2p.fscopilot.com`). The connection list on the main window shows `direct` or `relay` for each peer, with its ping and packet loss.
-- **Encrypted between the pilots.** Everything you send each other (cockpit, pointer, names, CPDLC, voice) is encrypted on your PC and only readable on the other pilots' (ECDH P-256 and AES-256-GCM, with new keys at every start), over direct links, the relay and IP direct. The relay and whoever is on the same network still see who is connected to whom, your IP addresses, and how much is sent. The apps don't check each other's identity: a server made to swap the keys while you connect could still read along. All pilots need a version that encrypts.
 - **Two relay protocols, both handled automatically.** This build speaks xiprox's relay protocol v2, which keeps traffic and ATC audio apart from control messages so they survive the relay. Upstream's server `p2p.fscopilot.com` speaks v1. The app recognises a v1 relay from its first reply and switches to v1 for the session, so the default server works without changing anything. A v2 relay can be entered in Connection settings, for example xiprox's `fscrelay.ihsan.dev` or one you host.
 - **Which server?** Keep the default, `p2p.fscopilot.com`. On 2026-10-02 both servers were tested with this build's own network code, sending 100 packets of every kind, at small and at full size, through each relay:
   - **`p2p.fscopilot.com` (default):** every kind and size arrived, using the automatic v1 fallback.

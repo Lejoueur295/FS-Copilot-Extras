@@ -29,15 +29,11 @@ internal static class Transport
 
     /// <summary>
     /// The floor less LiteNetLib's one-byte unreliable header and the relay's one-byte frame
-    /// type, which travels ahead of the packet on a v2 relay. Without the second byte a packet
+    /// type, which travels ahead of the packet on a v2 relay, less what sealing adds. Without the second byte a packet
     /// budgeted to the limit is one byte over the MTU on the relay and is thrown away (measured
     /// against fscrelay.ihsan.dev on 2026-10-02: 1023-byte packets 0/100, 1000-byte 100/100).
-    /// Also less what the encryption adds.
     /// </summary>
-    public const int MaxUnreliablePayload = MtuFloor - 1 - 1 - Cipher.Overhead;
-
-    /// <summary>It isn't sent again when it gets lost.</summary>
-    public static bool Lossy(DeliveryMethod method) => method is DeliveryMethod.Unreliable or DeliveryMethod.Sequenced;
+    public const int MaxUnreliablePayload = MtuFloor - 1 - 1 - SessionKeys.Overhead;
 
     public static (byte Channel, DeliveryMethod Method) Map(Delivery delivery) => delivery switch
     {

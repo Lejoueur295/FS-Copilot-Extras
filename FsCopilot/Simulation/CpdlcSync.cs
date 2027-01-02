@@ -57,6 +57,7 @@ public sealed class CpdlcSync : IDisposable
     private uint _nextId;
     private volatile bool _localBeyond;
     private bool _announcedMine = true;
+    private int _checking;
     private TcpListener? _listener;
     private X509Certificate2? _cert;
 
@@ -121,9 +122,18 @@ public sealed class CpdlcSync : IDisposable
     // Every 10 s: is BeyondATC here? If not, stand in for it while a peer has it.
     private async void Check()
     {
+        // The first time, Windows asks about the certificate and the check waits for the answer: the next ones would ask too.
+        if (Interlocked.Exchange(ref _checking, 1) == 1) return;
         try
         {
-            if (!_settings.CpdlcShare) { StopServer(); Say("Off"); return; }
+            if (!_settings.CpdlcShare)
+            {
+                StopServer();
+                // the other PC stops standing in for a BeyondATC that no longer answers
+                if (_localBeyond) { _localBeyond = false; Announce(); }
+                Say("Off");
+                return;
+            }
             var beyond = _listener == null && await AskBeyondAtc("/acars/system/connect.html?logon=&from=FSCOPILOT&to=SERVER&type=ping&packet=") == "ok";
             if (beyond != _localBeyond || beyond && Mine() != _announcedMine) { _localBeyond = beyond; _announcedMine = Mine(); Announce(); }
             if (beyond && !Mine()) { Say("BeyondATC is open here too, but the other pilot's is used: close it here, or your aircraft talks to it"); return; }
@@ -140,6 +150,7 @@ public sealed class CpdlcSync : IDisposable
             if (_listener == null) StartServer();
         }
         catch (Exception e) { Log.Warning(e, "[CPDLC] Check failed"); }
+        finally { Volatile.Write(ref _checking, 0); }
     }
 
     // The path comes from the other pilot: "@host/" in front of it would make this a request to another computer.
@@ -435,7 +446,7 @@ public sealed class CpdlcSync : IDisposable
 }
 
 // Whether this PC has BeyondATC's CPDLC server.
-public record CpdlcHello(string Peer, bool HasBeyondAtc)
+public record CpdlcHello(string Peer, bool HasBeyondAtc) : INotForPassengers, IFromHost
 {
     public class Codec : IPacketCodec<CpdlcHello>
     {
@@ -455,7 +466,7 @@ public record CpdlcRequest(string From, uint Id, string PathAndQuery)
 }
 
 // The answer, for the PC that asked.
-public record CpdlcReply(string To, uint Id, string Body)
+public record CpdlcReply(string To, uint Id, string Body) : IFromHost
 {
     public class Codec : IPacketCodec<CpdlcReply>
     {

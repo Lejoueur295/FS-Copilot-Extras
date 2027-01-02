@@ -1,0 +1,22 @@
+# FlyByWire A320neo (see README.txt). For the profile FlyByWire_A320_NEO.
+# Flying together, the priority button and the thrust levers. Typing and weights still need the
+# aircraft's own variable names, from the Develop window.
+name: A320 (FlyByWire)
+aircraft: FlyByWire_A320
+
+# 0 idle, 25 CLB, 35 FLX/MCT, 45 TOGA, below 0 reverse.
+levers: ["L:A32NX_AUTOTHRUST_TLA:1", "L:A32NX_AUTOTHRUST_TLA:2"]
+lever_travel: 45
+
+# Sticks add up, pedals and tillers are linked, as in the real aircraft.
+# Priority while the button is held, kept after 40 s. The F/O's is put back at once: held, the
+# aircraft would ignore the captain's stick, the one both sticks go into.
+controls:
+  linked: [rudder, tiller]
+  callouts: yes
+  priority_button:
+    captain: L:A32NX_PRIORITY_TAKEOVER:1
+    first_officer: L:A32NX_PRIORITY_TAKEOVER:2
+    signal: held
+    locks_after: 40
+    let_go: first_officer

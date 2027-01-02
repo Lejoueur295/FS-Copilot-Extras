@@ -517,7 +517,7 @@ public sealed class HoppieSync : IDisposable
 }
 
 // From the host: whether its FS Copilot talks to Hoppie for both.
-internal sealed record HoppieHello(bool On)
+internal sealed record HoppieHello(bool On) : INotForPassengers, IFromHost
 {
     public sealed class Codec : IPacketCodec<HoppieHello>
     {
@@ -535,7 +535,7 @@ internal sealed record HoppieAsk(uint Id, string Client, string From, string To,
     }
 }
 
-internal sealed record HoppieReply(uint Id, string Client, string Body)
+internal sealed record HoppieReply(uint Id, string Client, string Body) : IFromHost
 {
     public sealed class Codec : IPacketCodec<HoppieReply>
     {
