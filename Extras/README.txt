@@ -187,6 +187,16 @@ WHAT YOU CAN PUT IN IT (leave out what the aircraft doesn't have)
     simbrief:        The setting that holds the SimBrief ID.
                      Sign-ins, codes and passwords are never shared, whatever stands here.
 
+A FIRST PROFILE BY ITSELF
+  FsCopilotExtras.exe draft "...\Community\my-aircraft" reads the cockpit's files and writes a profile to the folder Drafts:
+  every switch, button, knob, guard and circuit breaker it can find, and at the end a list of those it couldn't, with the
+  reason. Parts in another package? Give that folder too, after the first (the Fenix: fnx-aircraft-320 and
+  fnx-aircraft-a32x-common).
+  It is a draft. Put it in Definitions under the name of the aircraft's folder in SimObjects\Airplanes, and try every switch
+  with two people. Where it says CHECK THE DIRECTION the files don't say which number turns it up: swap the two if it is wrong.
+  Throttles, flaps and trim have to be added to master: by hand, and screens as said above.
+  An encrypted aircraft (Marketplace) has nothing to read.
+
 FINDING THE NAMES
   The aircraft's profile in Definitions has most of them already, after "get:" (leave out the comma and the unit).
   Others: in the simulator's Developer Mode, Tools > Behaviors shows the variables of the switch under the mouse

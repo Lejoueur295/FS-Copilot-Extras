@@ -14,11 +14,40 @@ static class Launcher
         {
             case "a350": A350Keys.App.Main(rest); return 0;
             case "check": return Check(rest);
+            case "draft": return Draft(rest);
             case "fenix": return FenixSync.App.Main(rest);
         }
         Console.WriteLine("This is a part of FS Copilot, which starts it by itself. Open FsCopilot.exe instead.");
         if (!Console.IsInputRedirected) { Console.WriteLine("Press a key to close."); Console.ReadKey(true); }
         return 2;
+    }
+
+    // draft "aircraft folder" ["folder it shares parts with" ...]: a first profile from the cockpit's files. It goes to Drafts, never
+    // to Definitions: FS Copilot would use it, and nobody has tried it yet.
+    static int Draft(string[] folders)
+    {
+        if (folders.Length == 0 || folders.FirstOrDefault(f => !Directory.Exists(f)) is { } none && none.Length > 0)
+        {
+            Console.WriteLine(folders.Length == 0 ? "Give the aircraft's folder (in Community): FsCopilotExtras.exe draft \"C:\\...\\Community\\my-aircraft\"" : "Not a folder: " + folders.First(f => !Directory.Exists(f)));
+            return 2;
+        }
+        var draft = FsCopilot.Simulation.ProfileDraft.Read(folders);
+        var name = Path.GetFileName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(folders[0])));
+        foreach (var f in draft.Unread) Console.WriteLine("Couldn't be read: " + f);
+        if (draft.Missing.Count > 0) Console.WriteLine($"Not complete: {draft.Missing.Count} building blocks are in another package. Add its folder as well.");
+        if (draft.Controls.Count == 0)
+        {
+            Console.WriteLine($"Nothing to make a profile from in {name}. Its cockpit files are encrypted, or its cockpit is in another package.");
+            return 1;
+        }
+        var into = Path.Combine(AppContext.BaseDirectory, "Drafts");
+        Directory.CreateDirectory(into);
+        var file = Path.Combine(into, name + ".yaml");
+        for (var n = 2; File.Exists(file); n++) file = Path.Combine(into, $"{name} {n}.yaml");      // somebody may have worked on the last one
+        File.WriteAllText(file, draft.Yaml(name));
+        Console.WriteLine($"{draft.Clickable} things can be clicked: {draft.Clickable - draft.Left.Count} are in the draft, {draft.Left.Count} are listed in it with the reason why not.");
+        Console.WriteLine(file);
+        return 0;
     }
 
     static int Check(string[] args)

@@ -14,6 +14,8 @@
     <Compile Include="..\FsCopilot\Simulation\ExtraAircraft.cs" LinkBase="Extras" />
     <Compile Include="..\FsCopilot\Simulation\ExtraWasm.cs" LinkBase="Extras" />
     <Compile Include="..\FsCopilot\Simulation\ExtraProgram.cs" LinkBase="Extras" />
+    <Compile Include="..\FsCopilot\Simulation\CockpitCode.cs" LinkBase="Extras" />
+    <Compile Include="..\FsCopilot\Simulation\ProfileDraft.cs" LinkBase="Extras" />
     <PackageReference Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 </Project>
