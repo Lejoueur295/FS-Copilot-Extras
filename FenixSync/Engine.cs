@@ -39,7 +39,7 @@ public sealed class Engine
         public (RouteEdit Edit, Route Before, long At, Stamp S)? RoutePending; public List<(RouteEdit Edit, Stamp S)> Theirs = []; public (RouteEdit Edit, Route Before)? Dup; public long RepeatAt = -99999; public RouteEdit? Repeated; public int Repeats; public long LskAt = -99999, DiffAt = -1; public string DiffSaid = "";
         public (string Key, Stamp S, string TitleBefore, bool Nav)? Last;
     }
-    sealed class Peer { public long Heard; public long Acked, Got, Need; public readonly HashSet<long> Entries = []; }
+    sealed class Peer { public bool Counted; public long Heard; public long Acked, Got, Need; public readonly HashSet<long> Entries = []; }
     public sealed class PState { public int C { get; set; } public string Title { get; set; } = ""; public string Scr { get; set; } = ""; public bool Typed { get; set; } public string[] Recipe { get; set; } = []; public long Pt { get; set; } public string Pb { get; set; } = ""; public long St { get; set; } public string Sb { get; set; } = ""; public string[]? Rt { get; set; } public bool Tm { get; set; } }
     public sealed class Msg
     {
@@ -525,8 +525,11 @@ public sealed class Engine
         if (!_peers.TryGetValue(m.Id, out var p))
         {
             _peers.Clear(); _wait.Clear(); _keys.Clear(); _entries.Clear(); foreach (var c in _c) { c.Peer = null; c.SentP = ""; c.Theirs.Clear(); } foreach (var x in _t) { x.Peer = null; x.Sent = ""; }
-            _peers[m.Id] = p = new Peer { Got = m.T == "K" ? m.N - 1 : m.N }; _log("connected to the other pilot"); SendTable();
+            _peers[m.Id] = p = new Peer(); _log("connected to the other pilot"); SendTable();
         }
+        // Only a key and the table say how many keys came before. Taken from another message it was 0, and after a restart here
+        // every key of the other pilot waited for those pressed before it.
+        if (!p.Counted && m.T is "K" or "T") { p.Counted = true; p.Got = m.T == "K" ? m.N - 1 : m.N; }
         p.Heard = _now();
         switch (m.T)
         {

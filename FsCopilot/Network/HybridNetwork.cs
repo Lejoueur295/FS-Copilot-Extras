@@ -1,6 +1,7 @@
 namespace FsCopilot.Network;
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reactive.Linq;
@@ -10,6 +11,7 @@ using System.Threading.Tasks;
 public sealed class HybridNetwork : INetwork, IDisposable
 {
     private readonly CancellationTokenSource _cts = new();
+    private CancellationTokenSource _session = new();      // ends with Disconnect
     private readonly string _peerId;
     private static readonly TimeSpan DirectAttemptTimeout = TimeSpan.FromSeconds(4);
 
@@ -33,12 +35,12 @@ public sealed class HybridNetwork : INetwork, IDisposable
     /// path is never exercised. Both instances need it - a direct link forms as soon as either
     /// side asks the STUN server for an introduction.
     /// </param>
-    public HybridNetwork(string host, string peerId, string name, bool direct = true)
+    public HybridNetwork(string host, string peerId, string name, bool direct = true, SessionKeys? keys = null)
     {
         _peerId = peerId;
         _direct = direct;
-        _p2p = new(host, peerId, name, false);
-        _relay = new(host, peerId, name, false);
+        _p2p = new(host, peerId, name, false, keys);
+        _relay = new(host, peerId, name, false, keys);
         if (!direct) Log.Warning("[Hybrid] Direct links disabled; every peer goes through the relay at {Host}", host);
 
         // Merge peers from both networks. Prefer connected, then Direct, if both exist
@@ -93,6 +95,8 @@ public sealed class HybridNetwork : INetwork, IDisposable
 
     public void Disconnect()
     {
+        // The pilots still being connected to after a list of names: a relay link made after leaving brought this one back.
+        Interlocked.Exchange(ref _session, new()).Cancel();
         // "Virtual disconnect" semantics depend on your implementations.
         // Here we call both to keep state consistent.
         _p2p.Disconnect();
@@ -154,14 +158,28 @@ public sealed class HybridNetwork : INetwork, IDisposable
             .Select(t => t.PeerId)
             .Where(id => id != _peerId)
             .Distinct(StringComparer.Ordinal)
+            .Where(WorthATry)
             .ToArray();
+        if (peerIds.Length == 0) return;
 
         _ = ConnectBurstAsync(peerIds);
     }
 
+    // Who is on board is said at every change: one linked already gets another chance for a direct link now and then.
+    private static readonly TimeSpan TryAgain = TimeSpan.FromSeconds(20);
+    private readonly ConcurrentDictionary<string, DateTime> _tried = new(StringComparer.Ordinal);
+
+    private bool WorthATry(string id)
+    {
+        var now = DateTime.UtcNow;
+        if ((_relay.IsLinked(id) || _p2p.Reached().Contains(id)) && _tried.TryGetValue(id, out var last) && now - last < TryAgain) return false;
+        _tried[id] = now;
+        return true;
+    }
+
     private async Task ConnectBurstAsync(string[] peerIds)
     {
-        using var hybridCts = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
+        using var hybridCts = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token, _session.Token);
         hybridCts.CancelAfter(DirectAttemptTimeout * 2);
 
         try

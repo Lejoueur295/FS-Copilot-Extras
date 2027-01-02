@@ -29,6 +29,7 @@ public sealed class AtcPlayer : IDisposable
     private WasapiOut? _player;
     private string? _deviceId;      // the endpoint the current output was opened on
     private volatile bool _stop;
+    private volatile bool _lost;    // the output was unplugged or its format changed
     private bool _playing;
     private uint _next;
     private float _gain = 1f;
@@ -91,7 +92,8 @@ public sealed class AtcPlayer : IDisposable
             using var devices = new MMDeviceEnumerator();
             var device = devices.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
             _deviceId = device.ID;
-            _player = new WasapiOut(device, AudioClientShareMode.Shared, true, OutputLatencyMs);
+            var player = _player = new WasapiOut(device, AudioClientShareMode.Shared, true, OutputLatencyMs);
+            player.PlaybackStopped += (_, _) => { if (ReferenceEquals(_player, player)) _lost = true; };
             _player.Init(_volume);
             _player.Play();
             Log.Information("[Atc] Playing on {Device}", device.FriendlyName);
@@ -105,14 +107,16 @@ public sealed class AtcPlayer : IDisposable
 
     private void Close()
     {
-        try { _player?.Stop(); _player?.Dispose(); } catch { /* ignore */ }
-        _player = null;
+        var player = _player;
+        _player = null;                 // first: stopping it here isn't losing it
+        try { player?.Stop(); player?.Dispose(); } catch { /* ignore */ }
         _deviceId = null;
+        _lost = false;
     }
 
     /// <summary>
     /// True when the default output is no longer the endpoint we opened. Unplugging a device
-    /// raises an error and heals itself through the playback catch; merely changing which device
+    /// ends the playback (<see cref="_lost"/>); merely changing which device
     /// is default does not - WASAPI keeps rendering happily into the old one, so the only way to
     /// find out is to look. The card has no device picker, so nobody could correct it by hand.
     /// </summary>
@@ -136,6 +140,11 @@ public sealed class AtcPlayer : IDisposable
         while (!_stop)
         {
             var now = _clock.ElapsedMilliseconds;
+            if (_lost)
+            {
+                Log.Information("[Atc] The output stopped; opening it again");
+                Close();
+            }
             if (_player is null && now - lastRetry > 2000) { lastRetry = now; Open(); }
             else if (_player is not null && now - lastDeviceCheck > DeviceCheckMs)
             {

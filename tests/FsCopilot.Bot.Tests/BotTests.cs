@@ -65,6 +65,45 @@ public sealed class BotTests : IDisposable
         Assert.Equal("microsoft_pc24 updated from Discord", Assert.Single(_there.Commits));
     }
 
+    [Theory]
+    [InlineData("shared:\n  - get: L:ONE\n    repair: yes\n", true)]
+    [InlineData("pointer:\n  - Screen\nshared:\n  - get: L:ONE\n", true)]
+    [InlineData("shared:\n  - get: L:ONE\n    set: 1 (>L:ONE)\n    skp: L:TWO\nmaster:\n  - get: L:TWO\nignore:\n  - X\n", false)]
+    public async Task Marks_what_only_ours_can_load(string text, bool marked)
+    {
+        await Command(_there.File("marked.yaml", text));
+        var now = _there.Repo["Definitions/marked.yaml"];
+        Assert.EndsWith((marked ? "\n\n# extras: true\n" : "\n\n") + text, now);
+
+        // downloaded from the page and sent again: still one marker, and nothing new
+        await Command(_there.File("marked.yaml", now));
+        await Command(_there.File("marked.yaml", text));
+        Assert.Equal(now, _there.Repo["Definitions/marked.yaml"]);
+        Assert.Single(_there.Commits);
+    }
+
+    [Fact]
+    public async Task Marker_goes_below_the_links_of_other_authors()
+    {
+        const string other = "# Original author: https://discord.com/channels/10/77/5\n# Updated: 2026-01-01 00:00:00\n\n";
+        await Command(_there.File("marked.yaml", other + "notes:\n  - x\nshared:\n  - get: L:ONE\n"));
+        Assert.EndsWith("/77/5\n# Updated: 2026-01-01 00:00:00\n\n# extras: true\nnotes:\n  - x\nshared:\n  - get: L:ONE\n", _there.Repo["Definitions/marked.yaml"]);
+    }
+
+    [Theory]
+    [InlineData("<!-- <Version>1.5.1</Version> --><Version>1.5.4</Version>", "local", false)]
+    [InlineData("<Version>1.5.3</Version>", "local", true)]
+    [InlineData("<Version>1.5.3</Version>", "passenger", false)]
+    [InlineData("<Version>1.5.4</Version>", "passenger", true)]
+    [InlineData("", "local", false)]
+    public async Task Newer_words_wait_until_every_app_that_downloads_knows_them(string project, string word, bool published)
+    {
+        _there.Repo["FsCopilot/FsCopilot.csproj"] = project;
+        await Command(_there.File("new.yaml", word == "local" ? "shared:\n  - local: L:ONE\n    get: L:ONE\n" : "shared:\n  - get: L:ONE\npassenger:\n  - get: L:TWO\n"));
+        Assert.Equal(published, _there.Repo.ContainsKey("Definitions/new.yaml"));
+        if (!published) Assert.StartsWith($"❌ Nothing was published: new needs FS Copilot {(word == "local" ? "1.5.2" : "1.5.4")}, and the profiles on GitHub still have to work in ", Assert.Single(_there.Said));
+    }
+
     [Fact]
     public async Task Each_command_only_takes_its_own_kind()
     {

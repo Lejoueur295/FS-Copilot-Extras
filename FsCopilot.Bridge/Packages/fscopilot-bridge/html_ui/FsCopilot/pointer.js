@@ -44,6 +44,8 @@ class Pointer {
         this._syncState = 'none';
         this._role = 'master';
 
+        // First, so that what isn't for this pilot gets no further: not to the aircraft, not to the other PC.
+        ['mousemove', 'mousedown', 'mouseup', 'click'].forEach((type) => this._listen(document, type, (ev) => this._hold(ev)));
         this._listen(document, 'mousedown', (ev) => this._onDown(ev));
         this._listen(document, 'mousemove', (ev) => this._onMove(ev));
         this._listen(document, 'mouseup', (ev) => this._onUp(ev));
@@ -51,6 +53,15 @@ class Pointer {
         this._listen(document, 'mouseenter', (ev) => { if (!ev.selfEmit && (!this._about || this._instrument.contains(ev.target))) this._hover = true; });
         this._listen(document, 'mouseleave', (ev) => {
             if (!ev.selfEmit && (ev.target === this._instrument || ev.target === this._canvas(ev.target))) this._hover = false;
+        });
+        // When this PC's own mouse last moved here. The sim repeats the event for a mouse at rest: only a new place counts.
+        this._ownAt = 0;
+        this._listen(document, 'mousemove', (ev) => {
+            if (!this._about || !this._about.follow || this._isOurs(ev) || !this._instrument.contains(ev.target)) return;
+            if (ev.clientX === this._ownPx && ev.clientY === this._ownPy) return;
+            this._ownPx = ev.clientX;
+            this._ownPy = ev.clientY;
+            this._ownAt = Date.now();
         });
 
         // No renewal means the app is gone, and a blocking overlay must not outlive it.
@@ -103,6 +114,45 @@ class Pointer {
     useWasm(about) { this._about = about; }
 
     isWasm() { return !!this._about; }
+
+    // "captain:" and "first_officer:", the lights that say whose cursor is on this display: mine, theirs or nobody.
+    // Null without them: whoever moves the mouse.
+    _holder() {
+        const a = this._about, seat = window.__fscSeat;
+        if (!a || !(a.cpt || a.fo) || !seat) return null;
+        const lit = (name) => { try { return !!name && SimVar.GetSimVarValue(name, 'number') > 0.01; } catch (e) { return false; } };
+        return lit(a[seat]) ? 'mine' : lit(a[seat === 'fo' ? 'cpt' : 'fo']) ? 'theirs' : 'nobody';
+    }
+
+    // Together, this pilot's mouse only works where their light is on. Alone the aircraft does as it always does.
+    _hold(ev) {
+        if (this._syncState !== 'live' || !this._about || this._isOurs(ev) || !this._instrument.contains(ev.target)) return;
+        // A press that began with the light on also ends, even if it put the light out.
+        if (ev.type === 'mouseup' && this._pendingDown) { this._upAt = Date.now(); return; }
+        if (ev.type === 'click' && Date.now() - (this._upAt || 0) < 300) return;
+        if (ev.type === 'mousemove' && this._pendingDown) return;
+        const has = this._holder();
+        if (!has || has === 'mine') return;
+        ev.stopImmediatePropagation();
+        if (ev.type === 'mousemove' && this._onHeld) this._onHeld(ev);      // the other pilot still sees the arrow
+    }
+
+    onHeld(fn) { this._onHeld = fn; }
+
+    // "follow: yes": the display's own cursor goes where the other pilot's mouse is. False: it stays this pilot's,
+    // whose mouse is moving or pressing here, and the other one gets the arrow.
+    follow(nx, ny) {
+        if (!this._about || !this._about.follow || typeof nx !== 'number' || typeof ny !== 'number') return false;
+        const has = this._holder();
+        if (has === 'mine' || has === 'nobody') return false;
+        if (!has && (this._pendingDown || Date.now() - this._ownAt < Pointer.OWN_MOUSE_MS)) return false;
+        if (this._busy) return true;    // their click is being replayed and brings its own moves
+        const r = this._rect();
+        if (!r.width || !r.height) return false;
+        const x = r.left + nx * r.width, y = r.top + ny * r.height;
+        this._fire(this._overlay.hitTest(x, y) || this._instrument, 'mousemove', x, y, 0, 0);
+        return true;
+    }
 
     static isKey(msg) { return msg.k === 'press' && msg.button > Pointer.KEY_BUTTON && msg.button <= Pointer.KEY_BUTTON + 2; }
 
@@ -1088,5 +1138,6 @@ Pointer.MORE_MAX_MS = 12000;    // an app that says more is coming is believed t
 Pointer.GLASS_STEP_MS = 50;     // hover before a press, and rest after a release
 Pointer.GLASS_HOLD_MS = 60;     // shortest press a Wasm display is given
 Pointer.STATE_DEADMAN_MS = 8000;
+Pointer.OWN_MOUSE_MS = 1500;     // follow: this pilot's own mouse keeps the cursor this long after it moved
 Pointer.BLOCK_MAX_MS = 15000;    // longest a connecting/degraded lock may hold a screen
 Pointer.LOST_LINGER_MS = 10000;  // how long the red warning stands before retracting itself
