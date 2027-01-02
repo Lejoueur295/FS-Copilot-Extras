@@ -548,7 +548,14 @@ public class MainViewModel : ReactiveObject, IDisposable
 
         CopyCodeCommand = ReactiveCommand.CreateFromTask(async () =>
         {
-            if (CopyRequested is { } copy) await copy(PeerId);
+            try { if (CopyRequested is { } copy) await copy(PeerId); }
+            catch (Exception e)
+            {
+                // another program holds the clipboard
+                Log.Warning("[Application] Code not copied. {Error}", e.Message);
+                Announcer.Say("Could not copy the code. Try again.");
+                return;
+            }
             Announcer.Say("Code copied.");
         });
 

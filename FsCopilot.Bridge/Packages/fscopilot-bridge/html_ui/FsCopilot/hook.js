@@ -1708,7 +1708,7 @@ class Hook {
             // One pointer instrument per document, the first to opt in wins, but any number of displays the
             // aircraft draws itself, which PMDG puts four or five to a page.
             if (first && first.key !== this.key && !this._wasm && !first.isWasm()) {
-                console.warn('[FsCopilot] [Hook] Pointer already owned by ' + this._pointer.key +
+                console.warn('[FsCopilot] [Hook] Pointer already owned by ' + first.key +
                     '; ' + this.key + ' stays in events mode');
                 return;
             }
