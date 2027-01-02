@@ -1,9 +1,20 @@
-# Original author: https://discord.com/channels/1454265644416765974/1581282446333321341/1584875149663141958
-# Updated: 2026-12-22 10:08:04
+# Original author: https://discord.com/channels/1454265644416765974/1581282446333321341/1588892228338589726
+# Updated: 2027-01-02 12:10:45
 
-#Version 0.1.4
-#- Adjusted NVU sync vars
-#- Adjusted certain axis sync vars
+# extras: true
+#Version 0.1.6
+# FSCopilot Extras v1.5.3+ is now required
+# - Added gyro suspension on slave side
+# - Added force gyro position syncing from master
+# - Restored PNP course sync with delay (visually on gauge)
+# - Added VEM72 syncing
+# - Removed SPU source sync
+# - Removed autopilot syncing
+# - Added autopilot mode lights syncing
+# - Removed dupllicated cockpit lighting vars
+# - Moved some door/window click events into master
+# - Removed autopilot syncing to prevent trim fighting
+# - Sync'd ABSU mode lights
 
 include:
   - modules/payload.yaml
@@ -44,6 +55,16 @@ master:
     set: "10 (>K:TOGGLE_AIRCRAFT_EXIT)" 
   - get: A:INTERACTIVE POINT GOAL:10, Bool
     set: "11 (>K:TOGGLE_AIRCRAFT_EXIT)"
+  - get: L:T154W_sim_cockpit2_switches_custom_slider_on_0 
+  - get: L:T154W_sim_cockpit2_switches_custom_slider_on_1 
+  - get: L:T154W_sim_cockpit2_switches_custom_slider_on_10 
+  - get: L:T154W_sim_cockpit2_switches_custom_slider_on_11 
+  - get: L:T154W_sim_cockpit2_switches_custom_slider_on_2 
+  - get: L:T154W_sim_cockpit2_switches_custom_slider_on_3 
+  - get: L:T154W_sim_cockpit2_switches_custom_slider_on_4 
+  - get: L:T154W_sim_cockpit2_switches_custom_slider_on_5 
+  - get: L:T154W_sim_cockpit2_switches_custom_slider_on_6 
+  - get: L:T154W_sim_cockpit2_switches_custom_slider_on_8 
   - get: L:T154_SYNC_NVU_S1
   - get: L:T154_SYNC_NVU_Z1
   - get: L:T154_SYNC_NVU_NEXT_S1
@@ -54,9 +75,31 @@ master:
   - get: L:T154_SYNC_NVU_NEXT_Z2
   - get: L:T154_SYNC_NVU_ZPU1
   - get: L:T154_SYNC_NVU_ZPU2
-#  - get: L:T154_SYNZ_NVU_ACTIVE
   - get: L:T154_SYNC_NVU_WIND_SPD
   - get: L:T154_SYNC_NVU_WIND_DIR
+  - get: L:T154_SYNC_GYRO_GA1
+  - get: L:T154_SYNC_GYRO_GA2
+  - get: L:T154_SYNC_GYRO_BGMK1
+  - get: L:T154_SYNC_GYRO_BGMK2
+  - get: L:T154_SYNC_GYRO_STATE
+  - get: L:T154_SYNC_NVU_ACTIVE
+  - get: L:T154_gauges_compas_pkp_obs_L
+    set: |
+      const wait = (ms) => { const end = Date.now() + ms; while (Date.now() < end) {} };
+      wait(5);
+      return `${value} (>L:T154_gauges_compas_pkp_obs_L)`;
+  - get: L:T154_gauges_compas_pkp_obs_R
+    set: |
+      const wait = (ms) => { const end = Date.now() + ms; while (Date.now() < end) {} };
+      wait(5);
+      return `${value} (>L:T154_gauges_compas_pkp_obs_R)`;
+  - get: L:T154X_sim_custom_lights_stab_m_new
+  - get: L:T154X_sim_custom_lights_stab_v_new
+  - get: L:T154X_sim_custom_lights_stab_h_new
+  - get: L:T154X_sim_custom_lights_stab_roll_new
+  - get: L:T154X_sim_custom_lights_stab_pitch_new
+  - get: L:T154_lights_button_absu_stab
+  - get: L:T154X_sim_custom_lights_nvu_lamp_new
 #  - get: L:T154_gauges_compas_pkp_gyro_course_L
 #  - get: L:T154_gauges_compas_pkp_gyro_course_R
 #  - get: L:T154_gauges_compas_big_knob 
@@ -152,6 +195,22 @@ master:
 
 
 shared:
+  - get: L:FSC_CONTROL
+    local:  |
+      const wait = (ms) => { const end = Date.now() + ms; while (Date.now() < end) {} };
+      switch (value) {
+         case 1:
+           wait(500);
+           return '0 (>L:T154_SYNC_GYRO_HOLD)';
+         case 2:
+           wait(500);
+           return '1 (>L:T154_SYNC_GYRO_HOLD)';
+         default:
+           wait(500);
+           return '0 (>L:T154_SYNC_GYRO_HOLD)';
+      }
+#    skp: L:T154_SYNC_GYRO_HOLD
+#    set: "`${value - 1} (>L:T154_SYNC_GYRO_HOLD)`"
   - get: K:FLAPS_DECR
   - get: K:FLAPS_INCR
   - get: L:T154_SYNC_THR_1
@@ -794,13 +853,13 @@ shared:
   - get: L:T154_switchers_sard_sard_spd_set_osn 
   - get: L:T154_switchers_slat_man 
   - get: L:T154_switchers_slat_man_cap 
-  - get: L:T154_switchers_spu_1_source 
+#  - get: L:T154_switchers_spu_1_source 
   - get: L:T154_switchers_spu_2_power 
   - get: L:T154_switchers_spu_3_mode 
   - get: L:T154_switchers_spu_3_power 
   - get: L:T154_switchers_spu_4_mode 
   - get: L:T154_switchers_spu_4_power 
-  - get: L:T154_switchers_spu_4_source 
+#  - get: L:T154_switchers_spu_4_source 
   - get: L:T154_switchers_vbe_select 
   - get: L:T154_switchers_wiper_left 
   - get: L:T154_switchers_wiper_right 
@@ -820,7 +879,7 @@ shared:
   - get: L:T154_buttons_console_absu_reset 
   - get: L:T154_buttons_console_absu_speed_test_1 
   - get: L:T154_buttons_console_absu_speed_test_2 
-  - get: L:T154_buttons_console_absu_stab 
+#  - get: L:T154_buttons_console_absu_stab 
   - get: L:T154_buttons_console_absu_stab_h 
   - get: L:T154_buttons_console_absu_stab_m 
   - get: L:T154_buttons_console_absu_stab_speed 
@@ -1143,8 +1202,8 @@ shared:
   - get: L:T154_gauges_compas_pkp_helper_course_R 
   - get: L:T154R_gauges_compas_pkp_helper_course_L 
   - get: L:T154R_gauges_compas_pkp_helper_course_R 
-  - get: L:T154_gauges_compas_pkp_obs_L 
-  - get: L:T154_gauges_compas_pkp_obs_R 
+#  - get: L:T154_gauges_compas_pkp_obs_L 
+#  - get: L:T154_gauges_compas_pkp_obs_R 
 #  - get: L:T154_gauges_compas_pkp_obs_knob_L
 #  - get: L:T154_gauges_compas_pkp_obs_knob_R 
   - get: L:T154_gauges_compas_pkp_obs_one_L 
@@ -1266,8 +1325,8 @@ shared:
   - get: L:T154_lights_day_night_set
   
   - get: L:T154_lights_ovhd_panel_int_set
-  - get: L:T154_lights_mid_left_panel_int_set
-  - get: L:T154_lights_mid_right_panel_int_set
+#  - get: L:T154_lights_mid_left_panel_int_set
+#  - get: L:T154_lights_mid_right_panel_int_set
   - get: L:T154_ligts_right_panel_int_set
   - get: L:T154_lights_right_panel_flood_set
   - get: L:T154_lights_right_panel_int_set
@@ -1339,9 +1398,9 @@ shared:
   - get: L:T154_anim_cockpit_door 
   - get: L:T154_anim_cockpit_table_1 
   - get: L:T154_anim_cockpit_table_2 
-  - get: L:T154_anim_cockpit_vent_1 
-  - get: L:T154_anim_cockpit_vent_2 
-  - get: L:T154_anim_cockpit_vent_3 
+#  - get: L:T154_anim_cockpit_vent_1 
+#  - get: L:T154_anim_cockpit_vent_2 
+#  - get: L:T154_anim_cockpit_vent_3 
 #  - get: L:T154_anim_cockpit_window_left 
 #  - get: L:T154_anim_cockpit_window_right 
   - get: L:T154_anim_table_up_L 
@@ -1432,17 +1491,6 @@ shared:
   - get: L:T154X_sim_custom_cabin_vest_light2 
   - get: L:T154X_sim_custom_cabin_vest_light3
 
-  - get: L:T154W_sim_cockpit2_switches_custom_slider_on_0 
-  - get: L:T154W_sim_cockpit2_switches_custom_slider_on_1 
-  - get: L:T154W_sim_cockpit2_switches_custom_slider_on_10 
-  - get: L:T154W_sim_cockpit2_switches_custom_slider_on_11 
-  - get: L:T154W_sim_cockpit2_switches_custom_slider_on_2 
-  - get: L:T154W_sim_cockpit2_switches_custom_slider_on_3 
-  - get: L:T154W_sim_cockpit2_switches_custom_slider_on_4 
-  - get: L:T154W_sim_cockpit2_switches_custom_slider_on_5 
-  - get: L:T154W_sim_cockpit2_switches_custom_slider_on_6 
-  - get: L:T154W_sim_cockpit2_switches_custom_slider_on_7 
-  - get: L:T154W_sim_cockpit2_switches_custom_slider_on_8 
   - get: L:T154X_sim_custom_anim_cockpit_window_left_slide 
   - get: L:T154X_sim_custom_anim_cockpit_window_right_slide 
 
@@ -1479,6 +1527,8 @@ shared:
 #  - get: L:T154_cov_s13 
 
   - get: L:T154X_sim_custom_uvo15_press_knob
+  - get: L:T154X_sim_custom_vem72_btn
+  - get: L:T154X_sim_custom_vem72_press_knob
 
 #  - get: L:T154_nvu_current_S1_1 
 #  - get: L:T154_nvu_current_S1_10 
@@ -1580,10 +1630,33 @@ shared:
   - get: L:T154_SYNC_VBE_R_ALT
   - get: L:T154_SYNC_VBE_L_FT
   - get: L:T154_SYNC_VBE_R_FT
+  
+  - get: L:T154W_sim_cockpit2_switches_custom_slider_on_7
 
 ignore:
   - A:GENERAL ENG THROTTLE LEVER POSITION:1, Position 16k
   - A:GENERAL ENG THROTTLE LEVER POSITION:2, Position 16k
   - A:GENERAL ENG THROTTLE LEVER POSITION:3, Position 16k
   
+notes:
+  - "Features:"
+  - "Throttle may be manipulated by any client, allowing flight engineer to control throttles and FO to deploy reverse (crew members not using throttles should place their physical throttles at a position with no chatter, i.e. idle position)"
+  - "Experimental gyro suspension behaviour for slave clients"
+  - "Known issues, usage notes and mitigation:"
+  - "Active NVU set designation may occassionally desync (use normal multicrew procedures to verify and confirm active NVU set, disconnect, manually transfer then reconnect as required)"
+  - "KLN90B may be subject to desync due knob acceleration"
+  - "Yoke not fully sync'd and only reflects control surfaces deflection amount (unable to find solution that is lag free)"
+  - "Rudder not sync'd (unable to find solution that is lag free)"
+  - "Off side PNP courses may occasionally desync, especially on switch from NVU to another lateral mode (have the master connection quickly cycle their PNP course to resync)"
+  - "Autopilot is not sync'd (intentional to prevent trim fighting. All mode lights should be sync'd except for STAB engagement indicators. This means that transfer of controls should be performed with AP off)"
   
+  - "NVU usage:"
+  - "Due to limitations, the NVU datasets may only be manipulated by the master connection crew member, however NVU power and calculte switches may be manipulated by any crew member"
+  - "This crew member must have control of the aircraft when using the NVU to navigate (hereafter referred to as the 'navigator'; this need not be a singular dedicated position, i.e. this crew member could take on both flight engineer and navigator responsibilities)"
+  - "1. On ground during preflight, master connection crew member should input NVU figures. This may be any crew member, but they must take control of the aircraft to become the master connection."
+  - "2. Navigator crew member should take control and initiate calculation. Wait for NVU to perform initial calculation, then correct if required. Controls may then be transferred back to commander."
+  - "3. Perform normal departure. Once established in climb and ready to engage autopilot, transfer controls to navigator, then any crew member may engage autopilot"
+  - "4. Navigator to perform all NVU inputs for the rest of the cruise. Any other crew members may still use ABSU modes on PN-5 and PN-6 panels to fly and control aircraft"
+  - "5. Once enroute navigation is complete, ABSU reset programme, disengage autopilot and transfer controls to PF. "
+  - "6. Continue terminal navigation using ground based sources and land"
+  - "7. After taxi in and shut down, recommend master control crew member to zeroise NVU (for clean up and due to persistence), and set active navigation set to set No.1"
