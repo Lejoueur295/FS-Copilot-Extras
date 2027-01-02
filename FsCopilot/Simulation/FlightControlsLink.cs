@@ -37,6 +37,7 @@ public sealed class FlightControlsLink : IDisposable
     private readonly INetwork _net;
     private readonly Settings _settings;
     private readonly string _self;
+    private readonly Crew? _roles;
     private readonly object _gate = new();
     private readonly Dictionary<string, double[]> _local = new()
     {
@@ -51,8 +52,9 @@ public sealed class FlightControlsLink : IDisposable
     private DateTime _sentAt = DateTime.MinValue;
     private long _sent, _received, _dropped;
 
-    public FlightControlsLink(SimClient sim, INetwork net, Settings settings, string selfId)
+    public FlightControlsLink(SimClient sim, INetwork net, Settings settings, string selfId, Crew? roles = null)
     {
+        _roles = roles;
         _sim = sim;
         _net = net;
         _settings = settings;
@@ -93,6 +95,8 @@ public sealed class FlightControlsLink : IDisposable
     }
 
     private string MySeat => !_fenix && _settings.Seat == "fo" ? "fo" : "cpt";
+    // A flight engineer, navigator or radio operator sends no stick and sees both pilots'.
+    private bool HasStick => _settings.Role == CrewRole.Pilot && _roles?.May(CrewArea.Yoke) != false;
 
     // All other pilots' controls as one: moves add up, the hardest brake wins, the newest heartbeat counts.
     internal static double[] AsOne(IReadOnlyList<double[]> others, double[] newest)
@@ -105,7 +109,7 @@ public sealed class FlightControlsLink : IDisposable
 
     private void Tick()
     {
-        if (!_a350 && !_fenix) return;
+        if (!_a350 && !_fenix || !HasStick) return;
         double[] values;
         var now = DateTime.UtcNow;
         lock (_gate)
@@ -125,7 +129,7 @@ public sealed class FlightControlsLink : IDisposable
 
     private void OnPacket(ControlsPacket p)
     {
-        if (p.Peer == _self || !_fenix && p.Seat == MySeat || p.Values.Length != Axes.Length) return;
+        if (p.Peer == _self || !_fenix && HasStick && p.Seat == MySeat || p.Values.Length != Axes.Length) return;
         var key = p.Peer + "|" + p.Seat;
         lock (_gate)
         {

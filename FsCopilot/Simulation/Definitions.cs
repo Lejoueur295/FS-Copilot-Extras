@@ -11,7 +11,7 @@ using Jint;
 using YamlDotNet.Serialization;
 using YamlDotNet.Serialization.NamingConventions;
 
-public class Definitions : IReadOnlyCollection<Definition>
+public partial class Definitions : IReadOnlyCollection<Definition>
 {
     private static readonly IDeserializer Deserializer = new DeserializerBuilder()
         .WithObjectFactory(type =>
@@ -63,6 +63,7 @@ public class Definitions : IReadOnlyCollection<Definition>
             return false;
         }
         Config? cfg;
+        string text;
         try
         {
             var cfgFile = File.ReadAllText(Path.Combine([AppContext.BaseDirectory, "Definitions", ..path.Split('/')])).Trim();
@@ -71,6 +72,7 @@ public class Definitions : IReadOnlyCollection<Definition>
                 node = DefinitionNode.Empty;
                 return true;
             }
+            text = cfgFile;
             cfg = ParseConfig(cfgFile);
             if (cfg == null)
             {
@@ -97,6 +99,14 @@ public class Definitions : IReadOnlyCollection<Definition>
         var shared = (cfg.Shared ?? [])
             .Where(m => !string.IsNullOrWhiteSpace(m.Get))
             .Select(m => new Definition(true, m.Get, m.Local ?? m.Set, m.Skp, m.Repair) { Local = !string.IsNullOrWhiteSpace(m.Local), Only = m.Only?.Trim().ToLowerInvariant(), Follow = m.Follow, Keys = m.Follow && !string.IsNullOrWhiteSpace(m.Keys) ? m.Keys.Trim() : null, Steps = m.Steps, Wait = m.Wait, Then = m.Then, Guard = m.Guard, When = m.When, Session = m.Session, Fix = Inputs(m.Fix), Pic = m.Pic, FlyingPic = m.Flying?.Trim().Equals("pic", StringComparison.OrdinalIgnoreCase) == true, Watch = m.Watch || m.Entry, Entry = m.Entry, Exact = m.Exact, Retype = m.Retype }).ToArray();
+        // From the pilot in control too, unless somebody has taken the engines.
+        var engine = (cfg.Engine ?? [])
+            .Where(m => !string.IsNullOrWhiteSpace(m.Get))
+            .Select(m => new Definition(false, m.Get, m.Set, m.Skp) { Engine = true }).ToArray();
+        var areas = Areas(text, (cfg.Master ?? []).Concat(cfg.Shared ?? []).Concat(cfg.Engine ?? []));
+        foreach (var def in master.Concat(shared)) def.Area = areas.GetValueOrDefault(def.Get, CrewArea.Other);
+        foreach (var def in engine) def.Area = CrewArea.Engines;
+        master = [..master, ..engine];
         var ignore = (cfg.Ignore ?? []).Where(i => !string.IsNullOrWhiteSpace(i)).Select(i => i.Trim()).ToArray();
         var pointer = (cfg.Pointer ?? []).Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p.Trim()).ToArray();
         var notes = (cfg.Notes ?? []).Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n.Trim()).ToArray();
@@ -113,6 +123,29 @@ public class Definitions : IReadOnlyCollection<Definition>
             Match = (cfg.Match ?? []).Where(m => !string.IsNullOrWhiteSpace(m)).Select(m => m.Trim()).ToArray()
         };
         return true;
+    }
+
+    [GeneratedRegex(@"^\s*-\s*get:\s*[""']?(?<name>[^,""'#]+)[^#]*(?:#(?<said>.*))?$")]
+    private static partial Regex GetLine();
+
+    // Which area each line belongs to: what it says itself, its name, the comment behind it, the heading above it.
+    private static Dictionary<string, CrewArea> Areas(string text, IEnumerable<Config.Link> links)
+    {
+        var areas = new Dictionary<string, CrewArea>();
+        string? heading = null;
+        foreach (var line in text.Split('\n').Select(l => l.Trim()))
+        {
+            if (line.StartsWith('#')) { if (!line.Contains("get:") && !line.Contains("set:")) heading = line; continue; }
+            if (line.EndsWith(':')) heading = null;      // master:, shared:
+            if (GetLine().Match(line) is not { Success: true } m) continue;
+            var name = m.Groups["name"].Value.Trim();
+            areas.TryAdd(name, CrewAreas.Of(name, m.Groups["said"].Value, heading));
+        }
+        foreach (var link in links)
+            if (!string.IsNullOrWhiteSpace(link.Area) && !string.IsNullOrWhiteSpace(link.Get))
+                if (CrewAreas.Parse(link.Area) is { } area) areas[link.Get.Split(',')[0].Trim()] = area;
+                else Log.Warning("[Definitions] {Name}: there is no area {Area}", link.Get, link.Area);
+        return areas;
     }
 
     public static IEnumerable<string> Report() => Directory
@@ -222,6 +255,10 @@ public class Definitions : IReadOnlyCollection<Definition>
         public Link[]? Shared { get; set; } = [];
         [YamlMember(Alias = "master")]
         public Link[]? Master { get; set; } = [];
+        // Throttles and the like, for an aircraft where somebody else than the pilot flying works them. They come from
+        // the pilot in control like master:, until another crew member takes the engines.
+        [YamlMember(Alias = "engine")]
+        public Link[]? Engine { get; set; } = [];
         [YamlMember(Alias = "ignore")]
         public string[]? Ignore { get; set; } = [];
         // An instrument identifier takes every panel carrying it; add the url query
@@ -318,6 +355,10 @@ public class Definitions : IReadOnlyCollection<Definition>
             // same name are one field (the two halves of an airport code).
             [YamlMember(Alias = "retype")]
             public string? Retype { get; set; }
+            // Which part of the cockpit this is, when its name and comment say nothing or the wrong thing: engines,
+            // fuel, electrics, systems, navigation, radios, autopilot, flight, lights, doors or other.
+            [YamlMember(Alias = "area")]
+            public string? Area { get; set; }
         }
     }
 
@@ -354,6 +395,10 @@ public partial class Definition
     // The set: text as written in the profile.
     public string? SetText => _set;
     public bool Shared { get; init; }
+    // Not shared: from whoever has the engines, who may be somebody else than the pilot in control.
+    public bool Engine { get; init; }
+    // The part of the cockpit it belongs to: a crew role may be allowed some of them only.
+    public CrewArea Area { get; internal set; } = CrewArea.Other;
     // Not shared: SetText runs on this PC, with this PC's own value.
     public bool Local { get; init; }
     // With Local: pic, other, host or guest. Null: every PC.

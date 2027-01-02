@@ -14,9 +14,6 @@ include:
 master: 
   - get: A:STEER INPUT CONTROL, Position 16k
     set: "`${value * -1} (>K:AXIS_STEERING_SET)`"
-  - get: A:GENERAL ENG THROTTLE LEVER POSITION:1, Position 16k
-  - get: A:GENERAL ENG THROTTLE LEVER POSITION:2, Position 16k
-  - get: A:GENERAL ENG THROTTLE LEVER POSITION:3, Position 16k
   - get: A:ELEVATOR POSITION, Position 16k
     set: "`${value * -1} (>K:AXIS_ELEVATOR_SET)`"
   - get: A:AILERON POSITION, Position 16k
@@ -29,6 +26,12 @@ master:
     set: "`${value - 16384} (>K:AXIS_RIGHT_BRAKE_SET)`"
   - get: A:FLAPS HANDLE INDEX, Number
     set: (>B:PEDESTAL_LEVER_FLAPS_Set)
+
+# Who has the engines sends these: the pilot in control, or the flight engineer who took them.
+engine:
+  - get: A:GENERAL ENG THROTTLE LEVER POSITION:1, Position 16k
+  - get: A:GENERAL ENG THROTTLE LEVER POSITION:2, Position 16k
+  - get: A:GENERAL ENG THROTTLE LEVER POSITION:3, Position 16k
 
 shared:
 # OVERHEAD

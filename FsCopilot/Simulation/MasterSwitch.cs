@@ -9,6 +9,7 @@ public class MasterSwitch : IDisposable
     // be a random id per process, which told the others nothing; a build that still sends one
     // is shown as "your co-pilot".
     private readonly string _peerId;
+    private readonly INetwork _net;
 
     private readonly BehaviorSubject<bool> _master = new(true);
     private readonly BehaviorSubject<string?> _holder;
@@ -28,6 +29,8 @@ public class MasterSwitch : IDisposable
     public MasterSwitch(SimClient sim, INetwork net, string peerId)
     {
         _peerId = peerId;
+        _net = net;
+        Pressed = TakeControl;
         _holder = new(peerId);
         net.RegisterPacket<SetMaster, SetMaster.Codec>();
 
@@ -79,7 +82,7 @@ public class MasterSwitch : IDisposable
 
         _d.Add(sim.Stream("K:TOGGLE_LAUNCH_BAR_SWITCH", string.Empty)
             .Do(_ => Log.Information("Launch bar toggle detected"))
-            .Subscribe(_ => TakeControl()));
+            .Subscribe(_ => Pressed()));
         
         // _d.Add(sim.Config.Where(c => c.Undefined).Subscribe(_ => sim.Set(new SimConfig(false, _master.Value))));
         // _d.Add(_master.Subscribe(val => sim.Set(new SimConfig(false, val))));
@@ -109,6 +112,20 @@ public class MasterSwitch : IDisposable
         }
         _master.OnNext(true);
         _holder.OnNext(_peerId);
+    }
+
+    /// <summary>What the key in the sim does. <see cref="Crew"/> puts its own rules before it.</summary>
+    public Action Pressed { get; set; }
+
+    /// <summary>Hands control to another pilot, who needs to do nothing.</summary>
+    public void Give(string peer)
+    {
+        if (!IsMaster || peer == _peerId) return;
+        _tookAlone = false;
+        Interlocked.Exchange(ref _tookAt, Environment.TickCount64 - SameMoment);   // no clash: it was given away
+        _net.SendAll(new SetMaster(peer));
+        _master.OnNext(false);
+        _holder.OnNext(peer);
     }
 
     //todo Temp solution. We should use ClientConnected event from Peer2Peer class 

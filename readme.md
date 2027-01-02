@@ -60,6 +60,8 @@ The full list is in the [Definitions](Definitions) folder. Is your aircraft miss
 
 - **Both pilots on the controls,** the way the real aircraft does it: joined yokes and pedals, or sidesticks with priority.
 - **Throttles:** the last pilot who moves them decides the position.
+- **A bigger crew:** flight engineer, navigator and radio operator next to the pilots, each with their own areas. See
+  [A crew of three or more](#a-crew-of-three-or-more).
 - **Displays:** clicks, typing and the other pilot's mouse are shared.
 - **Quiet corrections:** values that ended up different are put right. The last pilot who changed something wins.
 - **Weights:** fuel and payload no longer fight each other while boarding.
@@ -70,7 +72,28 @@ The full list is in the [Definitions](Definitions) folder. Is your aircraft miss
 - **Hoppie CPDLC** for both pilots with one logon, on every aircraft (optional).
 - **Connection:** a test picks the best route, and a lost connection pauses the sim only in flight.
 
+## A crew of three or more
+
+Everybody joins the same pilot, and picks what they are in the main window: **Pilot** (left or right seat), **Flight
+Engineer**, **Navigator** or **Radio Operator**.
+
+- **Areas.** Each role works its own part of the cockpit. The engineer has engines, fuel, electrics, air and hydraulics, and
+  doors; the navigator the navigation; the radio operator the radios. Lights, displays and what fits nowhere are everybody's. A
+  switch that isn't yours goes back by itself, and the app says why.
+- **The Crew tab.** The captain, or whoever made the session, ticks what each role or each person may work.
+- **FLIGHT, ENGINE and MASTER.** On some aircraft the flight controls and the engines can be with two people: the engineer takes
+  ENGINE and has the throttles, the pilot keeps flying. MASTER takes both. In the list of who is aboard, **Give** hands them over.
+- So far: PMDG DC-6, Tu-154M, Boeing 727 (FSS), L-1011 (iniBuilds) and Latecoere 631. On other aircraft the throttles stay with the
+  pilot in control.
+
 ## For profile creators
+
+**`engine:`** is a third list next to `master:` and `shared:`, for throttles, mixture, propeller levers and reversers. With it,
+somebody else than the pilot in control can have the engines. Everything in it works as in `master:`.
+
+**`area:`** on a line says whose control it is when the name doesn't: `engines`, `fuel`, `electrics`, `systems`, `autopilot`,
+`navigation`, `radios`, `flight`, `yoke`, `lights`, `doors`, `screens` or `other`.
+
 
 What a normal profile can't do goes in one text file per aircraft in the `Extras` folder: joined controls, throttles, shared
 displays (HTML or WASM), settings for the session, weights and more. It works for any aircraft of any maker. Start with

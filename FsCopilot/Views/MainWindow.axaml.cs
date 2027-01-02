@@ -120,18 +120,25 @@ public partial class MainWindow : Window
             PauseBox.IsCheckedChanged += (_, _) => { s7.PauseShare = PauseBox.IsChecked == true; s7.Save(); };
         }
 
-        // Both pilots on one seat, or different builds: said in the Connection card.
+        ShowControl();
+
+        // Both pilots on one seat, different builds, flight controls with somebody who may not fly: said in the
+        // Connection card.
         if (Locator.Current.GetService<Simulation.CrewCheck>() is { } crew)
         {
+            var roles = Locator.Current.GetService<Simulation.Crew>();
+            string Problem() => string.Join("\n", new[] { crew.Problem, roles?.Problem ?? "" }.Where(t => t.Length > 0));
             void ShowCrew() => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
             {
                 var said = CrewProblem.Text ?? "";
-                CrewProblem.Text = crew.Problem;
-                CrewProblem.IsVisible = crew.Problem.Length > 0;
-                if (crew.Problem.Length > 0 && crew.Problem != said) Announcer.Say(crew.Problem);
+                var problem = Problem();
+                CrewProblem.Text = problem;
+                CrewProblem.IsVisible = problem.Length > 0;
+                if (problem.Length > 0 && problem != said) Announcer.Say(problem);
             });
             ShowCrew();
             crew.Changed += ShowCrew;
+            if (roles != null) roles.Changed += ShowCrew;
         }
 
         // ATC voice: both pilots talk to the ATC app.
@@ -209,7 +216,8 @@ public partial class MainWindow : Window
         {
             // Always one of the two: the switch overrides the seat the EFB has saved.
             if (s5.Seat is not ("cpt" or "fo")) { s5.Seat = "cpt"; s5.Save(); }
-            SeatSwitch.IsChecked = s5.Seat == "fo";
+            RoleBox.SelectedIndex = s5.Role == Simulation.CrewRole.Pilot ? s5.Seat == "fo" ? 1 : 0 : (int)s5.Role + 1;
+            ShowRole(s5);
             panelServer.SetSeat(s5.Seat);
             // One seat for everything: the sticks (A350Keys) follow this switch too.
             void SticksFollow()
@@ -218,13 +226,18 @@ public partial class MainWindow : Window
                 if (A350.A350Helper.Available && A350.A350Helper.Seat != want) A350.A350Helper.Seat = want;
             }
             SticksFollow();
-            SeatSwitch.IsCheckedChanged += (_, _) =>
+            RoleBox.SelectionChanged += (_, _) =>
             {
-                s5.Seat = SeatSwitch.IsChecked == true ? "fo" : "cpt";
+                if (RoleBox.SelectedIndex < 0) return;
+                // Without a seat of their own the others keep the last one: a tablet still needs a side.
+                if (RoleBox.SelectedIndex < 2) s5.Seat = RoleBox.SelectedIndex == 1 ? "fo" : "cpt";
+                s5.Role = RoleBox.SelectedIndex < 2 ? Simulation.CrewRole.Pilot : (Simulation.CrewRole)(RoleBox.SelectedIndex - 1);
                 s5.Save();
+                ShowRole(s5);
                 panelServer.SetSeat(s5.Seat);
                 SticksFollow();
                 Locator.Current.GetService<Simulation.CrewCheck>()?.SeatChanged();
+                Locator.Current.GetService<Simulation.Crew>()?.RoleChanged();
                 Locator.Current.GetService<Simulation.CrewSideState>()?.SeatChanged();
                 // ATC is heard through this seat's radio panel.
                 Locator.Current.GetService<Audio.RadioVolume>()?.Update();

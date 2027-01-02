@@ -32,7 +32,8 @@ public sealed class LeverShare(double travel)
 
     /// <summary>The lever in this aircraft. True: this pilot has just taken it.</summary>
     /// <param name="driven">The autothrottle moves the levers now.</param>
-    public bool Moved(double value, bool live, long now, bool driven = false)
+    /// <param name="may">False: this pilot's role doesn't work the engines, the lever goes back to where it's held.</param>
+    public bool Moved(double value, bool live, long now, bool driven = false, bool may = true)
     {
         lock (_gate)
         {
@@ -45,6 +46,7 @@ public sealed class LeverShare(double travel)
             if (_own is not { } own) { _own = value; return false; }
             if (Math.Abs(value - own) <= _move) return false;
             _own = value;
+            if (!may) return false;
             Take();
             return true;
         }

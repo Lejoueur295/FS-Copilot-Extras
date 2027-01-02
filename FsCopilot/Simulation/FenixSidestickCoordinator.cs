@@ -243,6 +243,7 @@ public sealed class FenixSidestickCoordinator : IDisposable
                         config.TakeoverButtonIndex)
                     .Subscribe(packet =>
                     {
+                        if (!_crewSideState.HasStick) return;
                         UpdateSideInput(packet, isLocal: true);
                         TickMasterIfActive();
                         QueueLatestInputForNetwork(packet);
@@ -253,7 +254,7 @@ public sealed class FenixSidestickCoordinator : IDisposable
             .Subscribe(packet =>
             {
                 if (!_enabled || !_connected) return;
-                if (packet.Side == _crewSideState.SelectedSide)
+                if (_crewSideState.HasStick && packet.Side == _crewSideState.SelectedSide)
                 {
                     if (!_duplicateSeatWarningLogged)
                     {
@@ -1076,7 +1077,7 @@ public sealed class FenixSidestickCoordinator : IDisposable
 
     private SidestickSideInput GetEffectiveInput(SidestickSideInput input, long nowMs)
     {
-        if (input.Side == _crewSideState.SelectedSide)
+        if (_crewSideState.HasStick && input.Side == _crewSideState.SelectedSide)
             return input;
 
         var ageMs = nowMs - input.LastUpdateMs;
@@ -1096,7 +1097,7 @@ public sealed class FenixSidestickCoordinator : IDisposable
 
     private bool IsRemoteSeatStale(CrewSide side, long nowMs)
     {
-        if (side == _crewSideState.SelectedSide)
+        if (_crewSideState.HasStick && side == _crewSideState.SelectedSide)
             return false;
 
         var input = side == CrewSide.Captain ? _captInput : _foInput;

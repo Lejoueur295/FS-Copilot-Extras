@@ -55,7 +55,7 @@ public sealed class CrewCheck : IDisposable
         Evaluate();
     }
 
-    private string MySeat => _settings.Seat == "fo" ? "fo" : "cpt";
+    private string MySeat => _settings.Station;
 
     private void Announce()
     {
@@ -68,8 +68,8 @@ public sealed class CrewCheck : IDisposable
         foreach (var (peer, h) in _others)
         {
             var name = _names.GetValueOrDefault(peer, peer);
-            if (h.Seat == MySeat)
-                lines.Add($"You and {name} are both {(MySeat == "fo" ? "First Officer" : "Captain")}: one of you should switch \"My seat\".");
+            if (h.Seat == MySeat && _settings.Role == CrewRole.Pilot)      // two flight engineers are fine
+                lines.Add($"You and {name} are both {(MySeat == "fo" ? "First Officer" : "Captain")}: one of you should change \"My role\".");
             if (h.Build < Build)
                 lines.Add($"{name} runs an older FS Copilot (build {h.Build}, yours is {Build}): they should install the latest copy.");
             else if (h.Build > Build)

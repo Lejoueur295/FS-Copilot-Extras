@@ -17,6 +17,7 @@ public class Coordinator : IDisposable
 
     private readonly INetwork _net;
     private readonly MasterSwitch _masterSwitch;
+    private readonly Simulation.Crew? _roles;
     private readonly SimClient _sim;
     private readonly PanelServer _panels;
     private readonly ReplayOrder _replay;
@@ -60,8 +61,9 @@ public class Coordinator : IDisposable
     private static bool IsParkingBrake(string name) =>
         name.Contains("PARK_BRK", StringComparison.OrdinalIgnoreCase) || name.Contains("PARKBRAKE", StringComparison.OrdinalIgnoreCase) || name.Contains("BRAKE PARKING", StringComparison.OrdinalIgnoreCase);
 
-    public Coordinator(SimClient sim, INetwork net, MasterSwitch masterSwitch, PanelServer panels, EnvironmentSync env, PositionAuthority position, Settings settings, BehaviorControlOverrideState captured)
+    public Coordinator(SimClient sim, INetwork net, MasterSwitch masterSwitch, PanelServer panels, EnvironmentSync env, PositionAuthority position, Settings settings, BehaviorControlOverrideState captured, Simulation.Crew? roles = null)
     {
+        _roles = roles;
         _position = position;
         _captured = captured;
         _settings = settings;
@@ -113,7 +115,7 @@ public class Coordinator : IDisposable
         _net.RegisterPacket<SessionField, SessionField.Codec>();
         _net.RegisterPacket<EfbFailure, EfbFailure.Codec>();
         // Flight controls: a lane of their own (see FlightControlsLink).
-        _d.Add(new FlightControlsLink(sim, net, settings, masterSwitch.SelfId));
+        _d.Add(new FlightControlsLink(sim, net, settings, masterSwitch.SelfId, roles));
 
         _d.Add(sim.Aircraft.Take(1).Subscribe(_ => AddLink((ref Physics physics) =>
         {
@@ -151,6 +153,7 @@ public class Coordinator : IDisposable
             // configuration asks for it (by default the simulator generates them), other events keep
             // their original behavior.
             .Where(_screens.Forward)
+            .Where(i => i.Instrument == FenixSyncHelper.Instrument || MayScreens(say: i.Event != "mousemove"))
             .Do(i => { if (i.Event != "mousemove") Clicked(); })
             .GroupBy(i => i.Instrument)
             .SelectMany(group => group
@@ -283,7 +286,7 @@ public class Coordinator : IDisposable
         // they arrive in capture order. Filtered on receive too, because a panel connects
         // before it learns its mode.
         _d.Add(panels.Events
-            .Where(e => SharesClicks(e.Key))
+            .Where(e => SharesClicks(e.Key) && MayScreens(say: true))
             .Do(e => { Typed(e, own: true); _entries.Add(e); Clicked(); Interlocked.Exchange(ref _ownClickTicks, DateTime.UtcNow.Ticks); _acts.Own(); })
             .Subscribe(e => SendPointer(e with { Session = _sessionId, Seq = NextSeq() })));
         _d.Add(_net.Stream<PointerEvent>()
@@ -295,7 +298,7 @@ public class Coordinator : IDisposable
 
         // Tablet pages: each tablet's page goes to the other PC, whose tablet follows if a click was lost.
         _d.Add(panels.Pages
-            .Where(p => SharesClicks(p.Key) && _link == Link.Live)
+            .Where(p => SharesClicks(p.Key) && _link == Link.Live && MayScreens(say: false))
             .Subscribe(p =>
             {
                 try { _net.SendAll(new EfbPage(p.Key, p.Page, p.Beat)); }
@@ -467,6 +470,8 @@ public class Coordinator : IDisposable
         foreach (var item in check.Items)
         {
             if (!_states.TryGetValue(item.Name, out var link) || !Checkable(link.Def) || Apart(link.Def)) continue;
+            // This pilot has the engines: what the pilot in control has came from here.
+            if (link.Def.Engine && Has(link.Def)) { link.CheckPeer = null; Matched(link, now); continue; }
             if (link.Def.Watch)
             {
                 Compare(link, item.Value, now);
@@ -503,7 +508,7 @@ public class Coordinator : IDisposable
                 if (masterOwn.TryGetValue(item.Name, out var theirs))
                 {
                     // Whoever changed this one last is right, on either side.
-                    if (link.Def.Shared && link.Def.Fix.Length == 0 && !link.Def.Pic && MaySend(link.Def, TrimsItself, false) && link.OwnAt > theirs)
+                    if (link.Def.Shared && link.Def.Fix.Length == 0 && !link.Def.Pic && MaySend(link.Def, TrimsItself, false) && May(link.Def) && link.OwnAt > theirs)
                     {
                         _net.SendAll(new CheckTake(new Update(item.Name, current)));
                         link.LastLocal = now;
@@ -519,7 +524,7 @@ public class Coordinator : IDisposable
                         pulled++;
                     }
                 }
-                else if (link.Def.Shared && !link.Def.Repair && link.LastLocal > link.LastPeer)
+                else if (link.Def.Shared && !link.Def.Repair && May(link.Def) && link.LastLocal > link.LastPeer)
                 {
                     _net.SendAll(new Update(item.Name, current));
                     link.LastLocal = now;
@@ -673,7 +678,7 @@ public class Coordinator : IDisposable
             return false;
         }
         var fix = FmsEntry.Decide(link.OwnAt, theirs);
-        if (fix == FmsEntry.Fix.Leave) return false;
+        if (fix == FmsEntry.Fix.Leave || fix == FmsEntry.Fix.Send && !MayScreens(say: false)) return false;
         link.LastPeer = now;
         link.Tries++;
         if (fix == FmsEntry.Fix.Send) return SendAgain(field, now);
@@ -865,6 +870,7 @@ public class Coordinator : IDisposable
             return;
         }
         if (!Keep(link, want)) return;
+        link.Agreed = want;
         if (link.Chase is { } knob)
         {
             link.LastTarget = want;
@@ -1016,7 +1022,7 @@ public class Coordinator : IDisposable
         var master = snapshot.Items.GroupBy(i => i.Name).ToDictionary(g => g.Key, g => g.Last().Value);
         foreach (var update in snapshot.Items)
         {
-            if (!_states.TryGetValue(update.Name, out var link) || link.Def.Watch || link.Def.IsEvent || Apart(link.Def)) continue;
+            if (!_states.TryGetValue(update.Name, out var link) || link.Def.Watch || link.Def.IsEvent || Apart(link.Def) || link.Def.Engine && Has(link.Def)) continue;
             if (!WhenHolds(link.Def, master)) continue;
             var current = link.Current();
             if (current != null && Same(link, current, update.Value)) continue;
@@ -1089,6 +1095,7 @@ public class Coordinator : IDisposable
         _replay.Clear("another profile was loaded");
         _cSubs = new();
         _profile = definitions.Name;
+        if (_roles != null) _roles.Split = definitions.Any(d => d.Engine);
         _all = definitions.ToArray();
         lock (_extraGate)
         {
@@ -1216,8 +1223,8 @@ public class Coordinator : IDisposable
         int m;
         try { m = Convert.ToInt32(update.Value, CultureInfo.InvariantCulture); } catch (Exception) { return; }
         if (m <= 0) return;                                  // the place is free again
-        var mine = _settings.Seat == "fo" ? "_FO_" : "_CPT_";
-        if (update.Name.Contains(mine, StringComparison.OrdinalIgnoreCase)) return;
+        var mine = _settings.Station switch { "fo" => "_FO_", "cpt" => "_CPT_", _ => null };      // no seat: both pilots' keys
+        if (mine != null && update.Name.Contains(mine, StringComparison.OrdinalIgnoreCase)) return;
         lock (_typedKeys)
         {
             // Several routes bring it several times.
@@ -1638,7 +1645,7 @@ public class Coordinator : IDisposable
         }
         _cSubs.Add(_sim.Stream(def.Get, def.Units).ObserveOn(Paced).Subscribe(value =>
         {
-            if (Number(value) is not { } at || !lever.Moved(at, Live(), Environment.TickCount64, driven)) return;
+            if (Number(value) is not { } at || !lever.Moved(at, Live(), Environment.TickCount64, driven, _roles?.May(CrewArea.Engines) != false)) return;
             Log.Information("[Coordinator] {Name}: moved here, so this pilot has it", def.Get);
             Say();
         }));
@@ -1770,13 +1777,13 @@ public class Coordinator : IDisposable
         if (getVar.StartsWith("A:PAYLOAD STATION WEIGHT", StringComparison.Ordinal))
             simRx = simRx.DistinctUntilChanged(RealWeightChange.Instance);
         simRx = simRx
-            .Do(value => { link.Value = value; if (link.Waiting != null) TakeWaiting(link); })
+            .Do(value => { link.Agreed ??= value; link.Value = value; if (link.Waiting != null) TakeWaiting(link); })
             // The first value is only where the aircraft starts, not a move: sent, it would press every counting
             // button of the other cockpit when an aircraft loads in a running session.
             .Skip(def.LiveOnly && !master ? 1 : 0)
             .Where(_ => !audio || _settings.FenixAcpShare)
             .Where(_ => !Apart(def))
-            .Where(_ => !master || _masterSwitch.IsMaster)
+            .Where(_ => !master || Has(def))
             .Where(_ => MaySend(def, TrimsItself, _masterSwitch.IsMaster));
         if (getVar[0] == 'H') simRx = simRx.Delay(TimeSpan.FromMilliseconds(500));
         if (!master) simRx = simRx.Where(value => !Skip.Should(getVar, value));
@@ -1813,6 +1820,9 @@ public class Coordinator : IDisposable
         if (def.Follow) simRx = simRx.Where(value => !FromReplay(link, value));
         if (def.Keys is { } keys) _keyTurns.Watch(keys);
 
+        // Last: everything above has taken out what isn't this pilot's hand.
+        if (!master) simRx = simRx.Where(_ => May(def) || Refuse(link));
+
         var sent = new Subject<object>();
         _cSubs.Add(sent);
         var follow = new Subject<Unit>();
@@ -1822,6 +1832,7 @@ public class Coordinator : IDisposable
             {
                 if (!master && def.Skip != null) Skip.Next(def.Skip);
                 _net.SendAll(new Update(getVar, value), unreliable: master);
+                link.Agreed = value;
                 if (getVar[0] == 'H') _acts.Own();   // a key next to a display
                 if (Number(value) is not 0) _keyTurns.Pressed(getVar, true, Environment.TickCount64);
                 link.LastLocal = DateTime.UtcNow;
@@ -1847,13 +1858,22 @@ public class Coordinator : IDisposable
                     Log.Debug("[Coordinator] Resent settled {Name} {Value}", getVar, value);
                 }));
 
+        // The 30-second check comes from the pilot in control, so nothing puts right what got lost on the way to them
+        // from somebody else who has the engines: where the lever stopped goes across once more, for certain.
+        if (def.Engine)
+            _cSubs.Add(sent.Throttle(TimeSpan.FromMilliseconds(300)).Where(_ => Has(def) && !_masterSwitch.IsMaster).Subscribe(value =>
+            {
+                try { _net.SendAll(new Update(getVar, value)); }
+                catch (Exception e) { Log.Error(e, "[Coordinator] Failed to resend {Name}", getVar); }
+            }));
+
         // A button's press and release that arrive together must not reach the aircraft in the same frame.
         var pace = !master && getVar.StartsWith("L:", StringComparison.Ordinal) ? new PressPace() : null;
         _cSubs.Add(_net.Stream<Update>()
             .Where(update => update.Name == getVar)
             .Do(update => { if (getVar[0] == 'H') _acts.Peer(); })   // a key next to a display
             .Do(update => Log.Verbose("[PACKET] RECV {Name} {Value}", getVar, update.Value))
-            .Where(_ => !master || !_masterSwitch.IsMaster)
+            .Where(_ => !master || !Has(def))
             .Where(_ => MaySend(def, TrimsItself, !_masterSwitch.IsMaster))
             .Where(_ => !brake || !_pushActive || !_position.IsOwner)
             .Where(_ => !audio || _settings.FenixAcpShare)
@@ -1862,6 +1882,7 @@ public class Coordinator : IDisposable
             {
                 if (brake) peerBrake = update.Value;
                 link.LastPeer = DateTime.UtcNow;
+                link.Agreed = update.Value;
                 if (Number(update.Value) is not 0) _keyTurns.Pressed(getVar, false, Environment.TickCount64);
                 // The other pilot turns and pushes this knob: what comes of it's theirs, though it shows here a
                 // moment later.
@@ -1899,6 +1920,46 @@ public class Coordinator : IDisposable
             _cSubs.Add(follow
                 .Throttle(def.Get.StartsWith(ExtraPage.Prefix) ? PageQuiet : FollowQuiet)
                 .Subscribe(_ => ApplyFollow(link)));
+    }
+
+    // Who a line that isn't shared comes from: the pilot in control, the engines from who has those.
+    private bool Has(Definition def) => def.Engine && _roles != null ? _roles.HasEngine : _masterSwitch.IsMaster;
+
+    private bool May(Definition def) => _roles?.May(def.Area) != false;
+
+    private bool MayScreens(bool say)
+    {
+        if (_roles?.May(CrewArea.Screens) != false) return true;
+        if (say) _roles.Refused(CrewArea.Screens);
+        return false;
+    }
+
+    // A switch this pilot's role doesn't work was moved here. The aircraft also changes switches by itself, a moment
+    // before the other PC's value for the same comes: so first wait, and what's still different then goes back.
+    private static readonly TimeSpan RefuseAfter = TimeSpan.FromMilliseconds(1500);
+    private const int RefuseTries = 3;
+
+    private bool Refuse(StateLink link)
+    {
+        var def = link.Def;
+        if (def.IsEvent || !Checkable(def)) { _roles!.Refused(def.Area); return false; }
+        var at = DateTime.UtcNow;
+        Observable.Timer(RefuseAfter, Paced).Subscribe(_ =>
+        {
+            try
+            {
+                if (link.LastPeer > at || link.Agreed is not { } agreed || link.Value is not { } here || Same(link, here, agreed)) return;
+                // It doesn't stay: the aircraft wants it like this. The 30-second check has the last word.
+                if (at - link.RefusedAt > TimeSpan.FromSeconds(30)) link.Refusals = 0;
+                link.RefusedAt = at;
+                if (link.Refusals++ >= RefuseTries) return;
+                _roles!.Refused(def.Area);
+                Log.Information("[Crew] {Name} back to {Agreed} from {Here}: {Area} isn't this role's", def.Get, Show(agreed), Show(here), def.Area);
+                Repair(link, agreed, here);
+            }
+            catch (Exception e) { Log.Error(e, "[Crew] Error putting {Name} back", def.Get); }
+        });
+        return false;
     }
 
     // A followed value waits this long after the last click on either PC and the last local change.
@@ -2020,6 +2081,9 @@ public class Coordinator : IDisposable
         public KnobChase? Chase;                         // steps: clicked until it matches
         public volatile object? LastTarget;              // steps: the other pilot's value
         public object? CheckPeer;
+        public volatile object? Agreed;                  // the last value all PCs had: a role's own change goes back to it
+        public DateTime RefusedAt = DateTime.MinValue;
+        public int Refusals;
         public DateTime? DiffSince;                      // check: first seen different from the pilot in control
         public bool DiffLogged;                          // check: logged as still different
         public object? Waiting;                          // session: the other pilot's value, until this PC's own is known

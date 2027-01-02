@@ -21,6 +21,7 @@ public class MainViewModel : ReactiveObject, IDisposable
     private bool _isBusy;
     private bool _connected;
     private bool _showTakeControl;
+    private readonly Crew _crew;
     private bool _newProfileAvailable;
     private string _selfId = string.Empty;
     private string? _holder;
@@ -269,8 +270,10 @@ public class MainViewModel : ReactiveObject, IDisposable
         WeatherSync weatherSync,
         AircraftStateSync aircraftStateSync,
         WeightSync weightSync,   // only has to be made
-        FenixViewModel fenix)
+        FenixViewModel fenix,
+        Crew crew)
     {
+        _crew = crew;
         Fenix = fenix;
         fenix.Sync.Settled += coordinator.SetSimbrief;
         coordinator.SetSimbrief(fenix.Sync.SettledId, fenix.Sync.Role);
@@ -483,6 +486,7 @@ public class MainViewModel : ReactiveObject, IDisposable
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
 
                 _joined = true;
+                crew.Join();
                 masterSwitch.Join();
                 environmentSync.Join();
                 weatherSync.Reset();
@@ -498,6 +502,7 @@ public class MainViewModel : ReactiveObject, IDisposable
             if (result != ConnectionResult.Success)
             {
                 _joined = false;
+                crew.Leave();
                 masterSwitch.TakeControl();
                 environmentSync.Leave();
                 weatherSync.Reset();
@@ -528,12 +533,23 @@ public class MainViewModel : ReactiveObject, IDisposable
             weatherSync.Reset();
             SyncRole = "Host";
             net.Disconnect();
+            crew.Leave();
             masterSwitch.TakeControl();
             // Leaving is not an outage: unlock panels instead of holding for a return.
             coordinator.EndSync();
         });
 
-        TakeControlCommand = ReactiveCommand.Create(masterSwitch.TakeControl);
+        TakeControlCommand = ReactiveCommand.Create(crew.TakeAll);
+
+        // Who is what and who has what: on the rows of the Onboard list.
+        Observable.FromEvent(h => crew.Changed += h, h => crew.Changed -= h)
+            .Sample(TimeSpan.FromMilliseconds(100))
+            .ObserveOn(RxApp.MainThreadScheduler)
+            .Subscribe(_ => { foreach (var item in Connections) item.Crew(crew); })
+            .DisposeWith(_d);
+        Observable.FromEvent<string>(h => crew.Said += h, h => crew.Said -= h)
+            .Subscribe(text => environmentSync.Write(EnvironmentSync.SyncLevel.Info, text, announce: true))
+            .DisposeWith(_d);
 
         ResetPacketLossCommand = ReactiveCommand.Create(() =>
         {
@@ -644,6 +660,7 @@ public class MainViewModel : ReactiveObject, IDisposable
                 Connections.Add(item);
             }
             item.Update(name, peer.Ping, peer.PacketLoss, isDirect);
+            item.Crew(_crew);
 
             // A peer's name arrives a moment after its link; announce once it is known, or
             // after a few seconds by code, rather than "Unknown joined".
