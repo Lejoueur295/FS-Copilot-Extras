@@ -85,7 +85,7 @@ public sealed class TrafficInterpolator
         drive = new DriveState
         {
             Lat = Lerp(a.Lat, b.Lat, alpha),
-            Lon = Lerp(a.Lon, b.Lon, alpha),
+            Lon = LerpLon(a.Lon, b.Lon, alpha),
             Alt = Lerp(a.Alt, b.Alt, alpha),
             Pitch = LerpAngle(a.Pitch, b.Pitch, alpha),
             Bank = LerpAngle(a.Bank, b.Bank, alpha),
@@ -104,6 +104,14 @@ public sealed class TrafficInterpolator
         x.Lat == y.Lat && x.Lon == y.Lon && x.Alt == y.Alt && x.HeadingTrue == y.HeadingTrue && x.Pitch == y.Pitch && x.Bank == y.Bank;
 
     private static double Lerp(double a, double b, double t) => a + (b - a) * t;
+
+    // The short way over the 180° meridian, and -180 to 180 again.
+    private static double LerpLon(double a, double b, double t)
+    {
+        if (Math.Abs(b - a) <= 180) return Lerp(a, b, t);
+        var lon = LerpAngle(a, b, t);
+        return lon > 180 ? lon - 360 : lon < -180 ? lon + 360 : lon;
+    }
 
     private static double LerpAngle(double a, double b, double t)
     {

@@ -1820,6 +1820,9 @@ public class Coordinator : IDisposable
         if (def.Follow) simRx = simRx.Where(value => !FromReplay(link, value));
         if (def.Keys is { } keys) _keyTurns.Watch(keys);
 
+        // Loaded in a running session, or after the sim restarted: what the aircraft starts with isn't the pilot's. Sent, a
+        // cold cockpit would switch off the other pilot's. The snapshot brings this one to where theirs is.
+        if (!master && _states.ContainsKey(getVar)) simRx = simRx.Where(_ => _masterSwitch.IsMaster || !_env.Loading);
         // Last: everything above has taken out what isn't this pilot's hand.
         if (!master) simRx = simRx.Where(_ => May(def) || Refuse(link));
 
