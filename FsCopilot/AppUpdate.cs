@@ -68,18 +68,18 @@ public sealed class AppUpdate(HttpClient http, string folder, string version)
 
             var all = doc.RootElement.EnumerateArray()
                 .Where(r => !r.GetProperty("draft").GetBoolean())
-                .Select(r => (Json: r, Number: Number(r.GetProperty("tag_name").GetString()), Pre: r.GetProperty("prerelease").GetBoolean()))
+                .Select(r => (Json: r, Number: Rank(r.GetProperty("tag_name").GetString()), Pre: r.GetProperty("prerelease").GetBoolean()))
                 .Where(r => r.Number is not null).ToList();
-            if (Number(version) is not { } ours) return null;
+            if (Rank(version) is not { } ours) return null;
             var pre = all.Any(r => r.Pre && r.Number == ours);
-            var newest = all.Where(r => r.Number > ours && (pre || !r.Pre)).OrderByDescending(r => r.Number).FirstOrDefault();
+            var newest = all.Where(r => r.Number!.Value.CompareTo(ours) > 0 && (pre || !r.Pre)).OrderByDescending(r => r.Number).FirstOrDefault();
             if (newest.Number is null) return null;
 
-            var found = new AppRelease(newest.Number.ToString(), newest.Json.GetProperty("html_url").GetString()!);
+            var found = new AppRelease(Plain(newest.Json.GetProperty("tag_name").GetString()), newest.Json.GetProperty("html_url").GetString()!);
             foreach (var asset in newest.Json.GetProperty("assets").EnumerateArray())
             {
                 // the app itself, not a test bridge or something else next to it
-                if (!Regex.IsMatch(asset.GetProperty("name").GetString() ?? "", @"^FS-Copilot-\d+(\.\d+)+\.zip$")) continue;
+                if (!Regex.IsMatch(asset.GetProperty("name").GetString() ?? "", @"^FS-Copilot-\d+(\.\d+)+(-(alpha|beta|rc)\.?\d*)?\.zip$")) continue;
                 var url = asset.GetProperty("browser_download_url").GetString() ?? "";
                 var digest = asset.TryGetProperty("digest", out var d) ? d.GetString() ?? "" : "";
                 if (!url.StartsWith(Downloads, StringComparison.OrdinalIgnoreCase) || !digest.StartsWith("sha256:")) continue;
@@ -256,6 +256,16 @@ public sealed class AppUpdate(HttpClient http, string folder, string version)
         new FileInfo(a).Length == new FileInfo(b).Length && File.ReadAllBytes(a).AsSpan().SequenceEqual(File.ReadAllBytes(b));
 
     // v1.2.3, 1.2.3 or 1.2.3-beta
-    private static Version? Number(string? text) =>
-        System.Version.TryParse((text ?? "").Trim().TrimStart('v', 'V').Split('-')[0], out var number) ? number : null;
+    // v1.5.4, 1.5.4-beta.1, and v.1.5.4, which the release workflow takes too.
+    private static string Plain(string? text) => (text ?? "").Trim().TrimStart('v', 'V').TrimStart('.');
+
+    // 1.5.4-beta.1 comes before 1.5.4-beta.2, and both before 1.5.4.
+    internal static (Version Number, bool Final, string Kind, int Count)? Rank(string? text)
+    {
+        var parts = Plain(text).Split('-', 2);
+        if (!System.Version.TryParse(parts[0], out var number)) return null;
+        if (parts.Length == 1) return (number, true, "", 0);
+        var suffix = Regex.Match(parts[1], @"^([A-Za-z]*)\D*(\d{0,6})");
+        return (number, false, suffix.Groups[1].Value.ToLowerInvariant(), int.TryParse(suffix.Groups[2].Value, out var count) ? count : 0);
+    }
 }
