@@ -265,7 +265,7 @@ shared:
 - get: A:AUDIO PANEL VOLUME, percent
   set: (>K:AUDIO_PANEL_VOLUME_SET, number)
 - get: A:LIGHT POTENTIOMETER:4, percent
-  set: K:LIGHT_POTENTIOMETER_4_SET
+  set: (>K:LIGHT_POTENTIOMETER_4_SET)
 - get: A:MARKER BEACON TEST MUTE, Enum
   set: '`${value} (>K:MARKER_BEACON_TEST_MUTE)`'
 - get: B:NAVCOM_AUDIO_Marker_Sensitivity_Toggle

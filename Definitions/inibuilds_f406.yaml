@@ -271,8 +271,6 @@ shared:
     set: (>K:RADIO_SELECTED_DME_IDENT_TOGGLE)
   - get: A:MARKER SOUND, Bool # MKR
     set: (>K:MARKER_SOUND_TOGGLE)
-  - get: A:ADF SOUND:1, Bool # ADF
-    set: (>K:RADIO_ADF_IDENT_TOGGLE) # AUX
   - get: L:XMLVAR_AudioPanel_1
   - get: A:DME SOUND:1, Bool # DME
     set: (>K:RADIO_DME1_IDENT_TOGGLE)
@@ -296,7 +294,7 @@ shared:
   - get: L:XPDR_Func, Bool
   - get: L:XPDR_CRSR, Bool   # TRANSPONDER CRSR BUTTON
   - get: L:XPDR_StartStop, Bool
-  - get: LXPDR_CLR, Bool    # TRANSPONDER CLR BUTTON
+  - get: L:XPDR_CLR, Bool    # TRANSPONDER CLR BUTTON
   - get: L:XPDR_0   # TRANSPONDER 0 BUTTON
   - get: L:XPDR_1   # TRANSPONDER 1 BUTTON
   - get: L:XPDR_2   # TRANSPONDER 2 BUTTON
@@ -329,13 +327,10 @@ shared:
     set: (>K:COM2_STBY_RADIO_SET_HZ)
 
 ###########    KN 53TSO INSTRUMENT   ########### 
-  - get: L:Nav_Swap_Pressed, Number
-    set: NAV SWAP:2 = 1
-  - get: NAV ACTIVE FREQUENCY:2
-    set: NAV ACTIVE FREQUENCY:2 = {frequency}
-  - get: NAV STANDBY FREQUENCY:2
-    set: NAV STANDBY FREQUENCY:2 = {frequency}  
-  - get: NAV IDENT:2
+  - get: A:NAV ACTIVE FREQUENCY:2, Hz
+    set: (>K:NAV2_RADIO_SET_HZ)
+  - get: A:NAV STANDBY FREQUENCY:2, Hz
+    set: (>K:NAV2_STBY_SET_HZ)
   - get: B:INSTRUMENT_KNOB_ADF_OUTER_Inc 
   - get: B:INSTRUMENT_KNOB_ADF_OUTER_Dec
 
@@ -494,7 +489,7 @@ shared:
   - get: L:BREAKER_SYSTEM_PROP_SYNC, Bool
   - get: A:CIRCUIT BREAKER PULLED:31, Bool # FLAP CONTROL BREAKER
     set: 31 3 (>K:2:ELECTRICAL_CIRCUIT_BREAKER_TOGGLE) 
-  - get: A:CIRCUIT BREAKER PULLED:31, Bool # LDG GEAR BREAKER
+  - get: A:CIRCUIT BREAKER PULLED:32, Bool # LDG GEAR BREAKER
     set: 32 3 (>K:2:ELECTRICAL_CIRCUIT_BREAKER_TOGGLE) 
   - get: L:BREAKER_SYSTEM_SURFACE_DEICE, Bool
 # - # LIGHTS Column 1

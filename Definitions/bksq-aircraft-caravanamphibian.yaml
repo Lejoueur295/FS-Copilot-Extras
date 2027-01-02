@@ -269,8 +269,6 @@ shared:
     set: (>K:MARKER_SOUND_TOGGLE)
   - get: A:INTERCOM SYSTEM ACTIVE, Bool # ICS
     set: (>K:TOGGLE_ICS)
-  - get: A:ADF SOUND:1, Bool # ADF
-    set: (>K:RADIO_ADF_IDENT_TOGGLE) # AUX
   - get: L:XMLVAR_AudioPanel_1
   - get: A:DME SOUND:1, Bool # DME
     set: (>K:RADIO_DME1_IDENT_TOGGLE)

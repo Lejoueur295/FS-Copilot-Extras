@@ -127,10 +127,10 @@ shared:
   - get: L:SWS_EFIS50_Push_RALT_2, Bool
   - get: L:SWS_EFIS50_Push_TestRef_1, Bool
   - get: L:SWS_EFIS50_Push_TestRef_2, Bool
-  - get: SWS_EFIS50_Decision_Height_1, Feet
-  - get: SWS_EFIS50_Decision_Height_1_Pull, Bool
-  - get: SWS_EFIS50_Decision_Height_2, Feet
-  - get: SWS_EFIS50_Decision_Height_2_Pull, Bool
+  - get: L:SWS_EFIS50_Decision_Height_1, Feet
+  - get: L:SWS_EFIS50_Decision_Height_1_Pull, Bool
+  - get: L:SWS_EFIS50_Decision_Height_2, Feet
+  - get: L:SWS_EFIS50_Decision_Height_2_Pull, Bool
   - get: H:SWS_EFIS50_Push_HSI_1
   - get: H:SWS_EFIS50_Push_HSI_2
   - get: H:SWS_EFIS50_Push_Arc_1, Bool
@@ -518,7 +518,7 @@ shared:
     set: "`${value} (>B:LIGHTING_CABIN_3_Set)`"
 
   - get: L:LIGHTING_CABIN_5, Bool
-    set: "`5 ${value} >K:2:CABIN_LIGHTS_SET)`"
+    set: "`5 ${value} (>K:2:CABIN_LIGHTS_SET)`"
 
   - get: A:LIGHT WING:1, Bool
     set: (>K:TOGGLE_WING_LIGHTS)

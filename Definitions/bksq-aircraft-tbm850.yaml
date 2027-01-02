@@ -678,7 +678,7 @@ shared:
   - get: L:var_propOverspeedTestButton, Bool  # PROPELLER OVERSPEED TEST BUTTON   
   - get: L:var_850Mode, Number  # 850 MODE
   - get: A:FLAPS HANDLE INDEX:1, Number  # FLAPS HANDLE
-    set: "${value} (>K:FLAPS_SET)"
+    set: "value > current ? '1 (>K:FLAPS_INCR)' : '1 (>K:FLAPS_DECR)'"
          ###########  FLOOR AREA  ###########
   - get: L:var_EmergencyGearDoor, Bool  # EMERGENCY GEAR DOOR
   - get: L:XMLVAR_Cabin_Air_1_Position, Number  # CABIN AIR 1 POSITIONadf
@@ -729,14 +729,14 @@ shared:
   - get: L:var_copilotOxygen  # CoPilot OXYGEN SWITCH
   - get: L:var_pilotOxygen  # PILOT OXYGEN SWITCH
         ########### CABIN ITEMS ########### 
-  - get: var_HornTest  # HORN TEST SWITCH
-  - get: var_HornTest_IsDown  # HORN TEST SWITCH
-  - get: var_EmergencyLightKnob  # EMERGENCY LIGHT KNOB/Dimmer
-  - get: var_AccessLights_Button, bool  # ACCESS LIGHTS SWITCH
-  - get: var_CabinLights_Middle_L_Button  # CABIN LIGHTS MIddle L SWITCH
-  - get: var_CabinLights_Middle_R_Button  # CABIN LIGHTS MIddle R SWITCH
-  - get: var_CabinLights_Aft_L_Button  # CABIN LIGHTS AFT L SWITCH
-  - get: var_CabinLights_Aft_R_Button  # CABIN LIGHTS AFT R SWITCH
+  - get: L:var_HornTest  # HORN TEST SWITCH
+  - get: L:var_HornTest_IsDown  # HORN TEST SWITCH
+  - get: L:var_EmergencyLightKnob  # EMERGENCY LIGHT KNOB/Dimmer
+  - get: L:var_AccessLights_Button, bool  # ACCESS LIGHTS SWITCH
+  - get: L:var_CabinLights_Middle_L_Button  # CABIN LIGHTS MIddle L SWITCH
+  - get: L:var_CabinLights_Middle_R_Button  # CABIN LIGHTS MIddle R SWITCH
+  - get: L:var_CabinLights_Aft_L_Button  # CABIN LIGHTS AFT L SWITCH
+  - get: L:var_CabinLights_Aft_R_Button  # CABIN LIGHTS AFT R SWITCH
 
 
 

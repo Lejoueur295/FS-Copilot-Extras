@@ -852,7 +852,7 @@ shared:
   - get: L:ASCRJ_ELEC_AUTOXFER1 # AUTOXFER1
   - get: L:ASCRJ_ELEC_AUTOXFER2 # AUTOXFER2
   - get: L:ASCRJ_FIRE_TEST # FIRE_TEST
-    set: "value == 1 ? '0 (>B:SAFETY_ASCRJ_FIRE_TEST_KEY_Push)' : '0 (>B:(>B:SAFETY_ASCRJ_FIRE_TEST_KEY_Release)'" 
+    set: "value == 1 ? '0 (>B:SAFETY_ASCRJ_FIRE_TEST_KEY_Push)' : '0 (>B:SAFETY_ASCRJ_FIRE_TEST_KEY_Release)'" 
   - get: L:ASCRJ_FIRE_TEST_LONG # FIRE_TEST_LONG     
         ###########  HYDRAULIC PANEL  ###########
   - get: L:ASCRJ_HYDR_SOV1

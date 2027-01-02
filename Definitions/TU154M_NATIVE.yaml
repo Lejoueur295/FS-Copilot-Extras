@@ -985,12 +985,8 @@ shared:
     set: (>K:COM3_RECEIVE_SELECT)
   - get: A:DME SOUND:1, Bool
     set: (>K:RADIO_DME1_IDENT_SET)
-  - get: A:DME SOUND:1, Bool
-    set: (>K:RADIO_DME1_IDENT_TOGGLE)
   - get: A:DME SOUND:2, Bool
     set: (>K:RADIO_DME2_IDENT_SET)
-  - get: A:DME SOUND:2, Bool
-    set: (>K:RADIO_DME2_IDENT_TOGGLE)
   - get: A:NAV ACTIVE FREQUENCY:1, Hz
     set: (>K:NAV1_RADIO_SET_HZ)
   - get: A:NAV ACTIVE FREQUENCY:2, Hz
@@ -1009,20 +1005,12 @@ shared:
     set: (>K:NAV4_STBY_SET_HZ)
   - get: A:NAV SOUND:1, Bool
     set: (>K:RADIO_VOR1_IDENT_SET)
-  - get: A:NAV SOUND:1, Bool
-    set: (>K:RADIO_VOR1_IDENT_TOGGLE)
   - get: A:NAV SOUND:2, Bool
     set: (>K:RADIO_VOR2_IDENT_SET)
-  - get: A:NAV SOUND:2, Bool
-    set: (>K:RADIO_VOR2_IDENT_TOGGLE)
   - get: A:NAV SOUND:3, Bool
     set: (>K:RADIO_VOR3_IDENT_SET)
-  - get: A:NAV SOUND:3, Bool
-    set: (>K:RADIO_VOR3_IDENT_TOGGLE)
   - get: A:NAV SOUND:4, Bool
     set: (>K:RADIO_VOR4_IDENT_SET)
-  - get: A:NAV SOUND:4, Bool
-    set: (>K:RADIO_VOR4_IDENT_TOGGLE)
   - get: A:NAV VOLUME:1, Percent
   - get: A:NAV VOLUME:2, Percent
   - get: A:NAV VOLUME:3, Percent

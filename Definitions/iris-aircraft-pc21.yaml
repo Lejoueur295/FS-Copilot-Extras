@@ -243,8 +243,8 @@ shared:
 #  - # May need for KOHLSMAN operation
   - get: A:KOHLSMAN SETTING HG:1, inHg # ALTIMETER CALIBRATION
     set: "value > current ?  '0 (>K:KOHLSMAN_INC)' : '0 (>K:KOHLSMAN_DEC)'"
-  - get: A:KOHLSMAN SETTING STD  
-    set: (">K:KOHLSMAN_SET_STD")
+  - get: A:KOHLSMAN SETTING STD, Bool
+    set: "value ? '1 (>K:BAROMETRIC_STD_PRESSURE)' : ''"
 #  - ## LEFT MFD MAJOR FUNCTIONS ##
   - get: L:FS-LMFD-MAP-AUT
   - get: L:FS-LMFD-MAP-DLINK
