@@ -331,7 +331,6 @@ shared:
 #   set: (>K:AXIS_TAIL_ROTOR_SET)
 master:
  - get: A:COLLECTIVE POSITION
-   set: "`${value * 16384} (>K:AXIS_COLLECTIVE_SET)"
  - get: A:YOKE X POSITION
 #   set: (>K:AXIS_CYCLIC_LATERAL_SET)
  - get: A:YOKE Y POSITION

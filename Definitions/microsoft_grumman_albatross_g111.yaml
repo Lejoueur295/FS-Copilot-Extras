@@ -164,7 +164,7 @@ shared:
   - get: B:INSTRUMENT_IE_HU16_CB_COM_2, Bool
     set: (>B:INSTRUMENT_IE_HU16_CB_COM_2_Toggle)
   - get: B:INSTRUMENT_IE_HU16_CB_NAV_2, Bool
-    set: (>B:INSTRUMENT_IE_HU16_CB_NAV_2_Toggle
+    set: (>B:INSTRUMENT_IE_HU16_CB_NAV_2_Toggle)
   - get: B:INSTRUMENT_IE_HU16_CB_AUDIO, Bool
     set: (>B:INSTRUMENT_IE_HU16_CB_AUDIO_Toggle)
   - get: B:INSTRUMENT_IE_HU16_CB_XPNDR, Bool
@@ -338,7 +338,6 @@ shared:
   - get: L:INSTRUMENT_Altimeter_2, Number # ALTIMETER
 ############  Pilot Lower Panel  #########
 #  - # ELT Switch
-  - get: ELT ACTIVATED, Bool
   - get: L:XMLVAR_ELT_STATE, Number
     set: (>B:SAFETY_ELT_1_Toggle)
 #  - # ICING PANELS  
@@ -556,7 +555,7 @@ shared:
   - get: B:INSTRUMENT_IE_HU16_CB_PITOT, Bool
     set: (>B:INSTRUMENT_IE_HU16_CB_PITOT_Toggle)  
   - get: B:INSTRUMENT_IE_HU16_CB_WINDSHIELD_DEICE, Bool    
-    set: (>B:INSTRUMENT_IE_HU16_CB_WINDSHIELD_DEICE_Toggle
+    set: (>B:INSTRUMENT_IE_HU16_CB_WINDSHIELD_DEICE_Toggle)
   - get: B:INSTRUMENT_IE_HU16_CB_STARTER_LEFT, Bool  
     set: (>B:INSTRUMENT_IE_HU16_CB_STARTER_LEFT_Toggle)
   - get: B:INSTRUMENT_IE_HU16_CB_STARTER_RIGHT, Bool

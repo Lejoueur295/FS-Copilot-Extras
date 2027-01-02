@@ -138,7 +138,8 @@ public class Definitions : IReadOnlyCollection<Definition>
         foreach (var p in Passengers(node))
             if (shared.Find(s => !s.Local && s.Get.Equals(p.Get, StringComparison.OrdinalIgnoreCase)) is { } line) line.Passenger = true;
             else shared.Add(p);
-        var simVars = master.Concat(shared).ToArray();
+        // A line in two of the included files counts once: a toggle that runs twice ends where it began.
+        var simVars = master.Concat(shared).DistinctBy(d => d.Line, StringComparer.OrdinalIgnoreCase).ToArray();
         if (node.Match.Length > 0)
             foreach (var def in simVars) def.LiveOnly = !Listed(node.Match, def.Get);
         return new(name, TryReadUpdatedUtc(cfgFile) ?? DateTime.MinValue, simVars, ignore.ToArray(), pointer.ToArray(), notes.ToArray());
@@ -385,6 +386,9 @@ public partial class Definition
         "guest" => !host,
         _ => false
     };
+    // Everything that matters about the line, to find the same one twice.
+    internal string Line => string.Join('|', Shared, Get, Units, _set?.Replace(" ", ""), Skip, Local, Only, Repair, Watch, Entry, Exact, Retype,
+        Follow, Keys, Steps, Wait, When, Then, Guard, Session, Pic, FlyingPic, string.Join(',', Fix));
     public string Get { get; init; }
     public string Units { get; init; }
     public string? Skip { get; init; }
@@ -449,7 +453,8 @@ public partial class Definition
             try
             {
                 var engine = new Engine().SetValue("value", value).SetValue("current", current);
-                return engine.Evaluate(_set).AsString();
+                var result = engine.Evaluate(_set);
+                return result.IsUndefined() ? string.Empty : result.AsString();   // none of its cases
             }
             catch (Exception e)
             {

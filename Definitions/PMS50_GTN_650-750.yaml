@@ -68,8 +68,6 @@ shared:
     set: (>K:RADIO_VOR1_IDENT_TOGGLE)
   - get: A:NAV SOUND:2, Bool # NAV2
     set: (>K:RADIO_VOR2_IDENT_TOGGLE)
-  - get: A:ADF SOUND, Bool # ADF
-    set: (>K:RADIO_ADF_IDENT_TOGGLE)
   - get: A:NAV SOUND:2, Bool # NAV2
     set: (>K:RADIO_VOR2_IDENT_TOGGLE)
 ############## GTN650 & 750 EXTERNAL BTNs and KNOBS   ################
