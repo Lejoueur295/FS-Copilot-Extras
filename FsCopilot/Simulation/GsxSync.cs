@@ -100,7 +100,8 @@ public sealed class GsxSync : IDisposable
     private bool _stateSent, _followNow, _onGround = true;
     private double _groundSpeed;
 
-    private bool Sends => GsxRules.Sends(_opt.Who, IsHost(), _inControl());
+    private bool Watches => _settings.Role == CrewRole.Observer;      // asks for nothing
+    private bool Sends => !Watches && GsxRules.Sends(_opt.Who, IsHost(), _inControl());
     private bool Follows => GsxRules.Follows(_opt.Who, IsHost(), _inControl());
     private GsxState? Other => _other is { } o && Now - Interlocked.Read(ref _otherAt) < 20_000 ? o : null;
     // Own tugs need both pilots to have chosen them, and only two of them.
@@ -761,6 +762,7 @@ public sealed class GsxSync : IDisposable
 
     private bool TrySend(string text)
     {
+        if (Watches && !text.StartsWith(StatePrefix)) return false;
         try { _net.SendAll(new GsxService(text)); return true; }
         catch (Exception e) { Log.Error(e, "[GSX] Could not send to the other pilot"); return false; }
     }

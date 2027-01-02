@@ -1,0 +1,43 @@
+// Made for any airliner, for the simulator only. Copy it, give it your aircraft's name and change what differs.
+// "# Name" begins a section. "What ; How it should be ; Whose it is" is a line, the last two can be left out.
+# Before start
+Parking brake ; SET
+Fuel ; CHECKED
+Altimeters ; SET
+Take-off data ; ENTERED
+Doors ; CLOSED
+Beacon ; ON
+# After start
+Engine instruments ; NORMAL
+Electrics and air ; SET
+Anti-ice ; AS NEEDED
+Flaps ; SET FOR TAKE-OFF
+Flight controls ; CHECKED
+# Before take-off
+Flaps and trim ; SET
+Transponder ; ON
+Cabin ; READY
+Lights ; ON
+# After take-off
+Gear ; UP
+Flaps ; UP
+Altimeters ; STANDARD
+# Approach
+Altimeters ; SET
+Minimums ; SET
+Approach aids ; SET AND CHECKED
+Landing data ; ENTERED
+# Landing
+Gear ; DOWN
+Flaps ; SET
+Spoilers ; ARMED
+Cabin ; READY
+# After landing
+Spoilers ; DOWN
+Flaps ; UP
+Lights ; SET
+# Parking
+Parking brake ; SET
+Engines ; OFF
+Beacon ; OFF
+Fuel pumps ; OFF

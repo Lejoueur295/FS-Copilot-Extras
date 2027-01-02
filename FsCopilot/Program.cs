@@ -194,6 +194,8 @@ sealed class Program
                             sp.GetRequiredService<GsxTug>()));
                         services.AddSingleton<GsxTug>();
                         services.AddSingleton<Crew>();
+                        services.AddSingleton<Checklist>();
+                        services.AddSingleton<ReadyCheck>();
                         services.AddSingleton<Coordinator>();
                         services.AddSingleton<BehaviorControlOverrideState>();
                         services.AddSingleton<CrewSideState>();
@@ -232,6 +234,8 @@ sealed class Program
                         {
                             sp.GetRequiredService<ShareSwitch>();
                             sp.GetRequiredService<TrafficHost>();
+                            sp.GetRequiredService<Checklist>();
+                            sp.GetRequiredService<ReadyCheck>();
                             sp.GetRequiredService<GsxSync>();   // registers its packets: same order on every PC
                             sp.GetRequiredService<AtcVoice>();
                             sp.GetRequiredService<CpdlcSync>();

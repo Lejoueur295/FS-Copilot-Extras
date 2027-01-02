@@ -48,7 +48,7 @@ public partial class CrewPanel : UserControl
         try
         {
             var chosen = Chosen;
-            var others = crew.Others;
+            var others = crew.Others.Where(o => o.Role != CrewRole.Observer).ToArray();      // nothing to tick for them
             var now = Roles.Select(r => ((string?)null, r)).Concat(others.Select(o => ((string?)o.Id, o.Role))).ToArray();
             var names = Roles.Select(r => $"Every {CrewAreas.Name(r)}").Concat(others.Select(o => $"{o.Name} ({CrewAreas.Name(o.Role)})")).ToArray();
             // Only when it changed: a list that is filled anew closes under the mouse.

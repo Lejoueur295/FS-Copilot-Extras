@@ -167,6 +167,7 @@
                             <ComboBoxItem Content="Flight Engineer" />
                             <ComboBoxItem Content="Navigator" />
                             <ComboBoxItem Content="Radio Operator" />
+                            <ComboBoxItem Content="Observer" />
                         </ComboBox>
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Classes="ShareLabel"
@@ -453,7 +454,10 @@
                 </TabItem>
                 <TabItem x:Name="CrewTab" Header="Crew">
                     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                        <views:CrewPanel />
+                        <StackPanel Spacing="10">
+                            <views:CrewToolsPanel />
+                            <views:CrewPanel />
+                        </StackPanel>
                     </ScrollViewer>
                 </TabItem>
                 <TabItem x:Name="AircraftTab" Header="Aircraft">

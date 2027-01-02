@@ -3,7 +3,7 @@ namespace FsCopilot.Simulation;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
-public enum CrewRole { Pilot, Engineer, Navigator, Radio }
+public enum CrewRole { Pilot, Engineer, Navigator, Radio, Observer }
 
 // What a control belongs to. A role may or may not work each of these (the Crew tab).
 [Flags]
@@ -44,7 +44,7 @@ public sealed record CrewAccess(CrewArea Engineer, CrewArea Navigator, CrewArea 
     [JsonIgnore]
     public IReadOnlyDictionary<string, CrewArea> People { get; init; } = new Dictionary<string, CrewArea>();
 
-    public CrewArea Of(string peer, CrewRole role) => People.TryGetValue(peer, out var own) ? own : Of(role);
+    public CrewArea Of(string peer, CrewRole role) => role == CrewRole.Observer ? CrewArea.None : People.TryGetValue(peer, out var own) ? own : Of(role);
 
     public CrewAccess With(string peer, CrewRole role, CrewArea area, bool on)
     {
@@ -59,6 +59,7 @@ public sealed record CrewAccess(CrewArea Engineer, CrewArea Navigator, CrewArea 
         CrewRole.Engineer => Engineer,
         CrewRole.Navigator => Navigator,
         CrewRole.Radio => Radio,
+        CrewRole.Observer => CrewArea.None,      // never any, whatever is ticked
         _ => CrewArea.All
     };
 
@@ -106,6 +107,7 @@ public static partial class CrewAreas
         CrewRole.Engineer => "Flight Engineer",
         CrewRole.Navigator => "Navigator",
         CrewRole.Radio => "Radio Operator",
+        CrewRole.Observer => "Observer",
         _ => "Pilot"
     };
 

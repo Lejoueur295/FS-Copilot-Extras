@@ -1,0 +1,69 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="FsCopilot.Views.CrewToolsPanel">
+    <StackPanel Spacing="10">
+        <Border Classes="Card">
+            <StackPanel Spacing="10">
+                <DockPanel>
+                    <PathIcon Classes="CardTitle"
+                              Data="{StaticResource person_board_regular}" />
+                    <TextBlock Classes="CardTitle"
+                               Text="Ready?" />
+                </DockPanel>
+                <TextBlock x:Name="ReadyText"
+                           Classes="Note"
+                           TextWrapping="Wrap" />
+                <DockPanel x:Name="AskRow">
+                    <Button x:Name="AskButton"
+                            DockPanel.Dock="Right"
+                            Classes="TakeControl"
+                            Margin="10,0,0,0"
+                            Content="Ask the crew" />
+                    <ComboBox x:Name="WhatBox"
+                              HorizontalAlignment="Stretch"
+                              AutomationProperties.Name="Ready for what">
+                        <ComboBoxItem Content="pushback" />
+                        <ComboBoxItem Content="engine start" />
+                        <ComboBoxItem Content="taxi" />
+                        <ComboBoxItem Content="takeoff" />
+                        <ComboBoxItem Content="landing" />
+                    </ComboBox>
+                </DockPanel>
+                <StackPanel x:Name="AnswerRow"
+                            Orientation="Horizontal"
+                            Spacing="8">
+                    <Button x:Name="YesButton" Classes="TakeControl" Content="I'm ready" />
+                    <Button x:Name="NoButton" Classes="TakeControl" Content="Not yet" />
+                    <Button x:Name="StopButton" Classes="TakeControl" Content="Clear" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+        <Border Classes="Card">
+            <StackPanel Spacing="10">
+                <DockPanel>
+                    <PathIcon Classes="CardTitle"
+                              Data="{StaticResource person_board_regular}" />
+                    <TextBlock Classes="CardTitle"
+                               Text="Checklist" />
+                </DockPanel>
+                <TextBlock x:Name="ListNote"
+                           Classes="Note"
+                           TextWrapping="Wrap" />
+                <DockPanel>
+                    <Button x:Name="ListButton"
+                            DockPanel.Dock="Right"
+                            Classes="TakeControl"
+                            Margin="10,0,0,0"
+                            Content="Use for everybody" />
+                    <ComboBox x:Name="FileBox"
+                              HorizontalAlignment="Stretch"
+                              AutomationProperties.Name="Checklist file" />
+                </DockPanel>
+                <ComboBox x:Name="SectionBox"
+                          HorizontalAlignment="Stretch"
+                          AutomationProperties.Name="Checklist section" />
+                <StackPanel x:Name="Lines" Spacing="2" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

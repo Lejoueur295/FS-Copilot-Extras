@@ -377,6 +377,49 @@ public class CrewTests : IDisposable
     }
 
     [Fact]
+    public void WhoBecomesAnObserverHandsControlToAPilot()
+    {
+        var (cpt, fo, eng) = Three();
+        cpt.Crew.TakeAll();
+        Agree([cpt, fo, eng], p => p.Crew.FlightHolder == "cap");
+        cpt.Settings.Role = CrewRole.Observer;
+        cpt.Crew.RoleChanged(); cpt.Check.SeatChanged();
+        Agree([cpt, fo, eng], p => p.Crew.FlightHolder == "fo" && p.Crew.EngineHolder == "fo" && p.Crew.RoleOf("cap") == CrewRole.Observer);
+        Assert.False(cpt.Master.IsMaster); Assert.True(fo.Master.IsMaster);
+    }
+
+    [Fact]
+    public void AnObserverWhoMadeTheSessionIsToldToLetAPilotTakeControl()
+    {
+        var obs = Pc("obs", CrewRole.Observer);
+        obs.Crew.TakeAll();
+        var cpt = Pc("cpt");
+        Board(cpt, obs);
+        Wait(() => obs.Said.Any(s => s.Contains("still have control")));
+        Assert.True(obs.Crew.HasFlight);      // not pushed onto somebody whose aircraft is still elsewhere
+        cpt.Crew.TakeAll();
+        Agree([obs, cpt], p => p.Crew.FlightHolder == "cpt");
+    }
+
+    [Fact]
+    public void WhatAnObserverTouchesReachesNobody()
+    {
+        var (cpt, fo, eng) = Three();
+        var obs = Pc("obs", CrewRole.Observer);
+        Board(obs, cpt, fo, eng);
+        Agree([cpt, fo, eng], p => p.Crew.RoleOf("obs") == CrewRole.Observer);
+        Thread.Sleep(500);
+        obs[Pump] = 1; obs[Vor] = 1; obs[Thr] = 50; obs[Trim] = 7;
+        Thread.Sleep(600);
+        Assert.All(new[] { cpt, fo, eng }, p => Assert.Equal((0, 0, 0, 0), (p[Pump], p[Vor], p[Thr], p[Trim])));
+        obs.Crew.TakeAll(); obs.Crew.TakeEngine();
+        Assert.False(obs.Crew.HasFlight); Assert.False(obs.Crew.HasEngine);
+        // And they still see what the others do.
+        eng[Pump] = 1;
+        Wait(() => cpt[Pump] == 1 && fo[Pump] == 1 && obs[Pump] == 1);
+    }
+
+    [Fact]
     public void EveryPcAgreesOnWhoMayTalkToAtc()
     {
         var (cpt, fo, eng) = Three();

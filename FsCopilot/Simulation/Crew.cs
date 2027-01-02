@@ -37,7 +37,7 @@ public sealed class Crew : IDisposable
     private readonly Agreed<CrewAccess> _access;
     private string? _flight;
     private string? _lastEngine;
-    private bool _joined, _split;
+    private bool _joined, _split, _holds;
 
     /// <summary>Anything the window shows changed.</summary>
     public event Action? Changed;
@@ -95,6 +95,7 @@ public sealed class Crew : IDisposable
         "engineer" => CrewRole.Engineer,
         "navigator" => CrewRole.Navigator,
         "radio" => CrewRole.Radio,
+        "observer" => CrewRole.Observer,
         _ => CrewRole.Pilot
     };
 
@@ -121,7 +122,18 @@ public sealed class Crew : IDisposable
     private bool Alone { get { lock (_gate) return _live.Count == 0; } }
 
     /// <summary>The seat in the settings changed.</summary>
-    public void RoleChanged() => Update();
+    public void RoleChanged()
+    {
+        // An observer can't keep the controls: to a pilot who is already aboard. Not to one who joins later, whose
+        // aircraft may still be anywhere: that one takes them (see Update).
+        string? to = null;
+        lock (_gate)
+            if (Role == CrewRole.Observer && _flight == _self)
+                to = _live.Keys.Where(p => _roles.TryGetValue(p, out var r) && r == CrewRole.Pilot && (_access.Value.Of(p, r) & CrewArea.Yoke) != 0)
+                    .Order(StringComparer.Ordinal).FirstOrDefault();
+        if (to is not null) { Say($"You are an observer now: {Who(to)} has control."); _give(to); }
+        Update();
+    }
 
     // ---- who has what -----------------------------------------------------------------------
 
@@ -222,7 +234,7 @@ public sealed class Crew : IDisposable
     /// <summary>For everybody in this role who wasn't given their own.</summary>
     public void SetAccess(CrewRole role, CrewArea area, bool on)
     {
-        if (!MayEdit || role == CrewRole.Pilot) return;
+        if (!MayEdit || role is CrewRole.Pilot or CrewRole.Observer) return;
         Change(a => a.With(role, area, on));
         _settings.Access = Access with { People = CrewAccess.Usual.People };
         _settings.Save();
@@ -233,6 +245,7 @@ public sealed class Crew : IDisposable
     {
         if (!MayEdit || peer == _self) return;
         var role = RoleOf(peer);
+        if (role == CrewRole.Observer) return;
         Change(a => a.With(peer, role, area, on));
     }
 
@@ -259,6 +272,7 @@ public sealed class Crew : IDisposable
     public bool May(CrewArea area)
     {
         if (Has(_self, area)) return true;
+        if (Role == CrewRole.Observer) return Alone;      // not even what nobody else may
         lock (_gate) return !_live.Keys.Any(p => (_access.Value.Of(p, _roles.GetValueOrDefault(p, CrewRole.Pilot)) & area) != 0);
     }
 
@@ -267,6 +281,7 @@ public sealed class Crew : IDisposable
     {
         if (peer == _self) return May(area);
         if (Has(peer, area)) return true;
+        if (RoleOf(peer) == CrewRole.Observer) return false;
         return !Has(_self, area) && !Others.Any(o => o.Id != peer && Has(o.Id, area));
     }
 
@@ -278,6 +293,7 @@ public sealed class Crew : IDisposable
             if (_said.TryGetValue(area, out var at) && DateTime.UtcNow - at < SayAgain) return;
             _said[area] = DateTime.UtcNow;
         }
+        if (Role == CrewRole.Observer) { Say("You are an observer: what you work stays on your PC. Choose another role to help."); return; }
         Say($"{CrewAreas.Name(area)}: not one of your areas, so the others don't get it. The captain or the host can change that in the Crew tab.");
     }
 
@@ -374,9 +390,20 @@ public sealed class Crew : IDisposable
                 _lastEngine = engine;
             }
         }
+        bool holds;
+        lock (_gate)
+        {
+            var was = _holds;
+            _holds = Role == CrewRole.Observer && _flight == _self && _live.Count > 0;
+            holds = _holds && !was;
+        }
+        if (holds) Say("You are an observer, but you still have control. Let a pilot take it.");
         if (say is not null) Say(say == _self ? "You have the engines." : $"{Who(say)} has the engines.");
         Changed?.Invoke();
     }
+
+    /// <summary>Something everybody should hear and read, from the crew's other tools.</summary>
+    internal void Announce(string text) => Say(text);
 
     private void Say(string text)
     {
@@ -393,7 +420,7 @@ public sealed class Crew : IDisposable
     public void Dispose() => _d.Dispose();
 
     // The later change counts. Two at the same moment: the first id in order, on every PC.
-    private sealed class Agreed<T>(T value)
+    internal sealed class Agreed<T>(T value)
     {
         public T Value { get; private set; } = value;
         public int Turn { get; set; }

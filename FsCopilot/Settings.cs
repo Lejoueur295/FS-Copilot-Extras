@@ -89,7 +89,7 @@ public sealed class Settings : IDisposable
     public Simulation.CrewRole Role { get; set; }
     // What each role may work, as last set here. Null: the usual.
     public Simulation.CrewAccess? Access { get; set; }
-    // What the other PCs are told: "cpt", "fo", "engineer", "navigator" or "radio".
+    // What the other PCs are told: "cpt", "fo", "engineer", "navigator", "radio" or "observer".
     [JsonIgnore]
     public string Station => Role == Simulation.CrewRole.Pilot ? Seat == "fo" ? "fo" : "cpt" : Role.ToString().ToLowerInvariant();
 

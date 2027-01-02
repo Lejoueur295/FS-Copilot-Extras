@@ -77,6 +77,10 @@
             <CopyToPublishDirectory>Always</CopyToPublishDirectory>
         </Content>
         <!-- One file per aircraft for FsCopilotExtras, to be edited at any time: never inside the program. -->
+        <Content Include="..\Checklists\*.txt">
+            <Link>Checklists\%(Filename)%(Extension)</Link>
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </Content>
         <Content Include="..\Extras\*">
             <Link>Extras\%(Filename)%(Extension)</Link>
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

@@ -15,6 +15,7 @@ public partial class MainWindow
             CrewRole.Pilot => "Your side of the cockpit: sidestick and pedals, radio panel, cursor shape and the EFB's seat.",
             CrewRole.Engineer => "No stick. The engines, fuel, electrics and systems: see the Crew tab.",
             CrewRole.Navigator => "No stick. The navigation: see the Crew tab.",
+            CrewRole.Observer => "You see and hear everything, and nothing you touch reaches the others.",
             _ => "No stick. The radios: see the Crew tab."
         };
     }

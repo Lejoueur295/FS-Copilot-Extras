@@ -75,7 +75,7 @@ The full list is in the [Definitions](Definitions) folder. Is your aircraft miss
 ## A crew of three or more
 
 Everybody joins the same pilot, and picks what they are in the main window: **Pilot** (left or right seat), **Flight
-Engineer**, **Navigator** or **Radio Operator**.
+Engineer**, **Navigator**, **Radio Operator** or **Observer**.
 
 - **Areas.** Each role works its own part of the cockpit. The engineer has engines, fuel, electrics, air and hydraulics, and
   doors; the navigator the navigation; the radio operator the radios. Lights, displays and what fits nowhere are everybody's. A
@@ -84,9 +84,14 @@ Engineer**, **Navigator** or **Radio Operator**.
 - **ATC.** One person runs BeyondATC (or another ATC app) and switches on **ATC app on this PC** in the BATC tab. Everybody hears it and
   each other's calls, and talks to it with their own push-to-talk, one at a time. Pilots and the radio operator may talk; the Crew tab
   changes that. For this, that PC needs a virtual microphone: the one that comes with Steam, or a virtual cable.
+- **Observer.** Sees and hears everything. What they touch stays on their PC, they don't pause the others, and they can't talk to
+  ATC. On the crew intercom they can.
+- **Checklist** (Crew tab). One list for everybody, with who ticked what. Two come with the app; your own go in the folder
+  `Checklists` as a text file.
+- **Ready?** (Crew tab). Ask the crew before pushback, and you all hear it when the last one is ready. It doesn't hold anything back.
 - **FLIGHT, ENGINE and MASTER.** On some aircraft the flight controls and the engines can be with two people: the engineer takes
   ENGINE and has the throttles, the pilot keeps flying. MASTER takes both. In the list of who is aboard, **Give** hands them over.
-- So far: PMDG DC-6, Tu-154M, Boeing 727 (FSS), L-1011 (iniBuilds) and Latecoere 631. On other aircraft the throttles stay with the
+- So far: PMDG DC-6, Tu-154M, Yak-40, Boeing 707, Boeing 727 (FSS), L-1011 (iniBuilds) and Latecoere 631. On other aircraft the throttles stay with the
   pilot in control.
 
 ## For profile creators
