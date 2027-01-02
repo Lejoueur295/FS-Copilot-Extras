@@ -193,7 +193,7 @@ public sealed class WeightSync : IDisposable
 
     public void Dispose() => _d.Dispose();
 
-    private record HostWeights(double[] Pounds)
+    private record HostWeights(double[] Pounds) : IFromHost
     {
         public class Codec : IPacketCodec<HostWeights>
         {

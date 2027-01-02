@@ -9,7 +9,7 @@ using Network;
 public sealed class CrewCheck : IDisposable
 {
     // Raised by one for every build handed to the co-pilot.
-    public const int Build = 46;
+    public const int Build = 52;
 
     private readonly CompositeDisposable _d = new();
     private readonly INetwork _net;
@@ -68,8 +68,9 @@ public sealed class CrewCheck : IDisposable
         foreach (var (peer, h) in _others)
         {
             var name = _names.GetValueOrDefault(peer, peer);
-            if (h.Seat == MySeat && _settings.Role == CrewRole.Pilot)      // two flight engineers are fine
-                lines.Add($"You and {name} are both {(MySeat == "fo" ? "First Officer" : "Captain")}: one of you should change \"My role\".");
+            // Two flight engineers are fine, two captains aren't.
+            if (h.Seat == MySeat && _settings.Role == CrewPost.Pilot && !_net.IsPassenger && !_net.IsPassengerPeer(peer))
+                lines.Add($"You and {name} are both {(MySeat == "fo" ? "First Officer" : "Captain")}. One of you has to change seat.");
             if (h.Build < Build)
                 lines.Add($"{name} runs an older FS Copilot (build {h.Build}, yours is {Build}): they should install the latest copy.");
             else if (h.Build > Build)
@@ -85,7 +86,7 @@ public sealed class CrewCheck : IDisposable
     public void Dispose() => _d.Dispose();
 }
 
-public record CrewHello(string Peer, string Seat, int Build)
+public record CrewHello(string Peer, string Seat, int Build) : INotForPassengers
 {
     public class Codec : IPacketCodec<CrewHello>
     {

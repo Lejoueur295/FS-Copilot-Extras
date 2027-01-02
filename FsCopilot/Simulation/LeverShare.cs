@@ -33,12 +33,13 @@ public sealed class LeverShare(double travel)
     /// <summary>The lever in this aircraft. True: this pilot has just taken it.</summary>
     /// <param name="driven">The autothrottle moves the levers now.</param>
     /// <param name="may">False: this pilot's role doesn't work the engines, the lever goes back to where it's held.</param>
-    public bool Moved(double value, bool live, long now, bool driven = false, bool may = true)
+    public bool Moved(double value, bool live, long now, bool driven = false, bool may = true, bool passenger = false)
     {
         lock (_gate)
         {
             _here = value;
             _driven = driven;
+            if (passenger) return false;
             // Where the autothrottle puts it isn't where the hardware lever stands.
             if ((Mine || !live) && !driven) _own = value;
             if (Mine || !live || Held(value, now, driven ? _override : _same)) return false;

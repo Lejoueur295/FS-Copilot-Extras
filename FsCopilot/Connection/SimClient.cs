@@ -11,7 +11,7 @@ using Microsoft.FlightSimulator.SimConnect;
 
 public class SimClient : IDisposable
 {
-    public const string WasmVersion = "1.4.2";
+    public const string WasmVersion = "1.4.3";
 
     // One that can't be read is left out: an exception here would end every message from the bridge until a restart.
     internal static JsonElement ReadMessage(string? json)

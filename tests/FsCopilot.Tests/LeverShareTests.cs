@@ -143,6 +143,21 @@ public class LeverShareTests
         Assert.True(lever.Mine && lever.Hold() is null);
     }
 
+    [Fact]
+    public void APassengerNeverTakesTheLevers()
+    {
+        var l = new LeverShare(1);
+        l.Moved(0.2, false, 0);
+        l.Start(false, 0);
+        for (var t = 50; t < 3000; t += 50)
+        {
+            l.Heard(0.7, t);
+            Assert.False(l.Moved(t % 100 == 0 ? 0.0 : 1.0, true, t, driven: t > 1500, passenger: true));
+        }
+        Assert.False(l.Mine);
+        Assert.Equal(0.7, l.Hold());
+    }
+
     // The autothrottle was on from the start, at 0.77: that isn't where this pilot's own lever stands.
     [Fact]
     public void AHandNearWhereTheAutothrottleHadTheLeverCounts()

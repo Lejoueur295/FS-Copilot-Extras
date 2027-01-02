@@ -61,7 +61,7 @@ public class MasterSwitch : IDisposable
             .SelectMany(_ => _tookAlone ? Observable.Timer(ClaimLater) : Observable.Return(0L))
             .Where(_ => IsMaster)
             .Subscribe(_ => { _tookAlone = false; net.SendAll(new SetMaster(_peerId)); }));
-        _d.Add(net.Peers.Subscribe(p => _connected = p.Count(x => x.Connected)));
+        _d.Add(net.Peers.Subscribe(p => _connected = p.Count(x => x is { Connected: true, Passenger: false })));
         
         // Whether this sim flies the aircraft or follows is PositionAuthority's now: the position can come from a
         // PC other than the pilot in control's.
@@ -75,7 +75,7 @@ public class MasterSwitch : IDisposable
         var fenix = false;
         var others = 0;
         _d.Add(sim.Aircraft.Subscribe(a => fenix = FenixAirbusSupport.IsSupportedAircraft(a)));
-        _d.Add(net.Peers.Subscribe(p => others = p.Count(x => x.Connected)));
+        _d.Add(net.Peers.Subscribe(p => others = p.Count(x => x is { Connected: true, Passenger: false })));
         _d.Add(net.PeerLeft.Delay(TimeSpan.FromMilliseconds(500))
             .Where(_ => fenix && others == 0 && !IsMaster)
             .Subscribe(_ => TakeControl()));
@@ -105,6 +105,7 @@ public class MasterSwitch : IDisposable
 
     public void TakeControl()
     {
+        if (_net.IsPassenger && _connected > 0) return;
         if (!IsMaster)
         {
             _tookAlone = _connected == 0;
@@ -117,8 +118,8 @@ public class MasterSwitch : IDisposable
     /// <summary>What the key in the sim does. <see cref="Crew"/> puts its own rules before it.</summary>
     public Action Pressed { get; set; }
 
-    /// <summary>Hands control to another pilot, who needs to do nothing.</summary>
-    public void Give(string peer)
+    /// <summary>Hands control to another pilot, if this one has it. They need to do nothing.</summary>
+    public void GiveTo(string peer)
     {
         if (!IsMaster || peer == _peerId) return;
         _tookAlone = false;

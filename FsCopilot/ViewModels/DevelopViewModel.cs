@@ -345,15 +345,18 @@ public class DevelopViewModel : ReactiveObject, IDisposable
             var include = new ObservableCollection<Node>();
             var master = new ObservableCollection<Node>();
             var shared = new ObservableCollection<Node>();
+            var passenger = new ObservableCollection<Node>();
 
             foreach (var i in node.Include) include.Add(new(i.Path, new(PopulateTree(sim, i)), false));
             foreach (var def in node.Master) master.Add(new(sim, def));
             foreach (var def in node.Shared) shared.Add(new(sim, def));
+            foreach (var def in node.Passenger) passenger.Add(new(sim, def));
 
             var nodes = new List<Node>();
             if (include.Count > 0) nodes.Add(new("Include", include, true));
             if (master.Count > 0) nodes.Add(new("Master", master, true));
             if (shared.Count > 0) nodes.Add(new("Shared", shared, true));
+            if (passenger.Count > 0) nodes.Add(new("Passenger", passenger, true));
             return nodes.ToArray();
         }
     }

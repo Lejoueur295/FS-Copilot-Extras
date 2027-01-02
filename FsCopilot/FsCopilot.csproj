@@ -37,6 +37,8 @@
 
     <ItemGroup>
         <EmbeddedResource Include="Assets\connect.wav" />
+        <EmbeddedResource Include="Assets\avatar-parts.txt.gz" />
+        <EmbeddedResource Include="Assets\avatar-colors.txt" />
         <EmbeddedResource Include="Assets\disconnect.wav" />
     </ItemGroup>
 

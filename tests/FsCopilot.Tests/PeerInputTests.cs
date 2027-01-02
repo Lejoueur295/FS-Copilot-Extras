@@ -4,6 +4,7 @@ using System.Text;
 using FsCopilot.Connection;
 using FsCopilot.Simulation;
 
+[Collection("Definitions folder")]
 public class PeerInputTests
 {
     [Theory]

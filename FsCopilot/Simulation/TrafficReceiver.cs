@@ -502,6 +502,7 @@ public sealed class TrafficReceiver : IDisposable
 
     private void OnException(string call, SIMCONNECT_EXCEPTION ex, uint index)
     {
+        if (call.StartsWith("Walk ", StringComparison.Ordinal)) return;   // Walkaround's, same connection
         if (!call.StartsWith("Create ")) { Log.Warning("[Traffic] {Call}: {Exception} (index {Index})", call, ex, index); return; }
         if (!ushort.TryParse(call.AsSpan(7), NumberStyles.Integer, CultureInfo.InvariantCulture, out var objIndex)) return;
         if (!_byIndex.TryGetValue(objIndex, out var live)) return;

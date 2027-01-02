@@ -1071,7 +1071,7 @@ class Hook {
         /* FS Copilot: pointer (mousemove/mousedown/mouseup) bridge for DU style screens.
            Unlike the original implementation this runs for non-interactive instruments too,
            because displays like e.g. WasmInstrument panels never set isInteractive. */
-        const events = new HtmlEvents(instrument, screen);
+        const events = this._events = new HtmlEvents(instrument, screen);
         events.capturePointer = isShared();
 
         const pointer = new RemotePointer(instrument);
@@ -1183,7 +1183,8 @@ class Hook {
                 if (this._pointerMode || this._wasm) {
                     // Draw the arrow only: a stray move must not reach a display mid-press.
                     if (msg.event === 'mousemove' && (this._glass || isShared()) && matches(msg.instrument)) {
-                        pointer.update(msg.from || 'Co-pilot', msg.x, msg.y, msg.event);
+                        if (this._pointer && this._pointer.follow(msg.x, msg.y)) pointer.hide();
+                        else pointer.update(msg.from || 'Co-pilot', msg.x, msg.y, msg.event);
                     }
                     return;
                 }
@@ -1708,7 +1709,7 @@ class Hook {
             // One pointer instrument per document, the first to opt in wins, but any number of displays the
             // aircraft draws itself, which PMDG puts four or five to a page.
             if (first && first.key !== this.key && !this._wasm && !first.isWasm()) {
-                console.warn('[FsCopilot] [Hook] Pointer already owned by ' + this._pointer.key +
+                console.warn('[FsCopilot] [Hook] Pointer already owned by ' + first.key +
                     '; ' + this.key + ' stays in events mode');
                 return;
             }
@@ -1717,6 +1718,7 @@ class Hook {
                 if (!first) window.fscPointer = this._pointer;
                 (window.fscPointers || (window.fscPointers = [])).push(this._pointer);
                 if (this._wasm) this._pointer.useWasm(this._wasm);
+                if (this._wasm) this._pointer.onHeld((ev) => this._events._onMouseMove(ev));
                 const ini = this._glass && !this._wasm;     // the iniBuilds cursors, not another aircraft's
                 this._pointer.onCapture((m) => {
                     this._pointerAt = Date.now();

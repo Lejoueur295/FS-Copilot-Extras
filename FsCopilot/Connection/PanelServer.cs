@@ -583,6 +583,9 @@ public sealed class PanelServer : IDisposable
             if (d.Page != null) w.WriteString("page", d.Page);
             w.WriteBoolean("hover", d.Hover);
             w.WriteBoolean("clicks", d.Clicks);
+            if (d.Follow) w.WriteBoolean("follow", true);
+            if (d.Captain != null) w.WriteString("cpt", d.Captain);
+            if (d.FirstOfficer != null) w.WriteString("fo", d.FirstOfficer);
             w.WriteEndObject();
         }
         w.WriteEndObject();
@@ -681,7 +684,8 @@ public sealed class PanelServer : IDisposable
     private string StateJson() => Json(w =>
     {
         w.WriteString("t", "state");
-        w.WriteString("sync", _syncState);
+        // Test mode plays the other pilot, so the displays must think there is one.
+        w.WriteString("sync", Environment.GetEnvironmentVariable("FSC_LOOPBACK") == "1" ? "live" : _syncState);
         w.WriteString("role", _isMaster ? "master" : "slave");
         w.WriteBoolean("mine", _mine);
     });
