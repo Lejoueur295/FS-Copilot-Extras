@@ -94,6 +94,15 @@ static class App
     {
         using var one = new Mutex(true, "A350Keys.single", out bool first);
         if (!first) { Console.WriteLine("A350Keys is already running."); return; }
+        // Started by FS Copilot: close with it, also when it crashed. Left running, it keeps this program in use and the next
+        // update can't replace it.
+        int at = Array.IndexOf(args, "--parent");
+        if (at >= 0 && at + 1 < args.Length && int.TryParse(args[at + 1], out var pid))
+        {
+            System.Diagnostics.Process app;
+            try { app = System.Diagnostics.Process.GetProcessById(pid); } catch (ArgumentException) { return; }
+            new Thread(() => { app.WaitForExit(); Log("FS Copilot closed"); Environment.Exit(0); }) { IsBackground = true, Name = "parent" }.Start();
+        }
         bool test = args.Contains("--test");
         Console.Title = "A350 Keys";
         Log($"A350 Keys started, build {Build}, {DateTime.Now:yyyy-MM-dd}" + (test ? " (TEST, no simulator)" : ""));
