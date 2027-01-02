@@ -111,7 +111,9 @@ internal sealed class CrewPc : IDisposable
         Crew = new Crew(Net, Settings, Master);
         Crew.Said += Said.Enqueue;
         Check = new CrewCheck(Net, Settings, id);
-        App = new Coordinator(_sim, Net, Master, Bare<PanelServer>(), Bare<EnvironmentSync>(), Bare<PositionAuthority>(), Settings, new BehaviorControlOverrideState(), Crew);
+        var env = Bare<EnvironmentSync>();
+        Field(env, "_hasAircraft").SetValue(env, true);      // loaded long ago
+        App = new Coordinator(_sim, Net, Master, Bare<PanelServer>(), env, Bare<PositionAuthority>(), Settings, new BehaviorControlOverrideState(), Crew);
         App.Load(profile);
     }
 
