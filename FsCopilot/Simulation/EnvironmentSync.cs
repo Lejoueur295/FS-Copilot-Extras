@@ -55,6 +55,7 @@ public class EnvironmentSync : IDisposable
     private DateTime _aircraftLoadedAt = DateTime.MinValue;
     private PauseState? _lastRemotePause;
     private bool _pauseIgnoredLogged;
+    private readonly PauseWatch _pauseWatch;
     private IDisposable? _pendingCorrection;
     private int _consecutiveCorrections;
     private bool _initialTimePending;
@@ -88,6 +89,7 @@ public class EnvironmentSync : IDisposable
         net.RegisterPacket<TimeState, TimeState.Codec>();
         net.RegisterPacket<TimeRequest, TimeRequest.Codec>();
         net.RegisterPacket<PauseState, PauseState.Codec>();
+        _d.Add(_pauseWatch = new(VerifyDelay, PauseAgain, PauseIgnored, Scheduler.Default));
 
         _d.Add(sim.Stream("A:ZULU TIME", "Seconds").Subscribe(v => _zuluSeconds = Convert.ToDouble(v)));
         _d.Add(sim.Stream("A:ZULU DAY OF YEAR", "Number").Subscribe(v => _dayOfYear = Convert.ToDouble(v)));
@@ -114,18 +116,18 @@ public class EnvironmentSync : IDisposable
         PeersChanged = peersChanged;
         // A peer that left on purpose says so (PeerLeft); one that vanished does not. Only the
         // second is a lost connection worth pausing the sim for.
-        _d.Add(net.PeerLeft.Subscribe(_ => _peerLeftAt = DateTime.UtcNow));
+        _d.Add(net.PeerLeft.Where(id => !net.IsPassengerPeer(id)).Subscribe(_ => _peerLeftAt = DateTime.UtcNow));
 
         // Connected peers only: a direct link shows up while still handshaking, and counting it
         // would announce a session that may never form, then a "lost connection" when it fails.
         _d.Add(net.Peers
-            .Select(p => p.Count(peer => peer.Connected))
+            .Select(p => (All: p.Count(x => x.Connected), Pilots: p.Count(x => x is { Connected: true, Passenger: false })))
             .DistinctUntilChanged()
-            .Scan((Prev: 0, Curr: 0), (s, c) => (s.Curr, c))
+            .Scan((Prev: (All: 0, Pilots: 0), Curr: (All: 0, Pilots: 0)), (s, c) => (s.Curr, c))
             .Subscribe(x =>
             {
                 OnPeersChanged(x.Prev, x.Curr);
-                peersChanged.OnNext(x.Curr);
+                peersChanged.OnNext(x.Curr.All);
             }));
 
         // Host: periodic parity broadcast. Joiners compare against their own clock on receipt.
@@ -216,18 +218,19 @@ public class EnvironmentSync : IDisposable
     internal static bool PausesWhenLost(bool hasAircraft, bool onGround, bool flightEnded, bool paused) =>
         hasAircraft && !onGround && !flightEnded && !paused;
 
-    private void OnPeersChanged(int prev, int curr)
+    // Passengers get the state like a pilot would, but one that goes never pauses the sim.
+    private void OnPeersChanged((int All, int Pilots) prev, (int All, int Pilots) curr)
     {
-        _peerCount = curr;
+        _peerCount = curr.All;
 
-        if (curr > prev)
+        if (curr.All > prev.All)
         {
             _leaving = false;
             if (_isHost) Write(SyncLevel.Info, "Peer connected, sending sim state to clients");
             else Write(SyncLevel.Info, "Connected, requesting sim state from host");
             AnnounceReady("peer connected");
         }
-        else if (curr == 0 && prev > 0)
+        else if (curr.Pilots == 0 && prev.Pilots > 0)
         {
             if (_leaving)
             {
@@ -413,6 +416,7 @@ public class EnvironmentSync : IDisposable
             : (flags & PauseActive) != 0 ? PauseReason.ActivePause
             : PauseReason.None;
         var paused = reason != PauseReason.None;
+        _pauseWatch.Is(paused);
         bool changed;
         lock (_lock)
         {
@@ -479,28 +483,69 @@ public class EnvironmentSync : IDisposable
         _sim.Trigger("PAUSE_SET", value);
         _sim.Execute($"{value} (>K:PAUSE_SET)");
 
-        _d.Add(Observable.Timer(VerifyDelay).Subscribe(_ =>
-        {
-            if (_paused == pause) return;
-            Serilog.Log.Warning("[EnvSync] PAUSE_SET {Value} did not take, trying {Event}", value, pause ? "PAUSE_ON" : "PAUSE_OFF");
-            lock (_lock)
-            {
-                _pauseEcho = pause;
-                _pauseEchoAt = DateTime.UtcNow;
-            }
-            var evt = pause ? "PAUSE_ON" : "PAUSE_OFF";
-            _sim.Trigger(evt);
-            _sim.Execute($"(>K:{evt})");
+        _pauseWatch.Want(pause, _paused);
+    }
 
-            _d.Add(Observable.Timer(VerifyDelay).Subscribe(_ =>
+    private void PauseAgain(bool pause)
+    {
+        var evt = pause ? "PAUSE_ON" : "PAUSE_OFF";
+        Serilog.Log.Warning("[EnvSync] PAUSE_SET {Value} did not take, trying {Event}", pause ? 1 : 0, evt);
+        lock (_lock)
+        {
+            _pauseEcho = pause;
+            _pauseEchoAt = DateTime.UtcNow;
+        }
+        _sim.Trigger(evt);
+        _sim.Execute($"(>K:{evt})");
+    }
+
+    private void PauseIgnored(bool pause)
+    {
+        if (_pauseIgnoredLogged) return;
+        _pauseIgnoredLogged = true;
+        Write(SyncLevel.Warning, pause
+            ? "MSFS did not pause when the other pilot paused. Pause manually; pause sync may not work in this sim version."
+            : "MSFS did not resume when the other pilot resumed. Resume manually.");
+    }
+
+    /// <summary>Did the sim do it? Only the newest wish counts, and it's over once the sim got there: the other pilot may
+    /// be out of the menu again before the check, and pausing once more then would freeze this sim for nothing.</summary>
+    internal sealed class PauseWatch(TimeSpan delay, Action<bool> again, Action<bool> ignored, IScheduler scheduler) : IDisposable
+    {
+        private readonly object _gate = new();
+        private readonly SerialDisposable _timer = new();
+        private bool? _want;
+        private bool _is;
+
+        public void Want(bool pause, bool now)
+        {
+            lock (_gate)
             {
-                if (_paused == pause || _pauseIgnoredLogged) return;
-                _pauseIgnoredLogged = true;
-                Write(SyncLevel.Warning, pause
-                    ? "MSFS did not pause when the other pilot paused. Pause manually; pause sync may not work in this sim version."
-                    : "MSFS did not resume when the other pilot resumed. Resume manually.");
-            }));
-        }));
+                _want = pause;
+                _is = now;
+                _timer.Disposable = Observable.Timer(delay, scheduler).Subscribe(_ =>
+                {
+                    if (!Missing(pause)) return;
+                    again(pause);
+                    lock (_gate)
+                        if (_want == pause)
+                            _timer.Disposable = Observable.Timer(delay, scheduler).Subscribe(_ => { if (Missing(pause)) ignored(pause); });
+                });
+            }
+        }
+
+        public void Is(bool paused)
+        {
+            lock (_gate)
+            {
+                _is = paused;
+                if (_want == paused) _want = null;
+            }
+        }
+
+        private bool Missing(bool pause) { lock (_gate) return _want == pause && _is != pause; }
+
+        public void Dispose() => _timer.Dispose();
     }
 
     private enum PauseReason : byte { None, Pause, ActivePause, Menu }
@@ -550,7 +595,7 @@ public class EnvironmentSync : IDisposable
 
     public record SyncLogEntry(DateTime Time, SyncLevel Level, string Message, bool Announce);
 
-    private record TimeState(long ZuluTicks, bool Paused)
+    private record TimeState(long ZuluTicks, bool Paused) : IFromHost
     {
         public class Codec : IPacketCodec<TimeState>
         {
@@ -572,7 +617,7 @@ public class EnvironmentSync : IDisposable
         }
     }
 
-    private record TimeRequest(byte Reserved)
+    private record TimeRequest(byte Reserved) : IFromPassenger
     {
         public class Codec : IPacketCodec<TimeRequest>
         {

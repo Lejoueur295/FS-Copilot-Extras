@@ -37,7 +37,7 @@
     },
     {
       "path": "html_ui/FsCopilot/hook.js",
-      "size": 89872,
+      "size": 90082,
       "date": 134431400405682112
     },
     {
@@ -52,7 +52,7 @@
     },
     {
       "path": "html_ui/FsCopilot/pointer.js",
-      "size": 49797,
+      "size": 53040,
       "date": 134431365218456901
     },
     {
@@ -67,7 +67,7 @@
     },
     {
       "path": "modules/FsCopilot.wasm",
-      "size": 389219,
+      "size": 389563,
       "date": 134430593929014826
     }
   ]

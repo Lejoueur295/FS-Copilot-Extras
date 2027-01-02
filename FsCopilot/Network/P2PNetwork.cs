@@ -21,8 +21,7 @@ public sealed class P2PNetwork : INetwork, IDisposable
     private readonly EventBasedNetListener _netListener = new();
     private readonly ConcurrentDictionary<Type, object> _streams = new();
     private readonly Subject<Unit> _publish = new();
-    private readonly Codecs _codecs = new Codecs()
-            .Add<PeerTags, PeerTags.Codec>();
+    private readonly Codecs _codecs;
     
     private readonly ConcurrentDictionary<string, string> _peerNames = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, TaskCompletionSource<ConnectionResult>> _connectWaiters = new(StringComparer.Ordinal);
@@ -47,10 +46,12 @@ public sealed class P2PNetwork : INetwork, IDisposable
 
     public IObservable<string> PeerLeft => _peerLeft;
 
-    public P2PNetwork(string host, string peerId, string name, bool autoConnect = true) : this(host, peerId, name, autoConnect, false) { }
+    public P2PNetwork(string host, string peerId, string name, bool autoConnect = true, SessionKeys? keys = null) :
+        this(host, peerId, name, autoConnect, false, keys) { }
 
-    internal P2PNetwork(string host, string peerId, string name, bool autoConnect, bool localOnly)
+    internal P2PNetwork(string host, string peerId, string name, bool autoConnect, bool localOnly, SessionKeys? keys = null)
     {
+        _codecs = new Codecs(keys).Add<PeerTags, PeerTags.Codec>();
         _host = host;
         _peerId = peerId;
         _selfName = name;
@@ -277,7 +278,8 @@ public sealed class P2PNetwork : INetwork, IDisposable
 
         if (!string.IsNullOrEmpty(peerId) && _connectWaiters.TryGetValue(peerId, out var tcs))
             tcs.TrySetResult(ConnectionResult.Success);
-        
+        if (_codecs.Sealed) return;   // CrewNetwork says who is on board, once they're in
+
         var peers = new List<NetPeer>();
         _net.GetPeersNonAlloc(peers, ConnectionState.Any);
 
@@ -369,7 +371,7 @@ public sealed class P2PNetwork : INetwork, IDisposable
         var packet = _codecs.Decode(reader);
         if (packet == null)
         {
-            Log.Error("[Peer2Peer] An error occurred while decoding message {Data}", reader.RawData);
+            if (!_codecs.Sealed) Log.Error("[Peer2Peer] An error occurred while decoding message {Data}", reader.RawData);
             return;
         }
 
@@ -413,7 +415,7 @@ public sealed class P2PNetwork : INetwork, IDisposable
         foreach (var tag in tags.Peers)
         {
             if (tag.PeerId == _peerId) continue;
-            _peerNames.AddOrUpdate(tag.PeerId, tag.Name, (_, _) => tag.Name);
+            _peerNames.AddOrUpdate(tag.PeerId, tag.Name, (_, was) => tag.Name.Length > 0 ? tag.Name : was);
             
             // A peer's tag is set just after the poll thread creates it, so it can still be null here;
             // a throw on this pool thread would end the process.

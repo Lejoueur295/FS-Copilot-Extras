@@ -48,7 +48,7 @@ public class SessionTests
         var env = Bare<EnvironmentSync>(("_log", new ReplaySubject<EnvironmentSync.SyncLogEntry>(50)),
             ("_peerLeftAt", onPurpose ? DateTime.UtcNow : DateTime.MinValue));
         Assert.False(env.IsHost);
-        Call(env, "OnPeersChanged", 1, 0);
+        Call(env, "OnPeersChanged", (1, 1), (0, 0));
         Assert.Equal(host, env.IsHost);
     }
 

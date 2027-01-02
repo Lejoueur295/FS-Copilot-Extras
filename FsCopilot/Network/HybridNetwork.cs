@@ -1,6 +1,7 @@
 namespace FsCopilot.Network;
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reactive.Linq;
@@ -11,10 +12,7 @@ public sealed class HybridNetwork : INetwork, IDisposable
 {
     private readonly CancellationTokenSource _cts = new();
     private CancellationTokenSource _session = new();      // ends with Disconnect
-    private readonly Lock _introduce = new();
-    private HashSet<(string, Peer.TransportKind)> _linked = [];
     private readonly string _peerId;
-    private readonly string _name;
     private static readonly TimeSpan DirectAttemptTimeout = TimeSpan.FromSeconds(4);
 
     private readonly P2PNetwork _p2p;
@@ -37,13 +35,12 @@ public sealed class HybridNetwork : INetwork, IDisposable
     /// path is never exercised. Both instances need it - a direct link forms as soon as either
     /// side asks the STUN server for an introduction.
     /// </param>
-    public HybridNetwork(string host, string peerId, string name, bool direct = true)
+    public HybridNetwork(string host, string peerId, string name, bool direct = true, SessionKeys? keys = null)
     {
         _peerId = peerId;
-        _name = name;
         _direct = direct;
-        _p2p = new(host, peerId, name, false);
-        _relay = new(host, peerId, name, false);
+        _p2p = new(host, peerId, name, false, keys);
+        _relay = new(host, peerId, name, false, keys);
         if (!direct) Log.Warning("[Hybrid] Direct links disabled; every peer goes through the relay at {Host}", host);
 
         // Merge peers from both networks. Prefer connected, then Direct, if both exist
@@ -56,7 +53,6 @@ public sealed class HybridNetwork : INetwork, IDisposable
             .RefCount();
         
         Stream<PeerTags>().Subscribe(OnPeerTags, _cts.Token);
-        Peers.Subscribe(Introduce, _cts.Token);
     }
 
     public void Dispose()
@@ -156,32 +152,29 @@ public sealed class HybridNetwork : INetwork, IDisposable
         return dict.Values.ToArray();
     }
 
-    // Each transport tells its own pilots about its own pilots. With one linked directly and one through the relay, those two
-    // never heard of each other: when one is new or changes route (the relay first, then directly), everybody gets the whole list.
-    private void Introduce(ICollection<Peer> peers)
-    {
-        var now = peers.Where(p => p.Connected).ToArray();
-        lock (_introduce)
-        {
-            var news = now.Any(p => !_linked.Contains((p.PeerId, p.Transport)));
-            _linked = now.Select(p => (p.PeerId, p.Transport)).ToHashSet();
-            if (!news || !Mixed(now)) return;
-        }
-        SendAll(new PeerTags([new(_peerId, _name), .. now.Select(p => new PeerTags.Tag(p.PeerId, p.Name))]), Delivery.Reliable);
-    }
-
-    // Only then does a transport leave somebody out.
-    internal static bool Mixed(IReadOnlyCollection<Peer> peers) => peers.Select(p => p.Transport).Distinct().Count() > 1;
-
     private void OnPeerTags(PeerTags tags)
     {
         var peerIds = tags.Peers
             .Select(t => t.PeerId)
             .Where(id => id != _peerId)
             .Distinct(StringComparer.Ordinal)
+            .Where(WorthATry)
             .ToArray();
+        if (peerIds.Length == 0) return;
 
         _ = ConnectBurstAsync(peerIds);
+    }
+
+    // Who is on board is said at every change: one linked already gets another chance for a direct link now and then.
+    private static readonly TimeSpan TryAgain = TimeSpan.FromSeconds(20);
+    private readonly ConcurrentDictionary<string, DateTime> _tried = new(StringComparer.Ordinal);
+
+    private bool WorthATry(string id)
+    {
+        var now = DateTime.UtcNow;
+        if ((_relay.IsLinked(id) || _p2p.Reached().Contains(id)) && _tried.TryGetValue(id, out var last) && now - last < TryAgain) return false;
+        _tried[id] = now;
+        return true;
     }
 
     private async Task ConnectBurstAsync(string[] peerIds)

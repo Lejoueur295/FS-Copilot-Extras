@@ -34,9 +34,7 @@ public sealed class DirectNetwork : INetwork, IDisposable
     private readonly CancellationTokenSource _cts = new();
     private readonly EventBasedNetListener _listener = new();
     private readonly NetManager _net;
-    private readonly Codecs _codecs = new Codecs()
-        .Add<PeerTags, PeerTags.Codec>()
-        .Add<PeerAddresses, PeerAddresses.Codec>();
+    private readonly Codecs _codecs;
     private readonly ConcurrentDictionary<Type, object> _streams = new();
     private readonly ConcurrentDictionary<string, string> _names = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, TaskCompletionSource<ConnectionResult>> _waiters = new(StringComparer.Ordinal);
@@ -61,8 +59,11 @@ public sealed class DirectNetwork : INetwork, IDisposable
 
     public IObservable<string> PeerLeft => _peerLeft;
 
-    public DirectNetwork(string peerId, string name, int port, string bind)
+    public DirectNetwork(string peerId, string name, int port, string bind, SessionKeys? keys = null)
     {
+        _codecs = new Codecs(keys, clearTags: true)
+            .Add<PeerTags, PeerTags.Codec>()
+            .Add<PeerAddresses, PeerAddresses.Codec>();
         _peerId = peerId;
         _selfName = name;
         _configuredPort = port;
@@ -134,18 +135,37 @@ public sealed class DirectNetwork : INetwork, IDisposable
         {
             try
             {
-                var addresses = BuildAddressList();
-                if (addresses.Entries.Length > 0)
-                {
-                    foreach (var peer in ConnectedPeers())
-                        SendAddresses(peer, addresses);
-                }
-
+                Gossip();
                 await Task.Delay(GossipInterval, ct);
             }
             catch (OperationCanceledException) { /* normal */ }
             catch (Exception e) { Log.Error(e, "[Direct] Gossip error"); }
         }
+    }
+
+    /// <summary>Who is on board. The others' addresses go to nobody. Null: everyone linked.</summary>
+    internal Func<string, bool>? OnBoard { get; set; }
+
+    internal void Gossip()
+    {
+        var addresses = BuildAddressList();
+        if (addresses.Entries.Length == 0) return;
+        foreach (var peer in ConnectedPeers()) SendAddresses(peer, addresses);
+    }
+
+    /// <summary>The peer ID behind an address we're linked to, once it said so.</summary>
+    internal async Task<string?> IdAt(string target, CancellationToken ct)
+    {
+        try
+        {
+            if (await Resolve(target.Trim(), ct).ConfigureAwait(false) is not { } at) return null;
+            while (true)
+            {
+                if (ConnectedPeers().FirstOrDefault(p => p.Address.Equals(at.Address) && p.Port == at.Port)?.Tag is string id && IsPeerId(id)) return id;
+                await Task.Delay(50, ct).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException) { return null; }
     }
 
     public void Dispose()
@@ -320,9 +340,12 @@ public sealed class DirectNetwork : INetwork, IDisposable
         try
         {
             var peer = _net.Connect(endpoint, $"{_peerId}|{_codecs.Schema}");
-            if (peer is null) return ConnectionResult.Failed;
-
-            peer.Tag = key;
+            // Both dialled at once. Theirs is on its way in (null), or up and named already.
+            if (peer is not null)
+            {
+                if (peer.Tag is not string) peer.Tag = key;
+                if (peer.ConnectionState == ConnectionState.Connected) waiter.TrySetResult(ConnectionResult.Success);
+            }
             Log.Information("[Direct] DIAL {Peer}", key);
 
             using var reg = ct.Register(
@@ -430,7 +453,7 @@ public sealed class DirectNetwork : INetwork, IDisposable
         foreach (var peer in peers)
         {
             if (ReferenceEquals(peer, exclude)) continue;
-            if (peer.Tag is not string id || id == _peerId || !IsPeerId(id)) continue;
+            if (peer.Tag is not string id || id == _peerId || !IsPeerId(id) || OnBoard?.Invoke(id) == false) continue;
 
             entries.Add(new PeerAddresses.Entry(id, new IPEndPoint(peer.Address, peer.Port).ToString()));
         }
@@ -452,7 +475,7 @@ public sealed class DirectNetwork : INetwork, IDisposable
 
     private void AnnouncePeer(NetPeer newcomer)
     {
-        if (newcomer.Tag is not string id || !IsPeerId(id)) return;
+        if (newcomer.Tag is not string id || !IsPeerId(id) || OnBoard?.Invoke(id) == false) return;
 
         var entry = new PeerAddresses.Entry(id, new IPEndPoint(newcomer.Address, newcomer.Port).ToString());
         var address = new PeerAddresses([entry]);
@@ -550,7 +573,7 @@ public sealed class DirectNetwork : INetwork, IDisposable
 
     private void SendTags(NetPeer peer)
     {
-        var data = _codecs.Encode(new PeerTags([new PeerTags.Tag(_peerId, _selfName)]));
+        var data = _codecs.Encode(new PeerTags([new PeerTags.Tag(_peerId, _selfName)]), null, clear: true);
         if (data.Length == 0) return;
         peer.Send(data, Transport.SessionChannel, DeliveryMethod.ReliableOrdered);
     }
@@ -560,7 +583,7 @@ public sealed class DirectNetwork : INetwork, IDisposable
         var packet = _codecs.Decode(reader);
         if (packet is null)
         {
-            Log.Error("[Direct] An error occurred while decoding message");
+            if (!_codecs.Sealed) Log.Error("[Direct] An error occurred while decoding message");
             return;
         }
 
@@ -576,7 +599,7 @@ public sealed class DirectNetwork : INetwork, IDisposable
         foreach (var tag in tags.Peers)
         {
             if (tag.PeerId == _peerId) continue;
-            _names.AddOrUpdate(tag.PeerId, tag.Name, (_, _) => tag.Name);
+            _names.AddOrUpdate(tag.PeerId, tag.Name, (_, was) => tag.Name.Length > 0 ? tag.Name : was);
         }
 
         // Replace the temporary endpoint tag with the real peer id (both directions).

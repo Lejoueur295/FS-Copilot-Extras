@@ -10,6 +10,8 @@ public sealed class ConnectionItem(string peerId) : ReactiveObject
     private float _packetLoss;
     private bool _isDirect;
     private bool _hasSeparatorAfter;
+    private bool _isPassenger;
+    private bool _showCode = true;
 
     /// <summary>When the row first appeared, and whether its arrival has been announced.</summary>
     public DateTime FirstSeen { get; } = DateTime.UtcNow;
@@ -20,10 +22,15 @@ public sealed class ConnectionItem(string peerId) : ReactiveObject
     public int Ping { get => _ping; private set => this.RaiseAndSetIfChanged(ref _ping, value); }
     public float PacketLoss { get => _packetLoss; private set => this.RaiseAndSetIfChanged(ref _packetLoss, value); }
     public bool IsDirect { get => _isDirect; private set => this.RaiseAndSetIfChanged(ref _isDirect, value); }
+    public bool IsPassenger { get => _isPassenger; private set => this.RaiseAndSetIfChanged(ref _isPassenger, value); }
+    /// <summary>Off for a passenger: the pilots' codes are what would let them join as a pilot.</summary>
+    public bool ShowCode { get => _showCode; private set => this.RaiseAndSetIfChanged(ref _showCode, value); }
     public bool HasSeparatorAfter { get => _hasSeparatorAfter; set => this.RaiseAndSetIfChanged(ref _hasSeparatorAfter, value); }
 
-    public void Update(string name, int ping, float packetLoss, bool isDirect)
+    public void Update(string name, int ping, float packetLoss, bool isDirect, bool isPassenger = false, bool showCode = true)
     {
+        IsPassenger = isPassenger;
+        ShowCode = showCode;
         Name = name;
         Ping = ping;
         PacketLoss = packetLoss;
@@ -48,7 +55,7 @@ public sealed class ConnectionItem(string peerId) : ReactiveObject
     /// quarter second, and a changing name is re-read while the row has focus.
     /// </summary>
     public string Description =>
-        $"{Name}, {MainViewModel.Spell(PeerId)}, {(IsDirect ? "direct" : "relay")}, {Quality}";
+        $"{Name}, {(IsPassenger ? "passenger, " : "")}{(ShowCode ? MainViewModel.Spell(PeerId) + ", " : "")}{(IsDirect ? "direct" : "relay")}, {Quality}";
 
     /// <summary>The figures, read as the row's description.</summary>
     public string Details => $"Ping {Ping} ms, loss {PacketLoss:F1}%";

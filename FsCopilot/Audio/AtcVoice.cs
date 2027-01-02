@@ -556,7 +556,7 @@ public sealed class AtcVoice : IDisposable
 }
 
 // 20 ms of a pilot's voice for the ATC app on the other PC.
-public record VoiceFrame(string From, uint Seq, byte[] Opus)
+public record VoiceFrame(string From, uint Seq, byte[] Opus) : INotForPassengers
 {
     public class Codec : IPacketCodec<VoiceFrame>
     {

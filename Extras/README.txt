@@ -91,6 +91,12 @@ WHAT YOU CAN PUT IN IT (leave out what the aircraft doesn't have)
                      where it is told: the other pilot's click would then press what is under your mouse. To find out: rest
                      your mouse on one button of the display while the other pilot clicks another one.
       hover:         no: don't tell the display that a mouse came onto it before a click. Only if clicks land wrong.
+      follow:        yes: the display's own cursor goes where the other pilot's mouse is, not only when they click.
+                     For displays with a cursor of their own. While you move your mouse there it stays yours, and
+                     the other pilot is the arrow. Both PCs need a version with this.
+      captain:, first_officer:   the lights that say whose cursor is on this display: L:NAME. In a session a mouse
+                     then only works there when the light of its pilot's side ("My seat") is on; the other pilot is
+                     the arrow. Only one of the two for a display that belongs to one side.
                      The first line that fits a display counts. Keys on the pedestal go by the profile, as always.
                      "ignore: WasmInstrument" in the profile can stay: the displays named here are shared all the same.
                      Tried on a PMDG 777 with nothing but "wasm: yes". The FYCYC C919 is one that needs clicks: no.
