@@ -13,6 +13,10 @@ internal sealed partial class CockpitCode
     public readonly List<(string Name, double? Value)> Writes = [];
     private readonly string[] _tokens;
 
+    private double? _left;
+    /// <summary>What it works out to, for code that only calculates.</summary>
+    public double? Result() => Run("") ? _left : null;
+
     public CockpitCode(string code) => _tokens = Token().Matches(code).Select(m => m.Value).ToArray();
 
     [GeneratedRegex(@"\([^()]*\)|'[^']*'|if\{|els\{|\}|[^\s(){}']+|[{]", RegexOptions.IgnoreCase)]
@@ -21,7 +25,7 @@ internal sealed partial class CockpitCode
     /// <summary>False: there was something in it that isn't known here, and what was written may not be right.</summary>
     public bool Run(string mouse)
     {
-        Writes.Clear();
+        Writes.Clear(); _left = null;
         var stack = new Stack<object>();
         var kept = new Dictionary<string, object>();
         double Num() => stack.TryPop(out var v) && v is double d ? d : 0;
@@ -104,6 +108,7 @@ internal sealed partial class CockpitCode
                 default: return false;
             }
         }
+        _left = stack.TryPeek(out var last) && last is double d2 ? d2 : null;
         return true;
     }
 

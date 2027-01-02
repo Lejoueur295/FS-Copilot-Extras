@@ -13,7 +13,7 @@ using System.Xml.Linq;
 /// </summary>
 internal sealed partial class ProfileDraft
 {
-    internal enum How { Own, Also, Steps, Press, Event, Sim, Unsure }
+    internal enum How { Own, Also, Steps, Press, Event, Sim, Unsure, Tried, Seen }
     internal sealed record Control(string Id, string Get, string? Set, How Way, string Tip);
 
     public readonly List<Control> Controls = [];
@@ -22,206 +22,53 @@ internal sealed partial class ProfileDraft
     public readonly List<(string Id, string Tip, string Why)> Left = [];
     /// <summary>Building blocks the cockpit uses that are in none of the folders: another package has them.</summary>
     public readonly SortedSet<string> Missing = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Variables that move something without a click on it: doors, seats, a lever worked by the keyboard, and every needle too.</summary>
+    public readonly SortedDictionary<string, string> Moving = new(StringComparer.OrdinalIgnoreCase);
     public int Clickable { get; private set; }
     /// <summary>Every name the clickable things have to do with.</summary>
     internal readonly HashSet<string> Mentioned = new(StringComparer.OrdinalIgnoreCase);
 
-    private sealed class Part(string id)
-    {
-        public readonly string Id = id;
-        public string Tip = "";
-        public readonly List<string> Shows = [];       // variables that hold its position
-        public readonly List<string> Clicks = [];      // code of the mouse
-        public readonly List<string> Sets = [];        // variables a standard template writes by itself
-        public readonly List<string> Blocks = [];      // templates of the simulator that can be clicked
-        public readonly Dictionary<string, string> Units = new(StringComparer.OrdinalIgnoreCase);
-        public string Mouse = "";                      // the clicks it takes, when it says so
-    }
+    private readonly CockpitFiles _cockpit = new();
+    private List<CockpitFiles.Part> _parts => _cockpit.Parts;
 
-    private readonly Dictionary<string, XElement> _templates = new(StringComparer.OrdinalIgnoreCase);
-    private readonly List<Part> _parts = [];
-
-    public static ProfileDraft Read(params string[] folders)
+    /// <summary>The folders of the aircraft, and the simulator's own building blocks (fs-base-aircraft-common) when they are here.</summary>
+    public static ProfileDraft Read(IReadOnlyList<string> folders, string? simulator = null)
     {
         var draft = new ProfileDraft();
-        var seen = new HashSet<string>();
         var docs = new List<XDocument>();
+        foreach (var (file, text) in Texts(folders, draft.Unread))
+        {
+            if (Compiled().IsMatch(text)) { draft.Files.Add(file); draft.ReadCompiled(text); continue; }
+            try { docs.Add(XDocument.Parse(CockpitFiles.Mend(text))); draft.Files.Add(file); }
+            catch (System.Xml.XmlException) { draft.Unread.Add(file); }
+        }
+        var sim = new List<XDocument>();
+        if (simulator is not null)
+            foreach (var (_, text) in Texts([simulator], []))
+                try { sim.Add(XDocument.Parse(CockpitFiles.Mend(text))); } catch (System.Xml.XmlException) { /* one block less */ }
+        draft._cockpit.Read(docs, sim);
+        draft.Missing.UnionWith(draft._cockpit.Missing);
+        draft.Work();
+        return draft;
+    }
+    public static ProfileDraft Read(params string[] folders) => Read(folders, null);
+
+    private static IEnumerable<(string File, string Text)> Texts(IEnumerable<string> folders, List<string> unread)
+    {
+        var seen = new HashSet<string>();
         foreach (var file in folders.SelectMany(folder => Directory.EnumerateFiles(folder, "*.xml", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true }))
                      .Where(f => Cockpit().IsMatch(f)).Order(StringComparer.OrdinalIgnoreCase))
         {
             string text;
-            try { text = File.ReadAllText(file); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { draft.Unread.Add(file); continue; }
-            if (!seen.Add(text)) continue;                      // the same file for another model
-            if (Compiled().IsMatch(text)) { draft.Files.Add(file); draft.ReadCompiled(text); continue; }
-            try { docs.Add(XDocument.Parse(Mend(text))); draft.Files.Add(file); }
-            catch (System.Xml.XmlException) { draft.Unread.Add(file); }
+            try { text = File.ReadAllText(file); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { unread.Add(file); continue; }
+            if (seen.Add(text)) yield return (file, text);      // not the same file again for another model
         }
-        foreach (var t in docs.SelectMany(d => d.Descendants("Template")))
-            if ((string?)t.Attribute("Name") is { } name) draft._templates.TryAdd(name, t);
-        foreach (var doc in docs)
-            foreach (var behaviors in doc.Root!.Name.LocalName == "ModelBehaviors" ? [doc.Root] : doc.Descendants("Behaviors"))
-                draft.Walk(behaviors, new(StringComparer.OrdinalIgnoreCase), null, 0);
-        draft.Work();
-        return draft;
     }
 
-    [GeneratedRegex(@"[\\/](model[^\\/]*|ModelBehaviorDefs([\\/].*)?)[\\/][^\\/]+\.xml$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"[\\/](model|model\.[^\\/]*|ModelBehaviorDefs)[\\/](.*[\\/])?[^\\/]+\.xml$", RegexOptions.IgnoreCase)]
     private static partial Regex Cockpit();
-    // The simulator takes what an XML reader doesn't: "<MouseFlags>..</MOUSEFLAGS>", a bare "&", "--" in a comment.
-    private static string Mend(string text) => Ends().Replace(LooseAnd().Replace(Comment().Replace(text, ""), "&amp;"),
-        m => m.Groups[1].Value.Equals(m.Groups[3].Value, StringComparison.OrdinalIgnoreCase) ? $"<{m.Groups[1].Value}>{m.Groups[2].Value}</{m.Groups[1].Value}>" : m.Value);
-    [GeneratedRegex(@"<(\w+)>([^<]*)</(\w+)>")]
-    private static partial Regex Ends();
-    [GeneratedRegex(@"<!--.*?-->", RegexOptions.Singleline)]
-    private static partial Regex Comment();
-    [GeneratedRegex(@"&(?!(?:[a-zA-Z]+|#\d+|#x[0-9a-fA-F]+);)")]
-    private static partial Regex LooseAnd();
     [GeneratedRegex(@"<\d{6,}>")]
     private static partial Regex Compiled();
-
-    // ---- written by hand: components, templates, parameters ----------------------------------
-
-    private void Walk(XElement at, Dictionary<string, string> env, Part? part, int deep)
-    {
-        if (deep > 24) return;
-        foreach (var e in at.Elements())
-            switch (e.Name.LocalName)
-            {
-                case "Template" or "Macro" or "ParametersFn": break;
-                case "Component":
-                {
-                    var own = new Part(Fill((string?)e.Attribute("ID") ?? (string?)e.Attribute("id") ?? "", env));
-                    _parts.Add(own);
-                    Walk(e, new(env, env.Comparer), own, deep + 1);
-                    break;
-                }
-                case "DefaultTemplateParameters" or "Parameters":
-                    Given(e, env, 0);
-                    break;
-                // Written out without a template.
-                case "MouseRect" when part is not null:
-                    part.Mouse += "+" + Fill(e.Descendants().FirstOrDefault(x => x.Name.LocalName.Equals("MouseFlags", StringComparison.OrdinalIgnoreCase))?.Value ?? "", env);
-                    foreach (var c in e.Elements().Where(x => x.Name.LocalName.Equals("CallbackCode", StringComparison.OrdinalIgnoreCase))) part.Clicks.Add(Fill(c.Value, env));
-                    foreach (var k in e.Elements("EventID")) part.Clicks.Add($"(>K:{Fill(k.Value, env)})");
-                    break;
-                case "Animation" when part is not null:
-                    foreach (var c in e.Descendants("Code")) Show(part, Fill(c.Value, env));
-                    break;
-                case "OverrideTemplateParameters":
-                    foreach (var p in e.Elements()) if (Value(p, env) is { } v) env[p.Name.LocalName] = v;
-                    break;
-                case "Condition":
-                {
-                    var (yes, no) = (e.Element("True"), e.Element("False"));
-                    var valid = Valid(e, env);
-                    if (yes is null && no is null) { if (valid) Walk(e, env, part, deep + 1); }
-                    else if ((valid ? yes : no) is { } way) Walk(way, env, part, deep + 1);
-                    break;
-                }
-                case "Switch":
-                {
-                    var found = e.Elements("Case").FirstOrDefault(c => Valid(c, env, (string?)e.Attribute("Param"))) ?? e.Element("Default");
-                    if (found is not null) Walk(found, env, part, deep + 1);
-                    break;
-                }
-                case "UseTemplate":
-                {
-                    var given = new Dictionary<string, string>(env.Comparer);
-                    foreach (var p in e.Elements()) if (Value(p, env) is { } v) given[p.Name.LocalName] = v;
-                    if ((string?)e.Attribute("Name") is { } name && _templates.TryGetValue(name, out var body))
-                    {
-                        var inside = new Dictionary<string, string>(env, env.Comparer);
-                        foreach (var (k, v) in given) inside[k] = v;
-                        Walk(body, inside, part, deep + 1);
-                    }
-                    else
-                    {
-                        var block = (string?)e.Attribute("Name") ?? "";
-                        if (part is null) _parts.Add(part = new(given.GetValueOrDefault("NODE_ID", "")));
-                        Use(part, given);
-                        if (!block.StartsWith("ASOBO_", StringComparison.OrdinalIgnoreCase)) Missing.Add(block);
-                        if (Hand().IsMatch(block) && !NoHand().IsMatch(block)) part.Blocks.Add(block);
-                    }
-                    break;
-                }
-                default: if (e.HasElements) Walk(e, env, part, deep + 1); break;
-            }
-    }
-
-    private static void Given(XElement at, Dictionary<string, string> env, int deep)
-    {
-        var over = (string?)at.Attribute("Type") == "Override";
-        foreach (var p in at.Elements())
-            if (p.Name.LocalName == "Condition" && deep < 8)
-            {
-                var valid = Valid(p, env);
-                if (p.Element("True") is null && p.Element("False") is null) { if (valid) Given(p, env, deep + 1); }
-                else if (p.Element(valid ? "True" : "False") is { } way) Given(way, env, deep + 1);
-            }
-            else if ((over || !env.ContainsKey(p.Name.LocalName)) && Value(p, env) is { } v) env[p.Name.LocalName] = v;
-    }
-
-    private static bool Valid(XElement e, Dictionary<string, string> env, string? param = null)
-    {
-        static bool Is(string? v) => !string.IsNullOrWhiteSpace(v) && !v.Trim().Equals("false", StringComparison.OrdinalIgnoreCase);
-        if ((string?)e.Attribute("Valid") is { } one) return Is(env.GetValueOrDefault(one));
-        if ((string?)e.Attribute("NotEmpty") is { } full) return !string.IsNullOrWhiteSpace(env.GetValueOrDefault(full));
-        if ((string?)e.Attribute("Value") is { } want && param is not null) return env.GetValueOrDefault(param)?.Trim() == want;
-        if (((string?)e.Attribute("Check") ?? param) is not { } check) return true;
-        var has = env.GetValueOrDefault(check);
-        return (string?)e.Attribute("Match") is { } match ? has?.Trim() == match : Is(has);
-    }
-
-    private static string? Value(XElement p, Dictionary<string, string> env) => p.HasElements ? null : Fill(p.Value, env);
-
-    private static string Fill(string text, Dictionary<string, string> env)
-    {
-        for (var i = 0; i < 6 && text.Contains('#'); i++)
-        {
-            var next = Hole().Replace(text, m => env.TryGetValue(m.Groups[1].Value, out var v) && v != m.Value ? v : m.Value);
-            if (next == text || next.Length > 200_000) break;
-            text = next;
-        }
-        return text.Trim();
-    }
-    [GeneratedRegex(@"#(\w+)#")]
-    private static partial Regex Hole();
-
-    // A template of the simulator itself: known by what it is given.
-    private static void Use(Part part, Dictionary<string, string> given)
-    {
-        foreach (var (name, value) in given)
-        {
-            if (value.Length == 0) continue;
-            if (name is "TOOLTIPID" or "TOOLTIP_TITLE" or "TOOLTIPTEXT" or "DESCR" or "TOOLTIP" && part.Tip.Length == 0 && !value.Contains('(') && !value.Contains('#')) part.Tip = value;
-            if (name.Equals("MOUSEFLAGS", StringComparison.OrdinalIgnoreCase)) part.Mouse += "+" + value;
-            if (Shown().IsMatch(name)) Show(part, value);
-            else if (value.Contains("(>") && !NoClick().IsMatch(name)) part.Clicks.Add(value);
-        }
-        if (given.GetValueOrDefault("SWITCH_POSITION_VAR") is { Length: > 0 } own && !own.Contains('#') && !own.Contains('(') &&
-            given.GetValueOrDefault("SWITCH_POSITION_TYPE", "L") is "L") { part.Shows.Add("L:" + own); part.Sets.Add("L:" + own); }
-    }
-    [GeneratedRegex(@"^(ANIM_CODE|ANIM_LVAR|POSITION_CODE|VALUE|STATE\d_TEST)$", RegexOptions.IgnoreCase)]
-    private static partial Regex Shown();
-    [GeneratedRegex(@"ANIM|EMISSIVE|UPDATE|VISIB|TOOLTIP|SOUND", RegexOptions.IgnoreCase)]
-    private static partial Regex NoClick();
-
-    [GeneratedRegex(@"Switch|Knob|Button|Lever|Push|Handle|Interact|MouseRect|Yoke|Wheel|Breaker", RegexOptions.IgnoreCase)]
-    private static partial Regex Hand();
-    [GeneratedRegex(@"EMISSIVE|ANIM|VISIB|SOUND|SEQUENCE|GEAR_|WheelFlare", RegexOptions.IgnoreCase)]
-    private static partial Regex NoHand();
-
-    private static void Show(Part part, string code)
-    {
-        foreach (Match m in Read().Matches(code))
-        {
-            var name = m.Groups[1].Value.Trim();
-            part.Shows.Add(name);
-            if (m.Groups[2].Value.Trim(' ', ',') is { Length: > 0 } unit) part.Units.TryAdd(name, unit);
-        }
-    }
-    [GeneratedRegex(@"\(\s*((?:L|A|B):[^,()>#]+)(,[^()]*)?\)", RegexOptions.IgnoreCase)]
-    private static partial Regex Read();
     private static IEnumerable<string> Written(string code) => Write().Matches(code).Select(m => m.Groups[1].Value.Trim());
     [GeneratedRegex(@"\(\s*>\s*((?:L|K|B|H):[^,()#]+)(?:,[^()]*)?\)", RegexOptions.IgnoreCase)]
     private static partial Regex Write();
@@ -238,7 +85,7 @@ internal sealed partial class ProfileDraft
         var done = new HashSet<string>();
         foreach (Match m in Event().Matches(text))
         {
-            var part = new Part("B:" + m.Groups[2].Value);
+            var part = new CockpitFiles.Part("B:" + m.Groups[2].Value);
             _parts.Add(part);
             part.Clicks.AddRange(Code(m.Groups[3].Value));
             done.Add(m.Groups[1].Value);
@@ -246,7 +93,7 @@ internal sealed partial class ProfileDraft
         }
         foreach (var mouse in mice.Where(g => !done.Contains(g.Key)))
         {
-            var part = new Part("click spot " + mouse.Key);
+            var part = new CockpitFiles.Part("click spot " + mouse.Key);
             part.Clicks.AddRange(mouse.SelectMany(Code));
             _parts.Add(part);
         }
@@ -259,6 +106,48 @@ internal sealed partial class ProfileDraft
     private static partial Regex Rect();
     [GeneratedRegex(@"StringID=""(\d+)""")]
     private static partial Regex Ref();
+
+    // ---- what the running simulator says ---------------------------------------------------------
+
+    /// <summary>The draft was made with the aircraft loaded: what was asked there.</summary>
+    public bool InSim { get; private set; }
+    /// <summary>Names for somebody to look through: they aren't shared until the # is taken away.</summary>
+    public readonly List<(string Get, string? Set, string Note)> Maybe = [];
+
+    internal bool Has(string name) => Controls.Any(c => c.Get.Equals(name, StringComparison.OrdinalIgnoreCase) || c.Id.Equals(name, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The two numbers of an up/down click, and where they are sent.</summary>
+    internal static (double Up, double Down, string To)? Numbers(Control c) => c.Set is { } set && UpDown().Match(set) is { Success: true } m
+        ? (double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), double.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture), m.Groups[3].Value) : null;
+    [GeneratedRegex(@"value > current \? (-?[\d.]+) : (-?[\d.]+)\} \(>([^)]+)\)")]
+    private static partial Regex UpDown();
+
+    /// <summary>The direction was tried: no need to check it any more.</summary>
+    public void Tried(Control c, double up, double down)
+    {
+        var at = Controls.IndexOf(c);
+        if (at >= 0 && Numbers(c) is { } n) Controls[at] = c with { Set = Step(up, down, n.To), Way = How.Tried };
+    }
+
+    /// <summary>Takes in what was seen while the switches were clicked, and the input events the aircraft has.</summary>
+    public void Learn(CockpitWatch seen, IEnumerable<string> events)
+    {
+        InSim = true;
+        var (sure, maybe) = seen.Found();
+        // Without a single file to read there is nothing that an event could be a second name for.
+        var blind = Controls.Count == 0;
+        var clicked = seen.Events();
+        foreach (var e in clicked.Keys.Concat(events).Distinct(StringComparer.OrdinalIgnoreCase).Where(e => !Has(e)).ToArray())
+        {
+            var with = clicked.GetValueOrDefault(e);
+            // Its variable is in here already, or is about to be: one of the two is enough.
+            if (with is not null && with.Any(sure.Contains)) Maybe.Add((e, $"(>{e}_Set)", "the same click as " + string.Join(", ", with)));
+            else if (blind || with is not null) Controls.Add(new(e, e, $"(>{e}_Set)", How.Event, ""));
+            else Maybe.Add((e, $"(>{e}_Set)", "an event of this aircraft that wasn't clicked"));
+        }
+        foreach (var n in sure.Where(n => !Has(n))) Controls.Add(new("", n, null, How.Seen, ""));
+        foreach (var n in maybe.Where(n => !Has(n))) Maybe.Add((n, null, "changed together with others"));
+    }
 
     // ---- what a click does ---------------------------------------------------------------------
 
@@ -273,7 +162,11 @@ internal sealed partial class ProfileDraft
 
         foreach (var p in _parts)
         {
-            if (p.Clicks.Count + p.Sets.Count + p.Blocks.Count == 0) continue;
+            if (p.Clicks.Count + p.Sets.Count + p.Blocks.Count == 0)
+            {
+                foreach (var x in p.Shows.Where(x => x.StartsWith("L:", StringComparison.OrdinalIgnoreCase) && Useful(x))) Moving.TryAdd(x, p.Id);
+                continue;
+            }
             Clickable++;
             var before = Controls.Count;
             var again = false;
@@ -282,7 +175,7 @@ internal sealed partial class ProfileDraft
             var writes = p.Clicks.SelectMany(Written).Concat(p.Sets).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
             Mentioned.UnionWith(writes); Mentioned.UnionWith(p.Shows); Mentioned.Add(p.Id);
             // Shown and clicked: that is its position, whatever its name looks like.
-            var shows = p.Shows.Where(x => Useful(x) || !x.Contains('#') && writes.Contains(x, StringComparer.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            var shows = p.Shows.Where(x => Useful(x) || !x.Contains('#') && !Picture().IsMatch(x) && writes.Contains(x, StringComparer.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
             // A variable many switches write is still the position of each that also shows it: circuit breakers, one bit each.
             var mine = writes.Where(w => w.StartsWith("L:", StringComparison.OrdinalIgnoreCase) && (Useful(w) || shows.Contains(w, StringComparer.OrdinalIgnoreCase)) &&
                 (!common.Contains(w) || p.Id.StartsWith("B:") || shows.Contains(w, StringComparer.OrdinalIgnoreCase))).ToArray();
@@ -297,7 +190,14 @@ internal sealed partial class ProfileDraft
                 foreach (var w in both) Add(w, null, How.Own);
                 // The position in one variable, the click in another: what has to be written there, from trying it.
                 if (both.Length == 0 && shows.FirstOrDefault(x => x.StartsWith("L:", StringComparison.OrdinalIgnoreCase)) is { } state && Try(p, state, common) is { } way)
-                    Add(state, way.Set, way.Way);
+                {
+                    // A handle that turns and can be pulled: the buttons for one, the wheel for the other.
+                    var (states, pairs) = (shows.Where(x => x.StartsWith("L:", StringComparison.OrdinalIgnoreCase)).ToArray(), Pairs(p, common));
+                    if (states.Length > 1 && states.Length == pairs.Count) for (var i = 0; i < pairs.Count; i++) Add(states[i], pairs[i], How.Steps);
+                    else Add(state, way.Set, way.Way);
+                }
+                else if (both.Length == 0 && Light(p) is { } light)
+                    Add($"A:LIGHT POTENTIOMETER:{light}, percent", $"\"`${{value}} {light} (>K:2:LIGHT_POTENTIOMETER_SET)`\"", How.Sim);
                 else if (both.Length == 0 && shows.FirstOrDefault(x => x.StartsWith("A:", StringComparison.OrdinalIgnoreCase)) is { } sim && Try(p, sim, common) is { } how)
                     Add($"{sim}, {p.Units.GetValueOrDefault(sim, "number")}", how.Set, How.Sim);
                 foreach (var w in mine.Except(both, StringComparer.OrdinalIgnoreCase))
@@ -319,7 +219,8 @@ internal sealed partial class ProfileDraft
     [GeneratedRegex(@"_(Inc|Dec|Set|Toggle|On|Off|Push)$", RegexOptions.IgnoreCase)]
     private static partial Regex Ending();
 
-    private static (string Set, How Way)? Try(Part p, string state, HashSet<string> common)
+    // What each movement of the mouse sends.
+    private static Dictionary<string, (string To, double? Value)> Did(CockpitFiles.Part p, HashSet<string> common)
     {
         var did = new Dictionary<string, (string To, double? Value)>();
         foreach (var mouse in Mouse.Where(x => p.Mouse.Trim('+').Length == 0 || p.Mouse.Contains(x, StringComparison.OrdinalIgnoreCase)))
@@ -330,22 +231,41 @@ internal sealed partial class ProfileDraft
                 var (name, value) = code.Writes.LastOrDefault(w => w.Name.StartsWith("K:", StringComparison.OrdinalIgnoreCase) || common.Contains(w.Name));
                 if (name is not null) did.TryAdd(mouse, (name, value));
             }
-        if (did.Count == 0) return null;
-        static string N(double? v) => v?.ToString(CultureInfo.InvariantCulture) ?? "";
-        string Say((string To, double? Value) a) => $"{N(a.Value)} (>{a.To})".Trim();
-        // Steps: one number up and one down.
+        return did;
+    }
+    private static string N(double? v) => v?.ToString(CultureInfo.InvariantCulture) ?? "";
+
+    // One number up and one down.
+    private static List<string> Pairs(CockpitFiles.Part p, HashSet<string> common)
+    {
+        var (did, pairs) = (Did(p, common), new List<string>());
         foreach (var (up, down) in new[] { ("RightSingle", "LeftSingle"), ("WheelUp", "WheelDown") })
             if (did.TryGetValue(up, out var u) && did.TryGetValue(down, out var d) && u.To == d.To && u.Value is not null && d.Value is not null && u.Value != d.Value)
-                return ($"\"`${{value > current ? {N(u.Value)} : {N(d.Value)}}} (>{u.To})`\"", How.Steps);
-        if (did.TryGetValue("LeftSingle", out var press))
-            return did.TryGetValue("LeftRelease", out var let) && let.To == press.To && let.Value is not null && let.Value != press.Value
-                ? ($"\"`${{value > current ? {N(press.Value)} : {N(let.Value)}}} (>{press.To})`\"", How.Steps)
-                : ($"\"{Say(press)}\"", How.Press);
-        return null;
+                pairs.Add(Step(u.Value.Value, d.Value.Value, u.To));
+        return pairs;
+    }
+    private static string Step(double up, double down, string to) => $"\"`${{value > current ? {N(up)} : {N(down)}}} (>{to})`\"";
+
+    private static (string Set, How Way)? Try(CockpitFiles.Part p, string state, HashSet<string> common)
+    {
+        if (Pairs(p, common) is [var first, ..]) return (first, How.Steps);
+        if (!Did(p, common).TryGetValue("LeftSingle", out var press)) return null;
+        return Did(p, common).TryGetValue("LeftRelease", out var let) && let.To == press.To && let.Value is not null && press.Value is not null && let.Value != press.Value
+            ? (Step(press.Value.Value, let.Value.Value, press.To), How.Steps)
+            : ($"\"{$"{N(press.Value)} (>{press.To})".Trim()}\"", How.Press);
     }
 
+    // A knob for the lights that shows nothing: the simulator has its position under the same number.
+    private static string? Light(CockpitFiles.Part p) => p.Clicks.Select(c => Dimmer().Match(c)).Where(m => m.Success)
+        .Select(m => m.Groups[1].Value + m.Groups[2].Value).Distinct().ToArray() is [var one] ? one : null;
+    [GeneratedRegex(@"(?:\b(\d+)\s*\(\s*>\s*K:2:LIGHT_POTENTIOMETER_SET\s*\)|\(\s*>\s*K:LIGHT_POTENTIOMETER_(\d+)_SET\s*[,)])", RegexOptions.IgnoreCase)]
+    private static partial Regex Dimmer();
+
     // Names of things that only move a picture on this PC, or belong to one pilot's view.
-    private static bool Useful(string name) => name.Length > 2 && !name.Contains('#') && name[2] != '_' && !Inner().IsMatch(name);
+    private static bool Useful(string name) => name.Length > 2 && !name.Contains('#') && name[2] != '_' && !Inner().IsMatch(name) && !Picture().IsMatch(name);
+    // A button going in and out again, or something held with the mouse: never, even when it is shown and clicked.
+    [GeneratedRegex(@"PUSH_ANIM|_VR_|BEINGDRAGGED", RegexOptions.IgnoreCase)]
+    private static partial Regex Picture();
     [GeneratedRegex(@"TOOLTIP|CAMERA|HIGHLIGHT|_ANIM$|_ANIM_|ANIM_TIME|_FRAME$|SOUND|MOUSE|XMLVAR_.*(TIME|PREV|LAST)|_TIMER$", RegexOptions.IgnoreCase)]
     private static partial Regex Inner();
 
@@ -355,7 +275,7 @@ internal sealed partial class ProfileDraft
     {
         var s = new StringBuilder();
         void L(string line = "") => s.Append(line).Append('\n');
-        L($"# DRAFT for {aircraft}, made from its cockpit files. Not tried in the simulator.");
+        L($"# DRAFT for {aircraft}, made from its cockpit files{(InSim ? " and from the running simulator" : "")}. Not tried with two people.");
         L("# Try it with two people, switch by switch, and take out what isn't right. Then take this note out.");
         L($"# {Clickable} things can be clicked: {Clickable - Left.Count} are in here, {Left.Count} are not. Those are at the end, each with the reason.");
         foreach (var f in Unread) L($"# COULDN'T BE READ: {Path.GetFileName(f)}");
@@ -377,12 +297,19 @@ internal sealed partial class ProfileDraft
             L();
         }
         Group("The click writes the switch's own variable", How.Own);
+        Group("Changed in the simulator when it was clicked: CHECK that it is the switch, not what the switch does", How.Seen);
         Group("Written by the same clicks", How.Also);
+        Group("The click says up or down, and which is which was tried in the simulator", How.Tried);
         Group("The click says up or down: CHECK THE DIRECTION, and swap the two numbers where it is wrong", How.Steps);
         Group("Buttons", How.Press);
         Group("The simulator's own: CHECK, an event that only switches over can end up the wrong way round", How.Sim);
         Group("Only known to the simulator as an event", How.Event);
         Group("NOT SURE: the click writes this, the switch shows something else", How.Unsure);
+        if (Maybe.Count > 0) L($"# --- SEEN IN THE SIMULATOR ({Maybe.Count}): take the # away for those that belong in here ---");
+        foreach (var (name, set, note) in Maybe) { L($"#  - get: {name} # {note}"); if (set is not null) L($"#    set: {set}"); }
+        var moving = Moving.Where(m => !Controls.Any(c => c.Get.Equals(m.Key, StringComparison.OrdinalIgnoreCase))).ToArray();
+        if (moving.Length > 0) L($"# --- MOVES WITHOUT A CLICK ({moving.Length}): doors, seats and levers belong in here, needles don't. Take the # away for those that do ---");
+        foreach (var (name, id) in moving) L($"#  - get: {name}{(id.Length > 0 ? " # " + Clean(id) : "")}");
         if (Left.Count > 0) L($"# --- NOT MAPPED ({Left.Count}) ---");
         foreach (var (id, tip, why) in Left) L($"#   {id}{(Clean(tip) is { Length: > 0 } t ? $" ({t})" : "")}: {why}");
         return s.ToString();

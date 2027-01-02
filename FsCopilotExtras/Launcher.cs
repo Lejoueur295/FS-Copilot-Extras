@@ -14,7 +14,8 @@ static class Launcher
         {
             case "a350": A350Keys.App.Main(rest); return 0;
             case "check": return Check(rest);
-            case "draft": return Draft(rest);
+            case "draft": return Draft(rest, false, false);
+            case "learn": return Draft([.. rest.Where(a => a != "--try")], true, rest.Contains("--try"));
             case "fenix": return FenixSync.App.Main(rest);
         }
         Console.WriteLine("This is a part of FS Copilot, which starts it by itself. Open FsCopilot.exe instead.");
@@ -24,14 +25,17 @@ static class Launcher
 
     // draft "aircraft folder" ["folder it shares parts with" ...]: a first profile from the cockpit's files. It goes to Drafts, never
     // to Definitions: FS Copilot would use it, and nobody has tried it yet.
-    static int Draft(string[] folders)
+    // learn: the same with the aircraft loaded in the simulator (Learn.cs).
+    static int Draft(string[] folders, bool inSim, bool tryIt)
     {
         if (folders.Length == 0 || folders.FirstOrDefault(f => !Directory.Exists(f)) is { } none && none.Length > 0)
         {
-            Console.WriteLine(folders.Length == 0 ? "Give the aircraft's folder (in Community): FsCopilotExtras.exe draft \"C:\\...\\Community\\my-aircraft\"" : "Not a folder: " + folders.First(f => !Directory.Exists(f)));
+            Console.WriteLine(folders.Length == 0 ? $"Give the aircraft's folder (in Community): FsCopilotExtras.exe {(inSim ? "learn" : "draft")} \"C:\\...\\Community\\my-aircraft\"" : "Not a folder: " + folders.First(f => !Directory.Exists(f)));
             return 2;
         }
-        var draft = FsCopilot.Simulation.ProfileDraft.Read(folders);
+        var blocks = Learn.SimulatorFolder();
+        if (blocks is null) Console.WriteLine("The simulator's own building blocks weren't found: switches made with them can be missing.");
+        if ((inSim ? Learn.Run(folders, tryIt) : FsCopilot.Simulation.ProfileDraft.Read(folders, blocks)) is not { } draft) return 1;
         var name = Path.GetFileName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(folders[0])));
         foreach (var f in draft.Unread) Console.WriteLine("Couldn't be read: " + f);
         if (draft.Missing.Count > 0) Console.WriteLine($"Not complete: {draft.Missing.Count} building blocks are in another package. Add its folder as well.");

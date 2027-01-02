@@ -15,7 +15,12 @@
     <Compile Include="..\FsCopilot\Simulation\ExtraWasm.cs" LinkBase="Extras" />
     <Compile Include="..\FsCopilot\Simulation\ExtraProgram.cs" LinkBase="Extras" />
     <Compile Include="..\FsCopilot\Simulation\CockpitCode.cs" LinkBase="Extras" />
+    <Compile Include="..\FsCopilot\Simulation\CockpitFiles.cs" LinkBase="Extras" />
+    <Compile Include="..\FsCopilot\Simulation\CockpitWatch.cs" LinkBase="Extras" />
     <Compile Include="..\FsCopilot\Simulation\ProfileDraft.cs" LinkBase="Extras" />
     <PackageReference Include="YamlDotNet" Version="18.1.2" />
+    <!-- Lists the names of all variables while a profile is made. Put in Community by hand, by those who make one. -->
+    <None Include="..\FsCopilot.Bridge.Names\fscopilot-names\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Always" ExcludeFromSingleFile="true"
+          TargetPath="fscopilot-names\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>
